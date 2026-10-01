@@ -1,0 +1,25 @@
+:root {
+  --primary-purple: #5E35B1;
+  --accent-gold: #FFC107;
+  --success-green: #43A047;
+  --bg-cream: #FAFAFA;
+  --text-dark: #111111;
+}
+
+body {
+  background-color: var(--bg-cream);
+  color: var(--text-dark);
+  font-family: 'Arial', sans-serif;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+}
+
+#root {
+  width: 100%;
+  max-width: 600px; /* Keeps it looking like a mobile/tablet app on desktop */
+  min-height: 100vh;
+  background-color: white;
+  box-shadow: 0 0 15px rgba(0,0,0,0.1);
+}
