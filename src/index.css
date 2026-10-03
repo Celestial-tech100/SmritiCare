@@ -12,14 +12,30 @@ body {
   font-family: 'Arial', sans-serif;
   margin: 0;
   padding: 0;
-  display: flex;
-  justify-content: center;
 }
 
 #root {
   width: 100%;
-  max-width: 600px; /* Keeps it looking like a mobile/tablet app on desktop */
-  min-height: 100vh;
-  background-color: white;
-  box-shadow: 0 0 15px rgba(0,0,0,0.1);
+  /* Removed the max-width limit to enable full landscape mode */
+  min-height: 100vh; 
+  display: flex;
+  flex-direction: column;
+}
+/* Victory Animation Keyframes */
+@keyframes bounceIn {
+  0% { transform: scale(0.3); opacity: 0; }
+  50% { transform: scale(1.1); opacity: 1; }
+  70% { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+
+@keyframes goldenGlow {
+  0% { text-shadow: 0 0 10px rgba(67, 160, 71, 0.4); }
+  50% { text-shadow: 0 0 20px var(--accent-gold), 0 0 30px var(--accent-gold); }
+  100% { text-shadow: 0 0 10px rgba(67, 160, 71, 0.4); }
+}
+
+.victory-animation {
+  animation: bounceIn 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards, 
+             goldenGlow 2s infinite alternate;
 }
