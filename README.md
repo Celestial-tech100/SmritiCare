@@ -1,16 +1,30 @@
-# React + Vite
+# SmritiCare 🧠🪔
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**An AI-Based Cognitive Gaming and Memory Assistance Platform for Elderly Dementia Patients in North India.**
 
-Currently, two official plugins are available:
+Built for the **Smart India Hackathon (SIH) 2026**, SmritiCare addresses the unique challenges of dementia care by combining daily routine management with culturally localized cognitive exercises.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 🎯 The Problem
 
-## React Compiler
+Elderly patients suffering from dementia require consistent cognitive stimulation and routine adherence. Existing solutions are heavily westernized, overly complex, and lack accessibility for seniors with declining visual and cognitive motor skills.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## ✨ Key Features
 
-## Expanding the ESLint configuration
+- **Zero-Clutter Patient Dashboard:** Massive, high-contrast interactive cards utilizing the accessible "Golden Memories" UI theme (Deep Purple, Warm Gold, Soft Green).
+- **Culturally Localized Memory Games:** Progressive cognitive matching games utilizing familiar North Indian symbols (🪔 Diya, 🥭 Mango, 🪷 Lotus, 🛕 Temple).
+- **Fatigue Management:** Empathetic UX design allows patients to easily end games or progress to higher difficulty rounds based on their daily cognitive stamina.
+- **Discreet Caregiver Portal:** A PIN-protected dashboard allowing family members to monitor medication adherence and track the patient's highest cognitive training round.
+- **Responsive Architecture:** Fluidly adapts across mobile phones, tablets, and landscape laptop displays.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## 🛠️ Tech Stack
+
+- **Frontend:** React.js, Vite
+- **Styling:** Pure CSS (Responsive Grid/Flexbox) with Custom Keyframe Animations
+- **Version Control:** Git, GitHub
+
+## 🚀 How to Run Locally
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/Celestial-tech100/SmritiCare.git
+   ```
