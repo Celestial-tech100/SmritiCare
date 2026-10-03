@@ -7,20 +7,33 @@ export default function App() {
   const [currentScreen, setCurrentScreen] = useState('dashboard');
   const [medsTaken, setMedsTaken] = useState(false);
 
+  // Game state management
   const [cards, setCards] = useState([]);
   const [flipped, setFlipped] = useState([]);
   const [solved, setSolved] = useState([]);
+  const [currentRound, setCurrentRound] = useState(1);
 
-  const startGame = () => {
-    const shuffled = [...CARD_SYMBOLS, ...CARD_SYMBOLS]
+// Function to initialize a specific round
+  const startRound = (roundNumber) => {
+    // Number of pairs increases with the round (Round 1 = 2 pairs, Round 2 = 3 pairs, etc.)
+    const numPairs = Math.min(roundNumber + 1, CARD_SYMBOLS.length);
+    const symbolsForRound = CARD_SYMBOLS.slice(0, numPairs);
+    
+    const shuffled = [...symbolsForRound, ...symbolsForRound]
       .sort(() => Math.random() - 0.5)
       .map((symbol, id) => ({ id, symbol }));
+
     setCards(shuffled);
     setFlipped([]);
     setSolved([]);
+    setCurrentRound(roundNumber);
     setCurrentScreen('game');
   };
 
+  // handler of dashboard button 
+  const startGame = () => {
+    startRound(1); // Always start fresh from Round 1
+  };
   const handleCardClick = (index) => {
     if (flipped.length === 2 || flipped.includes(index) || solved.includes(index)) return;
     
@@ -142,55 +155,80 @@ export default function App() {
         ) : (
           /* Landscape responsive grid for Game Cards */
           <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', 
-            gap: '24px',
+            display: 'flex', 
+            flexDirection: 'column',
+            alignItems: 'center',
             width: '100%',
             maxWidth: '1000px',
             margin: '0 auto'
           }}>
-            {cards.map((card, index) => {
-              const isFlipped = flipped.includes(index) || solved.includes(index);
-              
-              return (
-                <div 
-                  key={index}
-                  onClick={() => handleCardClick(index)}
-                  style={{
-                    backgroundColor: isFlipped ? 'white' : 'var(--primary-purple)',
-                    border: '3px solid var(--primary-purple)',
-                    aspectRatio: '1 / 1', 
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 'clamp(50px, 6vw, 80px)',
-                    borderRadius: '20px',
-                    cursor: 'pointer',
-                    boxShadow: '0 6px 12px rgba(0,0,0,0.15)',
-                    transition: 'background-color 0.3s ease, transform 0.1s ease',
-                    transform: isFlipped ? 'scale(0.98)' : 'scale(1)'
-                  }}
-                >
-                  {isFlipped ? card.symbol : '❓'}
-                </div>
-              );
-            })}
+            {/* Dynamic Game Grid */}
+            <div style={{ 
+              display: 'grid', 
+              gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', 
+              gap: '24px',
+              width: '100%'
+            }}>
+              {cards.map((card, index) => {
+                const isFlipped = flipped.includes(index) || solved.includes(index);
+                return (
+                  <div 
+                    key={index}
+                    onClick={() => handleCardClick(index)}
+                    style={{
+                      backgroundColor: isFlipped ? 'white' : 'var(--primary-purple)',
+                      border: '3px solid var(--primary-purple)',
+                      aspectRatio: '1 / 1', 
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 'clamp(40px, 6vw, 70px)',
+                      borderRadius: '20px',
+                      cursor: 'pointer',
+                      boxShadow: '0 6px 12px rgba(0,0,0,0.15)',
+                      transition: 'background-color 0.3s ease, transform 0.1s ease',
+                      transform: isFlipped ? 'scale(0.98)' : 'scale(1)'
+                    }}
+                  >
+                    {isFlipped ? card.symbol : '❓'}
+                  </div>
+                );
+              })}
+            </div>
             
+            {/* Next Round Button Trigger */}
             {solved.length === cards.length && (
               <div style={{ 
-                gridColumn: '1 / -1', 
-                textAlign: 'center', 
-                color: 'var(--success-green)', 
-                fontSize: 'clamp(28px, 4vw, 36px)', 
-                fontWeight: 'bold', 
-                marginTop: '30px' 
+                marginTop: '40px', 
+                textAlign: 'center',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '16px'
               }}>
-                🎉 Shabaash! You found them all!
+                <div style={{ color: 'var(--success-green)', fontSize: 'clamp(24px, 4vw, 32px)', fontWeight: 'bold' }}>
+                  🎉 Shabaash! Round {currentRound} Complete!
+                </div>
+                <button 
+                  onClick={() => startRound(currentRound + 1)}
+                  style={{
+                    backgroundColor: 'var(--accent-gold)',
+                    color: 'var(--text-dark)',
+                    padding: '16px 32px',
+                    borderRadius: '12px',
+                    border: 'none',
+                    fontSize: '20px',
+                    fontWeight: 'bold',
+                    cursor: 'pointer',
+                    boxShadow: '0 4px 10px rgba(0, 0, 0, 0.1)'
+                  }}
+                >
+                  Play Next Round ➡️
+                </button>
               </div>
             )}
           </div>
         )}
       </main>
     </div>
-  );
-}
+    );}
