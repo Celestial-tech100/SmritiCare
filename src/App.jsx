@@ -1,21 +1,18 @@
 import React, { useState } from 'react';
 
-// Culturally relevant symbols for the North India region
-const CARD_SYMBOLS = ['🪔', '🥭', '🪷', '🛕','🏑','🦚','🥻','🛺','🌾','🕉️','🫓','🍛','👳‍♂️','🍵','🪕'];
+const CARD_SYMBOLS = ['🪔', '🥭', '🪷', '🛕', '🦚', '🐘', '🪕', '🛺'];
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState('dashboard');
   const [medsTaken, setMedsTaken] = useState(false);
 
-  // Game state management
+  // Game State
   const [cards, setCards] = useState([]);
   const [flipped, setFlipped] = useState([]);
   const [solved, setSolved] = useState([]);
   const [currentRound, setCurrentRound] = useState(1);
 
-// Function to initialize a specific round
   const startRound = (roundNumber) => {
-    // Number of pairs increases with the round (Round 1 = 2 pairs, Round 2 = 3 pairs, etc.)
     const numPairs = Math.min(roundNumber + 1, CARD_SYMBOLS.length);
     const symbolsForRound = CARD_SYMBOLS.slice(0, numPairs);
     
@@ -30,10 +27,10 @@ export default function App() {
     setCurrentScreen('game');
   };
 
-  // handler of dashboard button 
   const startGame = () => {
-    startRound(1); // Always start fresh from Round 1
+    startRound(1);
   };
+
   const handleCardClick = (index) => {
     if (flipped.length === 2 || flipped.includes(index) || solved.includes(index)) return;
     
@@ -62,7 +59,8 @@ export default function App() {
         padding: '24px 16px', 
         textAlign: 'center', 
         position: 'relative',
-        boxShadow: '0 2px 10px rgba(0,0,0,0.1)'
+        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+        zIndex: 10
       }}>
         {currentScreen === 'game' && (
           <button 
@@ -75,17 +73,17 @@ export default function App() {
               background: 'none', 
               border: 'none', 
               color: 'var(--accent-gold)', 
-              fontSize: '20px', 
+              fontSize: '18px', 
               fontWeight: 'bold', 
               cursor: 'pointer' 
             }}
           >
-            ◀ Back
+            ◀ End Game
           </button>
         )}
-        <h1 style={{ margin: 0, fontSize: 'clamp(24px, 3vw, 32px)' }}>SmritiCare</h1>
-        <p style={{ margin: '6px 0 0 0', fontSize: 'clamp(16px, 2vw, 20px)', opacity: 0.9 }}>
-          {currentScreen === 'dashboard' ? 'Welcome back, Ji' : 'Brain Training'}
+        <h1 style={{ margin: 0, fontSize: 'clamp(26px, 4vw, 36px)', letterSpacing: '1px' }}>SmritiCare</h1>
+        <p style={{ margin: '8px 0 0 0', fontSize: 'clamp(18px, 2.5vw, 22px)', opacity: 0.9 }}>
+          {currentScreen === 'dashboard' ? 'Welcome back, Ji' : `Brain Training - Round ${currentRound}`}
         </p>
       </header>
 
@@ -99,36 +97,44 @@ export default function App() {
       }}>
         
         {currentScreen === 'dashboard' ? (
-          /* Landscape responsive grid for Dashboard */
           <div style={{ 
             display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', 
-            gap: '32px',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', 
+            gap: '40px',
             width: '100%',
-            maxWidth: '1200px',
+            maxWidth: '1000px',
             margin: '0 auto'
           }}>
+            
             <div 
               onClick={() => setMedsTaken(!medsTaken)}
               style={{
-                backgroundColor: medsTaken ? 'var(--success-green)' : '#E8E8E8',
+                backgroundColor: medsTaken ? 'var(--success-green)' : 'white',
                 color: medsTaken ? 'white' : 'var(--text-dark)',
-                padding: '40px',
+                padding: '40px 30px',
                 borderRadius: '24px',
                 cursor: 'pointer',
                 textAlign: 'center',
-                border: '3px solid',
-                borderColor: medsTaken ? 'var(--success-green)' : '#D0D0D0',
-                transition: 'all 0.2s ease',
+                border: medsTaken ? 'none' : '2px solid #E0E0E0',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.08)',
+                transition: 'all 0.3s ease',
                 display: 'flex',
+                flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                minHeight: '200px'
+                gap: '16px',
+                minHeight: '240px'
               }}
             >
-              <h2 style={{ margin: 0, fontSize: 'clamp(24px, 3vw, 32px)' }}>
-                {medsTaken ? '✔ Morning Medicines Taken' : 'Tap here if you took your morning medicines'}
+              <div style={{ fontSize: 'clamp(50px, 6vw, 70px)', lineHeight: 1 }}>
+                {medsTaken ? '✅' : '💊'}
+              </div>
+              <h2 style={{ margin: 0, fontSize: 'clamp(26px, 3.5vw, 34px)' }}>
+                {medsTaken ? 'Medicines Taken' : 'Morning Medicines'}
               </h2>
+              <p style={{ margin: 0, fontSize: 'clamp(18px, 2vw, 22px)', opacity: 0.8 }}>
+                {medsTaken ? 'Great job staying healthy today!' : 'Tap here after taking your pills'}
+              </p>
             </div>
 
             <button 
@@ -136,24 +142,33 @@ export default function App() {
               style={{
                 backgroundColor: 'var(--accent-gold)',
                 color: 'var(--text-dark)',
-                padding: '40px',
+                padding: '40px 30px',
                 borderRadius: '24px',
                 border: 'none',
-                fontSize: 'clamp(28px, 4vw, 36px)',
-                fontWeight: 'bold',
                 cursor: 'pointer',
-                boxShadow: '0 6px 15px rgba(0, 0, 0, 0.1)',
-                minHeight: '200px',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                transition: 'all 0.3s ease',
                 display: 'flex',
+                flexDirection: 'column',
                 alignItems: 'center',
-                justifyContent: 'center'
+                justifyContent: 'center',
+                gap: '16px',
+                minHeight: '240px'
               }}
             >
-              Play Memory Game 🧩
+              <div style={{ fontSize: 'clamp(50px, 6vw, 70px)', lineHeight: 1 }}>
+                🧩
+              </div>
+              <h2 style={{ margin: 0, fontSize: 'clamp(28px, 4vw, 36px)', fontWeight: 'bold' }}>
+                Play Memory Game
+              </h2>
+              <p style={{ margin: 0, fontSize: 'clamp(18px, 2vw, 22px)', opacity: 0.9 }}>
+                Daily brain training exercise
+              </p>
             </button>
+            
           </div>
         ) : (
-          /* Landscape responsive grid for Game Cards */
           <div style={{ 
             display: 'flex', 
             flexDirection: 'column',
@@ -162,7 +177,6 @@ export default function App() {
             maxWidth: '1000px',
             margin: '0 auto'
           }}>
-            {/* Dynamic Game Grid */}
             <div style={{ 
               display: 'grid', 
               gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', 
@@ -196,7 +210,7 @@ export default function App() {
               })}
             </div>
             
-            {/* Next Round Button Trigger */}
+            {/* Victory Screen with Animation */}
             {solved.length === cards.length && (
               <div style={{ 
                 marginTop: '40px', 
@@ -204,31 +218,64 @@ export default function App() {
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
-                gap: '16px'
+                gap: '24px'
               }}>
-                <div style={{ color: 'var(--success-green)', fontSize: 'clamp(24px, 4vw, 32px)', fontWeight: 'bold' }}>
-                  🎉 Shabaash! Round {currentRound} Complete!
-                </div>
-                <button 
-                  onClick={() => startRound(currentRound + 1)}
-                  style={{
-                    backgroundColor: 'var(--accent-gold)',
-                    color: 'var(--text-dark)',
-                    padding: '16px 32px',
-                    borderRadius: '12px',
-                    border: 'none',
-                    fontSize: '20px',
+                <div 
+                  className="victory-animation"
+                  style={{ 
+                    color: 'var(--success-green)', 
+                    fontSize: 'clamp(32px, 6vw, 48px)', 
                     fontWeight: 'bold',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 10px rgba(0, 0, 0, 0.1)'
+                    textTransform: 'uppercase',
+                    letterSpacing: '2px'
                   }}
                 >
-                  Play Next Round ➡️
-                </button>
+                  🎉 Shabaash! 🎉
+                  <div style={{ fontSize: 'clamp(20px, 3vw, 28px)', color: 'var(--text-dark)', marginTop: '8px', textTransform: 'none', letterSpacing: 'normal' }}>
+                    Round {currentRound} Complete!
+                  </div>
+                </div>
+                
+                <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', justifyContent: 'center', marginTop: '16px' }}>
+                  <button 
+                    onClick={() => setCurrentScreen('dashboard')}
+                    style={{
+                      backgroundColor: 'white',
+                      color: 'var(--text-dark)',
+                      padding: '16px 32px',
+                      borderRadius: '12px',
+                      border: '2px solid #D0D0D0',
+                      fontSize: '20px',
+                      fontWeight: 'bold',
+                      cursor: 'pointer',
+                      boxShadow: '0 2px 5px rgba(0,0,0,0.05)'
+                    }}
+                  >
+                    🛑 End Game
+                  </button>
+
+                  <button 
+                    onClick={() => startRound(currentRound + 1)}
+                    style={{
+                      backgroundColor: 'var(--accent-gold)',
+                      color: 'var(--text-dark)',
+                      padding: '16px 32px',
+                      borderRadius: '12px',
+                      border: 'none',
+                      fontSize: '20px',
+                      fontWeight: 'bold',
+                      cursor: 'pointer',
+                      boxShadow: '0 4px 15px rgba(255, 193, 7, 0.4)'
+                    }}
+                  >
+                    Play Next Round ➡️
+                  </button>
+                </div>
               </div>
             )}
           </div>
         )}
       </main>
     </div>
-    );}
+  );
+}
