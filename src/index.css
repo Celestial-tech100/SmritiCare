@@ -1,41 +1,176 @@
 :root {
-  --primary-purple: #5E35B1;
-  --accent-gold: #FFC107;
-  --success-green: #43A047;
-  --bg-cream: #FAFAFA;
-  --text-dark: #111111;
+  /* SmritiCare "Golden Memories & Tulsi" Palette */
+  --primary-purple: #4A2882;
+  --primary-purple-light: #6B3FA0;
+  --primary-purple-dark: #32185C;
+  --accent-gold: #E89C19;
+  --accent-gold-light: #FFCA28;
+  --accent-gold-soft: #FFF9E6;
+  --success-green: #2E7D32;
+  --success-green-light: #E8F5E9;
+  --alert-red: #D32F2F;
+  --alert-red-soft: #FFEBEE;
+  --bg-cream: #FDFBF7;
+  --surface-card: #FFFFFF;
+  --text-dark: #1F1F1F;
+  --text-muted: #555555;
+  --border-soft: #E8E2D8;
+  --shadow-sm: 0 4px 12px rgba(74, 40, 130, 0.08);
+  --shadow-md: 0 8px 24px rgba(74, 40, 130, 0.12);
+  --shadow-lg: 0 16px 36px rgba(74, 40, 130, 0.16);
+
+  /* Accessibility Scaling */
+  --font-base-scale: 1rem;
+}
+
+body.font-large {
+  --font-base-scale: 1.15rem;
+}
+
+body.font-xlarge {
+  --font-base-scale: 1.3rem;
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   background-color: var(--bg-cream);
   color: var(--text-dark);
-  font-family: 'Arial', sans-serif;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: var(--font-base-scale);
   margin: 0;
   padding: 0;
+  line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 }
 
 #root {
   width: 100%;
-  /* Removed the max-width limit to enable full landscape mode */
-  min-height: 100vh; 
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
-/* Victory Animation Keyframes */
-@keyframes bounceIn {
-  0% { transform: scale(0.3); opacity: 0; }
-  50% { transform: scale(1.1); opacity: 1; }
-  70% { transform: scale(0.9); }
+
+/* 3D Card Flip Perspective */
+.card-container-3d {
+  perspective: 1000px;
+}
+
+.card-inner-3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-style: preserve-3d;
+  border-radius: 20px;
+}
+
+.card-inner-3d.flipped {
+  transform: rotateY(180deg);
+}
+
+.card-front-3d, .card-back-3d {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-front-3d {
+  background: linear-gradient(135deg, var(--primary-purple) 0%, var(--primary-purple-light) 100%);
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  color: white;
+}
+
+.card-back-3d {
+  background: white;
+  border: 3px solid var(--accent-gold);
+  transform: rotateY(180deg);
+}
+
+/* Accessible Senior Button Base */
+.elder-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 14px 28px;
+  border-radius: 16px;
+  font-weight: 700;
+  font-size: 1.15rem;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+  touch-action: manipulation;
+}
+
+.elder-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.elder-btn:active {
+  transform: translateY(1px);
+}
+
+.elder-btn:focus-visible {
+  outline: 4px solid var(--accent-gold);
+  outline-offset: 3px;
+}
+
+/* Subtle Shimmer & Pulse Animations */
+@keyframes goldenGlow {
+  0% { box-shadow: 0 0 10px rgba(232, 156, 25, 0.2); }
+  50% { box-shadow: 0 0 25px rgba(232, 156, 25, 0.5); }
+  100% { box-shadow: 0 0 10px rgba(232, 156, 25, 0.2); }
+}
+
+.glow-gold {
+  animation: goldenGlow 2.5s infinite;
+}
+
+@keyframes bounceCelebration {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.1); opacity: 1; }
+  80% { transform: scale(0.95); }
   100% { transform: scale(1); }
 }
 
-@keyframes goldenGlow {
-  0% { text-shadow: 0 0 10px rgba(67, 160, 71, 0.4); }
-  50% { text-shadow: 0 0 20px var(--accent-gold), 0 0 30px var(--accent-gold); }
-  100% { text-shadow: 0 0 10px rgba(67, 160, 71, 0.4); }
+.victory-banner {
+  animation: bounceCelebration 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 }
 
-.victory-animation {
-  animation: bounceIn 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards, 
-             goldenGlow 2s infinite alternate;
+/* High Contrast Pill Badge */
+.tag-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border-radius: 20px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-cream);
+}
+::-webkit-scrollbar-thumb {
+  background: #D0C6B8;
+  border-radius: 4px;
 }
