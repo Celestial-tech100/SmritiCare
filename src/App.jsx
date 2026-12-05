@@ -1,20 +1,35 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import Header from './components/Header';
+import HomePage from './components/HomePage';
+import AuthPage from './components/AuthPage';
 import PatientDashboard from './components/PatientDashboard';
 import SmritiMel from './components/games/SmritiMel';
 import TasveerPehchano from './components/games/TasveerPehchano';
 import DinCharya from './components/games/DinCharya';
 import CaregiverPin from './components/CaregiverPin';
 import CaregiverPortal from './components/CaregiverPortal';
+import AdminDashboard from './components/AdminDashboard';
 import SOSModal from './components/SOSModal';
 import { translations } from './utils/translations';
 import { speech } from './utils/speech';
+import { clearSession, getSession } from './utils/auth';
+
+function getScreenForRole(role) {
+  if (role === 'admin') return 'admin';
+  if (role === 'caregiver') return 'caregiver';
+  return 'dashboard';
+}
 
 export default function App() {
   const [lang, setLang] = useState('hi'); // Default Hindi for North Indian localized experience
   const [fontSize, setFontSize] = useState('normal'); // 'normal', 'large', 'xlarge'
   const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [currentScreen, setCurrentScreen] = useState('dashboard');
+  const [currentUser, setCurrentUser] = useState(() => getSession());
+  const [currentScreen, setCurrentScreen] = useState(() => {
+    const existing = getSession();
+    return existing ? getScreenForRole(existing.role) : 'home';
+  });
+  const [authIntent, setAuthIntent] = useState({ mode: 'login', role: 'patient' });
   const [isSOSOpen, setIsSOSOpen] = useState(false);
 
   // Patient Daily Trackers
@@ -49,6 +64,62 @@ export default function App() {
     setGameStatsHistory((prev) => [stat, ...prev]);
   };
 
+  const handleOpenAuth = (mode = 'login', role = 'patient') => {
+    setAuthIntent({ mode, role });
+    setCurrentScreen('auth');
+  };
+
+  const handleAuthSuccess = (user) => {
+    setCurrentUser(user);
+    setCurrentScreen(getScreenForRole(user.role));
+  };
+
+  const handleLogout = () => {
+    clearSession();
+    setCurrentUser(null);
+    setCurrentScreen('home');
+  };
+
+  // Full-bleed dark-indigo Homepage and Auth views
+  if (currentScreen === 'home') {
+    return (
+      <>
+        <HomePage
+          lang={lang}
+          setLang={setLang}
+          t={t}
+          voiceEnabled={voiceEnabled}
+          setVoiceEnabled={setVoiceEnabled}
+          currentUser={currentUser}
+          onOpenAuth={handleOpenAuth}
+          onOpenPortal={() => setCurrentScreen(getScreenForRole(currentUser?.role))}
+          onOpenSOS={() => setIsSOSOpen(true)}
+        />
+        <SOSModal
+          isOpen={isSOSOpen}
+          onClose={() => setIsSOSOpen(false)}
+          t={t}
+          lang={lang}
+        />
+      </>
+    );
+  }
+
+  if (currentScreen === 'auth') {
+    return (
+      <AuthPage
+        key={`${authIntent.mode}-${authIntent.role}`}
+        t={t}
+        lang={lang}
+        setLang={setLang}
+        initialMode={authIntent.mode}
+        initialRole={authIntent.role}
+        onAuthSuccess={handleAuthSuccess}
+        onBackHome={() => setCurrentScreen('home')}
+      />
+    );
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: 'var(--bg-cream)' }}>
       {/* Top Application Header */}
@@ -62,6 +133,9 @@ export default function App() {
         setVoiceEnabled={setVoiceEnabled}
         currentScreen={currentScreen}
         setCurrentScreen={setCurrentScreen}
+        currentUser={currentUser}
+        onGoHome={() => setCurrentScreen('home')}
+        onLogout={handleLogout}
         onOpenSOS={() => setIsSOSOpen(true)}
       />
 
@@ -135,6 +209,16 @@ export default function App() {
             highestRound={highestRound}
             gameStatsHistory={gameStatsHistory}
             onReturnToPatient={() => setCurrentScreen('dashboard')}
+          />
+        )}
+
+        {currentScreen === 'admin' && (
+          <AdminDashboard
+            t={t}
+            lang={lang}
+            currentUser={currentUser}
+            onOpenCaregiverPreview={() => setCurrentScreen('caregiver')}
+            onOpenPatientPreview={() => setCurrentScreen('dashboard')}
           />
         )}
       </main>

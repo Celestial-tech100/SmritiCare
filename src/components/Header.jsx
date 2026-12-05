@@ -1,4 +1,3 @@
-import React from 'react';
 import { sound } from '../utils/audio';
 import { speech } from '../utils/speech';
 
@@ -12,6 +11,9 @@ export default function Header({
   setVoiceEnabled,
   currentScreen,
   setCurrentScreen,
+  currentUser,
+  onGoHome,
+  onLogout,
   onOpenSOS
 }) {
   const toggleVoice = () => {
@@ -56,13 +58,15 @@ export default function Header({
         gap: '16px'
       }}>
         {/* Brand / Logo Area */}
-        <div 
+        <div
           onClick={() => {
             sound.playCardFlip();
-            setCurrentScreen('dashboard');
+            if (currentUser?.role === 'admin') setCurrentScreen('admin');
+            else if (currentUser?.role === 'caregiver') setCurrentScreen('caregiver');
+            else setCurrentScreen('dashboard');
           }}
           style={{ display: 'flex', alignItems: 'center', gap: '14px', cursor: 'pointer' }}
-          title={t.patientView}
+          title={t.appName}
         >
           <div style={{
             fontSize: '38px',
@@ -73,24 +77,27 @@ export default function Header({
             🪔
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: 'clamp(24px, 3.5vw, 32px)', fontWeight: '800', letterSpacing: '0.5px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 'clamp(22px, 3vw, 30px)', fontWeight: '800', letterSpacing: '0.5px' }}>
                 {t.appName}
               </span>
-              <span style={{ 
-                backgroundColor: 'var(--accent-gold)', 
-                color: 'var(--text-dark)', 
-                fontSize: '11px', 
-                fontWeight: '800', 
-                padding: '3px 8px', 
-                borderRadius: '8px', 
-                letterSpacing: '1px' 
-              }}>
-                SIH 2026
-              </span>
+              {currentUser && (
+                <span style={{
+                  backgroundColor: 'rgba(255,255,255,0.16)',
+                  color: '#FDE68A',
+                  border: '1px solid rgba(253, 230, 138, 0.45)',
+                  fontSize: '11px',
+                  fontWeight: '800',
+                  padding: '3px 9px',
+                  borderRadius: '999px',
+                  letterSpacing: '0.5px'
+                }}>
+                  {currentUser.id} • {currentUser.role.toUpperCase()}
+                </span>
+              )}
             </div>
             <p style={{ margin: 0, fontSize: '13px', opacity: 0.85, fontWeight: '400' }}>
-              {t.appTagline}
+              {currentUser ? currentUser.name : t.appTagline}
             </p>
           </div>
         </div>
@@ -98,7 +105,7 @@ export default function Header({
         {/* Global Accessibility & Mode Controls */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           {/* Emergency SOS Button */}
-          {currentScreen !== 'caregiver' && currentScreen !== 'pin' && (
+          {currentScreen !== 'caregiver' && currentScreen !== 'pin' && currentScreen !== 'admin' && (
             <button
               onClick={() => {
                 sound.playSOSAlert();
@@ -179,8 +186,8 @@ export default function Header({
             {lang === 'hi' ? 'English 🌐' : 'हिन्दी 🇮🇳'}
           </button>
 
-          {/* Caregiver Portal Toggle */}
-          {currentScreen !== 'caregiver' && currentScreen !== 'pin' && (
+          {/* Caregiver Portal Toggle (for Patient shared tablet mode) */}
+          {currentScreen === 'dashboard' && (
             <button
               onClick={() => {
                 sound.playCardFlip();
@@ -205,7 +212,7 @@ export default function Header({
             </button>
           )}
 
-          {currentScreen === 'caregiver' && (
+          {currentScreen === 'caregiver' && currentUser?.role !== 'admin' && (
             <button
               onClick={() => {
                 sound.playCardFlip();
@@ -223,6 +230,69 @@ export default function Header({
               }}
             >
               ◀ {t.patientView}
+            </button>
+          )}
+
+          {currentUser?.role === 'admin' && currentScreen !== 'admin' && (
+            <button
+              onClick={() => {
+                sound.playCardFlip();
+                setCurrentScreen('admin');
+              }}
+              style={{
+                backgroundColor: 'var(--accent-gold)',
+                color: 'var(--text-dark)',
+                border: 'none',
+                borderRadius: '12px',
+                padding: '8px 16px',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: 'bold'
+              }}
+            >
+              ◀ {lang === 'hi' ? 'प्रशासक पैनल' : 'Admin Panel'}
+            </button>
+          )}
+
+          {/* Homepage Shortcut */}
+          <button
+            onClick={() => {
+              sound.playCardFlip();
+              onGoHome();
+            }}
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.12)',
+              color: 'white',
+              border: '1px solid rgba(255,255,255,0.3)',
+              borderRadius: '12px',
+              padding: '8px 12px',
+              cursor: 'pointer',
+              fontSize: '14px',
+              fontWeight: '600'
+            }}
+          >
+            🏠 {t.homeNavHome}
+          </button>
+
+          {/* Logout Button */}
+          {currentUser && (
+            <button
+              onClick={() => {
+                sound.playCardFlip();
+                onLogout();
+              }}
+              style={{
+                backgroundColor: 'rgba(239, 68, 68, 0.25)',
+                color: '#FECACA',
+                border: '1px solid rgba(252, 165, 165, 0.5)',
+                borderRadius: '12px',
+                padding: '8px 14px',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: '700'
+              }}
+            >
+              🚪 {t.logoutBtn}
             </button>
           )}
         </div>
