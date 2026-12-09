@@ -174,3 +174,12 @@ body {
   background: #D0C6B8;
   border-radius: 4px;
 }
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+  }
+}

@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { sound } from '../utils/audio';
 
-export default function CaregiverPin({ t, lang, onCorrectPin, onCancel }) {
+export default function CaregiverPin({ t, onCorrectPin, onCancel }) {
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
 

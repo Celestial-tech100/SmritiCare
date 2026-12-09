@@ -13,6 +13,8 @@ export default function Header({
   setCurrentScreen,
   currentUser,
   onGoHome,
+  onOpenProfile,
+  onOpenBilling,
   onLogout,
   onOpenSOS
 }) {
@@ -62,6 +64,7 @@ export default function Header({
           onClick={() => {
             sound.playCardFlip();
             if (currentUser?.role === 'admin') setCurrentScreen('admin');
+            else if (currentUser?.role === 'doctor') setCurrentScreen('doctor');
             else if (currentUser?.role === 'caregiver') setCurrentScreen('caregiver');
             else setCurrentScreen('dashboard');
           }}
@@ -105,7 +108,7 @@ export default function Header({
         {/* Global Accessibility & Mode Controls */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           {/* Emergency SOS Button */}
-          {currentScreen !== 'caregiver' && currentScreen !== 'pin' && currentScreen !== 'admin' && (
+          {currentScreen !== 'caregiver' && currentScreen !== 'pin' && currentScreen !== 'admin' && currentScreen !== 'doctor' && (
             <button
               onClick={() => {
                 sound.playSOSAlert();
@@ -212,7 +215,7 @@ export default function Header({
             </button>
           )}
 
-          {currentScreen === 'caregiver' && currentUser?.role !== 'admin' && (
+          {currentScreen === 'caregiver' && currentUser?.role !== 'admin' && currentUser?.role !== 'doctor' && (
             <button
               onClick={() => {
                 sound.playCardFlip();
@@ -230,6 +233,27 @@ export default function Header({
               }}
             >
               ◀ {t.patientView}
+            </button>
+          )}
+
+          {currentUser?.role === 'doctor' && currentScreen !== 'doctor' && (
+            <button
+              onClick={() => {
+                sound.playCardFlip();
+                setCurrentScreen('doctor');
+              }}
+              style={{
+                backgroundColor: 'var(--accent-gold)',
+                color: 'var(--text-dark)',
+                border: 'none',
+                borderRadius: '12px',
+                padding: '8px 16px',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: 'bold'
+              }}
+            >
+              ◀ {lang === 'hi' ? 'डॉक्टर पैनल' : 'Doctor Portal'}
             </button>
           )}
 
@@ -251,6 +275,50 @@ export default function Header({
               }}
             >
               ◀ {lang === 'hi' ? 'प्रशासक पैनल' : 'Admin Panel'}
+            </button>
+          )}
+
+          {/* Profile Info Page Button */}
+          {currentUser && (
+            <button
+              onClick={() => {
+                sound.playCardFlip();
+                onOpenProfile();
+              }}
+              style={{
+                backgroundColor: currentScreen === 'profile' ? 'var(--accent-gold)' : 'rgba(255,255,255,0.14)',
+                color: currentScreen === 'profile' ? 'var(--text-dark)' : 'white',
+                border: '1px solid rgba(255,255,255,0.35)',
+                borderRadius: '12px',
+                padding: '8px 12px',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: '700'
+              }}
+            >
+              👤 {lang === 'hi' ? 'प्रोफ़ाइल' : 'Profile'}
+            </button>
+          )}
+
+          {/* Fee & Billing Platform Button */}
+          {currentUser && (
+            <button
+              onClick={() => {
+                sound.playCardFlip();
+                onOpenBilling();
+              }}
+              style={{
+                backgroundColor: currentScreen === 'billing' ? 'var(--accent-gold)' : 'rgba(255,255,255,0.14)',
+                color: currentScreen === 'billing' ? 'var(--text-dark)' : 'white',
+                border: '1px solid rgba(255,255,255,0.35)',
+                borderRadius: '12px',
+                padding: '8px 12px',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: '700'
+              }}
+            >
+              💳 {lang === 'hi' ? 'शुल्क' : 'Fees'}
             </button>
           )}
 

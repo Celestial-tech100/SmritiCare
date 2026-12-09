@@ -81,6 +81,16 @@ export default function HomePage({
       pillBorder: 'rgba(52, 211, 153, 0.45)'
     },
     {
+      role: 'doctor',
+      icon: '🩺',
+      title: t.authRoleDoctor,
+      demoId: 'SC-DOC-301',
+      desc: t.homeRoleDoctorDesc,
+      accent: '#38BDF8',
+      pillBg: 'rgba(56, 189, 248, 0.14)',
+      pillBorder: 'rgba(56, 189, 248, 0.45)'
+    },
+    {
       role: 'admin',
       icon: '🛡️',
       title: t.authRoleAdmin,
@@ -583,7 +593,7 @@ export default function HomePage({
 
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
             gap: '20px'
           }}>
             {roleCards.map((card) => (

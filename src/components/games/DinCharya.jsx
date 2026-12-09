@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { sound } from '../../utils/audio';
 import { speech } from '../../utils/speech';
 
@@ -9,7 +9,7 @@ const INITIAL_STEPS = [
   { id: 4, correctOrder: 4, hi: '💊 सुबह की दवाइयां', en: '💊 Take Morning Medicine', icon: '💊' },
 ];
 
-export default function DinCharya({ t, lang, onEndGame }) {
+export default function DinCharya({ t, lang, onEndGame, onWinGame }) {
   // Start with shuffled steps
   const [steps, setSteps] = useState(() => {
     return [INITIAL_STEPS[2], INITIAL_STEPS[0], INITIAL_STEPS[3], INITIAL_STEPS[1]];
@@ -42,6 +42,9 @@ export default function DinCharya({ t, lang, onEndGame }) {
       setIsSuccess(true);
       setMessage(t.sequenceCorrect);
       speech.speak(t.sequenceCorrect, lang);
+      if (onWinGame) {
+        onWinGame({ summary: 'Morning Sequence Order (1–4) Verified' });
+      }
     } else {
       sound.playGentleMiss();
       setIsSuccess(false);
@@ -81,7 +84,7 @@ export default function DinCharya({ t, lang, onEndGame }) {
         </button>
 
         <span style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--primary-purple)' }}>
-          {t.game3Title}
+          🌅 {lang === 'hi' ? '1. दिनचर्या क्रम (शुरुआती)' : '1. Sequence Order (Beginner)'}
         </span>
       </div>
 

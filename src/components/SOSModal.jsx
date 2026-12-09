@@ -1,4 +1,3 @@
-import React from 'react';
 import { sound } from '../utils/audio';
 
 export default function SOSModal({ isOpen, onClose, t, lang }) {

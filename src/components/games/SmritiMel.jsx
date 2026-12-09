@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { sound } from '../../utils/audio';
 import { speech } from '../../utils/speech';
 
@@ -15,54 +15,48 @@ const CULTURAL_CARDS = [
   { symbol: '🛺', hi: 'ऑटो', en: 'Auto' },
 ];
 
+function createRoundDeck(roundNum, lang) {
+  const numPairs = Math.min(roundNum + 2, CULTURAL_CARDS.length);
+  const selected = CULTURAL_CARDS.slice(0, numPairs);
+
+  return [...selected, ...selected]
+    .sort(() => Math.random() - 0.5)
+    .map((item, idx) => ({
+      id: idx,
+      symbol: item.symbol,
+      name: lang === 'hi' ? item.hi : item.en
+    }));
+}
+
 export default function SmritiMel({
   t,
   lang,
   onEndGame,
   highestRound,
   setHighestRound,
-  onRecordGameStats
+  onRecordGameStats,
+  onWinGame
 }) {
   const [round, setRound] = useState(1);
-  const [cards, setCards] = useState([]);
+  const [cards, setCards] = useState(() => createRoundDeck(1, lang));
   const [flipped, setFlipped] = useState([]);
   const [solved, setSolved] = useState([]);
   const [moves, setMoves] = useState(0);
   const [seconds, setSeconds] = useState(0);
-  const [isActive, setIsActive] = useState(true);
+  const [isActive] = useState(true);
 
-  // Initialize round
   const setupRound = (roundNum) => {
-    // Round 1: 3 pairs (6 cards)
-    // Round 2: 4 pairs (8 cards)
-    // Round 3+: up to 8 pairs (16 cards)
-    const numPairs = Math.min(roundNum + 2, CULTURAL_CARDS.length);
-    const selected = CULTURAL_CARDS.slice(0, numPairs);
-
-    const deck = [...selected, ...selected]
-      .sort(() => Math.random() - 0.5)
-      .map((item, idx) => ({
-        id: idx,
-        symbol: item.symbol,
-        name: lang === 'hi' ? item.hi : item.en
-      }));
-
-    setCards(deck);
+    setCards(createRoundDeck(roundNum, lang));
     setFlipped([]);
     setSolved([]);
     setMoves(0);
     setSeconds(0);
-    setIsActive(true);
     setRound(roundNum);
 
     if (roundNum > highestRound) {
       setHighestRound(roundNum);
     }
   };
-
-  useEffect(() => {
-    setupRound(1);
-  }, []);
 
   // Timer effect
   useEffect(() => {
@@ -108,6 +102,12 @@ export default function SmritiMel({
                 moves: moves + 1,
                 seconds: seconds + 1,
                 date: new Date().toLocaleTimeString()
+              });
+            }
+            if (onWinGame) {
+              onWinGame({
+                tileRound: round,
+                summary: `Tile Match Round ${round} (${moves + 1} moves, ${seconds + 1}s)`
               });
             }
           } else {
@@ -158,7 +158,7 @@ export default function SmritiMel({
             ◀ {t.endGame}
           </button>
           <span style={{ fontSize: '20px', fontWeight: '800', color: 'var(--primary-purple)' }}>
-            {t.round} {round}
+            {t.round} {round} {round < 5 ? (lang === 'hi' ? '(खेल 4 हेतु स्तर 5 लक्ष्य)' : '(Reach Level 5 for Game 4)') : '★'}
           </span>
         </div>
 

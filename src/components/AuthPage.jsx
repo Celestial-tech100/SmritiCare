@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  BLOOD_GROUPS,
   DEFAULT_DEMO_USERS,
   generateNextId,
   loginUser,
@@ -18,18 +19,25 @@ export default function AuthPage({
   onBackHome
 }) {
   const [mode, setMode] = useState(initialMode); // 'login' | 'register'
-  const [role, setRole] = useState(initialRole); // 'patient' | 'caregiver' | 'admin'
+  const [role, setRole] = useState(initialRole); // 'patient' | 'caregiver' | 'doctor' | 'admin'
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [customId, setCustomId] = useState('');
+  const [age, setAge] = useState('70');
+  const [bloodGroup, setBloodGroup] = useState('O+');
+  const [occupation, setOccupation] = useState('');
+  const [phone, setPhone] = useState('');
+  const [emergencyContactName, setEmergencyContactName] = useState('');
+  const [emergencyContactPhone, setEmergencyContactPhone] = useState('');
   const [linkedPatientId, setLinkedPatientId] = useState('SC-PAT-101');
   const [errorMsg, setErrorMsg] = useState('');
 
   const roles = [
     { key: 'patient', icon: '🧓', label: t.authRolePatient, color: '#E89C19' },
     { key: 'caregiver', icon: '🤝', label: t.authRoleCaregiver, color: '#2E7D32' },
+    { key: 'doctor', icon: '🩺', label: t.authRoleDoctor, color: '#0288D1' },
     { key: 'admin', icon: '🛡️', label: t.authRoleAdmin, color: '#4A2882' }
   ];
 
@@ -69,6 +77,12 @@ export default function AuthPage({
         password,
         role,
         customId,
+        age,
+        bloodGroup,
+        occupation,
+        phone,
+        emergencyContactName,
+        emergencyContactPhone,
         linkedPatientId
       });
       if (!res.ok) {
@@ -203,7 +217,13 @@ export default function AuthPage({
             {/* Demo ID Cards */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {DEFAULT_DEMO_USERS.map((u) => {
-                const badgeColor = u.role === 'patient' ? '#FBBF24' : u.role === 'caregiver' ? '#34D399' : '#A78BFA';
+                const badgeColor = u.role === 'patient'
+                  ? '#FBBF24'
+                  : u.role === 'caregiver'
+                    ? '#34D399'
+                    : u.role === 'doctor'
+                      ? '#38BDF8'
+                      : '#A78BFA';
                 return (
                   <button
                     key={u.id}
@@ -325,7 +345,7 @@ export default function AuthPage({
             <label style={{ display: 'block', fontWeight: '700', fontSize: '14px', marginBottom: '8px', color: 'var(--primary-purple)' }}>
               {t.authSelectRole}
             </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
               {roles.map((r) => {
                 const active = role === r.key;
                 return (
@@ -391,17 +411,84 @@ export default function AuthPage({
                   />
                 </div>
 
-                <div>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
-                    {t.authCustomIdLabel}
-                  </label>
-                  <input
-                    type="text"
-                    value={customId}
-                    onChange={(e) => setCustomId(e.target.value)}
-                    placeholder={suggestedId}
-                    style={inputStyle}
-                  />
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                      {t.authCustomIdLabel}
+                    </label>
+                    <input
+                      type="text"
+                      value={customId}
+                      onChange={(e) => setCustomId(e.target.value)}
+                      placeholder={suggestedId}
+                      style={inputStyle}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                      {lang === 'hi' ? 'आयु व रक्त समूह' : 'Age & Blood Group'}
+                    </label>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                      <input type="number" min="1" max="120" value={age} onChange={(e) => setAge(e.target.value)} placeholder="Age" style={inputStyle} />
+                      <select value={bloodGroup} onChange={(e) => setBloodGroup(e.target.value)} style={inputStyle}>
+                        {BLOOD_GROUPS.map((bg) => <option key={bg} value={bg}>{bg}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                      {lang === 'hi' ? 'व्यवसाय (Occupation)' : 'Occupation'}
+                    </label>
+                    <input
+                      type="text"
+                      value={occupation}
+                      onChange={(e) => setOccupation(e.target.value)}
+                      placeholder={role === 'doctor' ? 'Neurologist' : 'Retired / Consultant'}
+                      style={inputStyle}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                      {lang === 'hi' ? 'संपर्क फ़ोन' : 'Contact Phone'}
+                    </label>
+                    <input
+                      type="text"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+91 98..."
+                      style={inputStyle}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                      {lang === 'hi' ? 'आपातकालीन संपर्क नाम' : 'Emergency Contact Name'}
+                    </label>
+                    <input
+                      type="text"
+                      value={emergencyContactName}
+                      onChange={(e) => setEmergencyContactName(e.target.value)}
+                      placeholder="Son / Clinic"
+                      style={inputStyle}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                      {lang === 'hi' ? 'आपातकालीन फ़ोन' : 'Emergency Phone'}
+                    </label>
+                    <input
+                      type="text"
+                      value={emergencyContactPhone}
+                      onChange={(e) => setEmergencyContactPhone(e.target.value)}
+                      placeholder="+91 98..."
+                      style={inputStyle}
+                    />
+                  </div>
                 </div>
 
                 {role === 'caregiver' && (
@@ -431,7 +518,7 @@ export default function AuthPage({
                   required
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder={role === 'patient' ? 'SC-PAT-101' : role === 'caregiver' ? 'SC-CG-201' : 'SC-ADM-001'}
+                  placeholder={role === 'patient' ? 'SC-PAT-101' : role === 'caregiver' ? 'SC-CG-201' : role === 'doctor' ? 'SC-DOC-301' : 'SC-ADM-001'}
                   style={inputStyle}
                 />
               </div>

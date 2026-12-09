@@ -3,19 +3,33 @@ import Header from './components/Header';
 import HomePage from './components/HomePage';
 import AuthPage from './components/AuthPage';
 import PatientDashboard from './components/PatientDashboard';
-import SmritiMel from './components/games/SmritiMel';
-import TasveerPehchano from './components/games/TasveerPehchano';
 import DinCharya from './components/games/DinCharya';
+import TasveerPehchano from './components/games/TasveerPehchano';
+import SmritiMel from './components/games/SmritiMel';
+import LeftRightRecall from './components/games/LeftRightRecall';
+import RouteMapGame from './components/games/RouteMapGame';
 import CaregiverPin from './components/CaregiverPin';
 import CaregiverPortal from './components/CaregiverPortal';
 import AdminDashboard from './components/AdminDashboard';
+import DoctorDashboard from './components/DoctorDashboard';
+import ProfilePage from './components/ProfilePage';
+import BillingPortal from './components/BillingPortal';
 import SOSModal from './components/SOSModal';
 import { translations } from './utils/translations';
 import { speech } from './utils/speech';
 import { clearSession, getSession } from './utils/auth';
+import {
+  GAMES_CATALOG,
+  getPatientProgress,
+  incrementPatientWater,
+  recordPatientGameWin,
+  setPatientMood,
+  togglePatientMedicine
+} from './utils/patientProgress';
 
 function getScreenForRole(role) {
   if (role === 'admin') return 'admin';
+  if (role === 'doctor') return 'doctor';
   if (role === 'caregiver') return 'caregiver';
   return 'dashboard';
 }
@@ -31,20 +45,12 @@ export default function App() {
   });
   const [authIntent, setAuthIntent] = useState({ mode: 'login', role: 'patient' });
   const [isSOSOpen, setIsSOSOpen] = useState(false);
+  const [unlockBanner, setUnlockBanner] = useState('');
+  const [inspectedUser, setInspectedUser] = useState(null);
+  const [reportTargetPatientId, setReportTargetPatientId] = useState('SC-PAT-101');
 
-  // Patient Daily Trackers
-  const [meds, setMeds] = useState({
-    morning: true,
-    afternoon: false,
-    night: false
-  });
-  const [waterGlasses, setWaterGlasses] = useState(5);
-  const [selectedMood, setSelectedMood] = useState('calm');
-  const [highestRound, setHighestRound] = useState(2);
-  const [gameStatsHistory, setGameStatsHistory] = useState([
-    { round: 1, moves: 4, seconds: 12, date: '10:15 AM' },
-    { round: 2, moves: 6, seconds: 18, date: '11:00 AM' }
-  ]);
+  const activePatientId = currentUser?.role === 'patient' ? currentUser.id : 'SC-PAT-101';
+  const [patientProgress, setPatientProgress] = useState(() => getPatientProgress(activePatientId));
 
   const t = translations[lang];
 
@@ -60,8 +66,31 @@ export default function App() {
     if (fontSize === 'xlarge') document.body.classList.add('font-xlarge');
   }, [fontSize]);
 
-  const handleRecordGameStats = (stat) => {
-    setGameStatsHistory((prev) => [stat, ...prev]);
+  const handleToggleMed = (slot) => {
+    setPatientProgress(togglePatientMedicine(activePatientId, slot));
+  };
+
+  const handleAddWater = () => {
+    setPatientProgress(incrementPatientWater(activePatientId));
+  };
+
+  const handleSelectMood = (mood) => {
+    setPatientProgress(setPatientMood(activePatientId, mood));
+  };
+
+  const handleGameWin = (gameId, details = {}) => {
+    const { progress, unlockedNewGame } = recordPatientGameWin(activePatientId, gameId, details);
+    setPatientProgress(progress);
+    if (unlockedNewGame) {
+      const nextGame = GAMES_CATALOG.find((g) => g.id === unlockedNewGame);
+      if (nextGame) {
+        const msg = lang === 'hi'
+          ? `🎉 नया खेल खुल गया: ${nextGame.titleHi} (${nextGame.tierLabelHi})!`
+          : `🎉 New Tier Unlocked: ${nextGame.titleEn} (${nextGame.tierLabelEn})!`;
+        setUnlockBanner(msg);
+        setTimeout(() => setUnlockBanner(''), 5000);
+      }
+    }
   };
 
   const handleOpenAuth = (mode = 'login', role = 'patient') => {
@@ -71,12 +100,16 @@ export default function App() {
 
   const handleAuthSuccess = (user) => {
     setCurrentUser(user);
+    const pid = user.role === 'patient' ? user.id : 'SC-PAT-101';
+    setPatientProgress(getPatientProgress(pid));
+    setUnlockBanner('');
     setCurrentScreen(getScreenForRole(user.role));
   };
 
   const handleLogout = () => {
     clearSession();
     setCurrentUser(null);
+    setUnlockBanner('');
     setCurrentScreen('home');
   };
 
@@ -135,9 +168,28 @@ export default function App() {
         setCurrentScreen={setCurrentScreen}
         currentUser={currentUser}
         onGoHome={() => setCurrentScreen('home')}
+        onOpenProfile={() => {
+          setInspectedUser(null);
+          setCurrentScreen('profile');
+        }}
+        onOpenBilling={() => setCurrentScreen('billing')}
         onLogout={handleLogout}
         onOpenSOS={() => setIsSOSOpen(true)}
       />
+
+      {unlockBanner && (
+        <div style={{
+          backgroundColor: '#1E123B',
+          color: '#FDE68A',
+          borderBottom: '3px solid #E89C19',
+          padding: '12px 20px',
+          textAlign: 'center',
+          fontWeight: '800',
+          fontSize: '17px'
+        }}>
+          {unlockBanner}
+        </div>
+      )}
 
       {/* Main View Area */}
       <main style={{
@@ -152,41 +204,63 @@ export default function App() {
           <PatientDashboard
             t={t}
             lang={lang}
-            meds={meds}
-            setMeds={setMeds}
-            waterGlasses={waterGlasses}
-            setWaterGlasses={setWaterGlasses}
-            selectedMood={selectedMood}
-            setSelectedMood={setSelectedMood}
-            highestRound={highestRound}
-            onStartGame={(gameType) => setCurrentScreen(gameType)}
+            patientProgress={patientProgress}
+            onToggleMed={handleToggleMed}
+            onAddWater={handleAddWater}
+            onSelectMood={handleSelectMood}
+            onStartGame={(gameKey) => setCurrentScreen(gameKey)}
           />
         )}
 
-        {currentScreen === 'smritimel' && (
-          <SmritiMel
-            t={t}
-            lang={lang}
-            highestRound={highestRound}
-            setHighestRound={setHighestRound}
-            onEndGame={() => setCurrentScreen('dashboard')}
-            onRecordGameStats={handleRecordGameStats}
-          />
-        )}
-
-        {currentScreen === 'tasveer' && (
-          <TasveerPehchano
-            t={t}
-            lang={lang}
-            onEndGame={() => setCurrentScreen('dashboard')}
-          />
-        )}
-
+        {/* Game 1: Beginner (Easy) — Sequence Order */}
         {currentScreen === 'dincharya' && (
           <DinCharya
             t={t}
             lang={lang}
             onEndGame={() => setCurrentScreen('dashboard')}
+            onWinGame={(details) => handleGameWin(1, details)}
+          />
+        )}
+
+        {/* Game 2: Intermediate (Normal) — Family Vault */}
+        {currentScreen === 'tasveer' && (
+          <TasveerPehchano
+            t={t}
+            lang={lang}
+            onEndGame={() => setCurrentScreen('dashboard')}
+            onWinGame={(details) => handleGameWin(2, details)}
+          />
+        )}
+
+        {/* Game 3: Advanced (Hard) — Tile Match */}
+        {currentScreen === 'smritimel' && (
+          <SmritiMel
+            t={t}
+            lang={lang}
+            highestRound={patientProgress.highestTileRound}
+            setHighestRound={() => {}}
+            onEndGame={() => setCurrentScreen('dashboard')}
+            onWinGame={(details) => handleGameWin(3, details)}
+          />
+        )}
+
+        {/* Game 4: Expert — Left-Right Picture Thinking */}
+        {currentScreen === 'leftright' && (
+          <LeftRightRecall
+            t={t}
+            lang={lang}
+            onEndGame={() => setCurrentScreen('dashboard')}
+            onWinGame={(details) => handleGameWin(4, details)}
+          />
+        )}
+
+        {/* Game 5: Master — Route Map */}
+        {currentScreen === 'routemap' && (
+          <RouteMapGame
+            t={t}
+            lang={lang}
+            onEndGame={() => setCurrentScreen('dashboard')}
+            onWinGame={(details) => handleGameWin(5, details)}
           />
         )}
 
@@ -203,12 +277,25 @@ export default function App() {
           <CaregiverPortal
             t={t}
             lang={lang}
-            meds={meds}
-            waterGlasses={waterGlasses}
-            selectedMood={selectedMood}
-            highestRound={highestRound}
-            gameStatsHistory={gameStatsHistory}
+            currentUser={currentUser}
+            activePatientIdForSharedMode={currentUser?.role === 'patient' ? activePatientId : reportTargetPatientId}
             onReturnToPatient={() => setCurrentScreen('dashboard')}
+          />
+        )}
+
+        {currentScreen === 'doctor' && (
+          <DoctorDashboard
+            lang={lang}
+            currentUser={currentUser}
+            onOpenClinicalReport={(pid) => {
+              setReportTargetPatientId(pid || 'SC-PAT-101');
+              setCurrentScreen('caregiver');
+            }}
+            onInspectProfile={(u) => {
+              setInspectedUser(u);
+              setCurrentScreen('profile');
+            }}
+            onOpenBilling={() => setCurrentScreen('billing')}
           />
         )}
 
@@ -219,6 +306,44 @@ export default function App() {
             currentUser={currentUser}
             onOpenCaregiverPreview={() => setCurrentScreen('caregiver')}
             onOpenPatientPreview={() => setCurrentScreen('dashboard')}
+            onInspectProfile={(u) => {
+              setInspectedUser(u);
+              setCurrentScreen('profile');
+            }}
+            onOpenBilling={() => setCurrentScreen('billing')}
+          />
+        )}
+
+        {currentScreen === 'profile' && (
+          <ProfilePage
+            key={(inspectedUser || currentUser)?.id || 'profile'}
+            lang={lang}
+            user={inspectedUser || currentUser}
+            onUserUpdated={(updatedUser) => {
+              if (currentUser && updatedUser.id === currentUser.id) {
+                setCurrentUser(updatedUser);
+              }
+              if (inspectedUser && updatedUser.id === inspectedUser.id) {
+                setInspectedUser(updatedUser);
+              }
+            }}
+            onBack={() => {
+              setInspectedUser(null);
+              setCurrentScreen(getScreenForRole(currentUser?.role));
+            }}
+          />
+        )}
+
+        {currentScreen === 'billing' && (
+          <BillingPortal
+            lang={lang}
+            currentUser={currentUser}
+            onUserUpdated={(updatedUser) => {
+              if (currentUser && updatedUser.id === currentUser.id) {
+                setCurrentUser(updatedUser);
+              }
+            }}
+            onBack={() => setCurrentScreen(getScreenForRole(currentUser?.role))}
           />
         )}
       </main>

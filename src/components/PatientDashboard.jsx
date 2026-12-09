@@ -1,20 +1,29 @@
-import React from 'react';
+import { useState } from 'react';
 import { sound } from '../utils/audio';
 import { speech } from '../utils/speech';
+import { GAMES_CATALOG } from '../utils/patientProgress';
 
 export default function PatientDashboard({
   t,
   lang,
-  meds,
-  setMeds,
-  waterGlasses,
-  setWaterGlasses,
-  selectedMood,
-  setSelectedMood,
-  highestRound,
+  patientProgress,
+  onToggleMed,
+  onAddWater,
+  onSelectMood,
   onStartGame
 }) {
-  // Time of day greeting
+  const [lockMessage, setLockMessage] = useState('');
+
+  const {
+    meds,
+    waterGlasses,
+    selectedMood,
+    cognitiveHealth,
+    unlockedLevel,
+    highestTileRound,
+    winsByGame
+  } = patientProgress;
+
   const getGreeting = () => {
     const hour = new Date().getHours();
     if (hour >= 4 && hour < 12) return t.greetingMorning;
@@ -23,38 +32,60 @@ export default function PatientDashboard({
     return t.greetingNight;
   };
 
-  const toggleMed = (slot) => {
+  const handleMedClick = (slot) => {
     sound.playPillCheck();
-    const updated = { ...meds, [slot]: !meds[slot] };
-    setMeds(updated);
-
+    const wasTaken = meds[slot].taken;
+    onToggleMed(slot);
     const slotName = slot === 'morning' ? t.morningMeds : slot === 'afternoon' ? t.afternoonMeds : t.nightMeds;
-    const statusMsg = updated[slot] ? `${slotName} ली गई। बहुत अच्छा!` : `${slotName} बाकी है।`;
+    const statusMsg = !wasTaken
+      ? (lang === 'hi' ? `${slotName} ली गई। बहुत अच्छा!` : `${slotName} marked taken. Great job!`)
+      : (lang === 'hi' ? `${slotName} बाकी है।` : `${slotName} marked pending.`);
     speech.speak(statusMsg, lang);
   };
 
-  const addWater = () => {
+  const handleWaterClick = () => {
     if (waterGlasses < 8) {
       sound.playWaterDrop();
-      const nextCount = waterGlasses + 1;
-      setWaterGlasses(nextCount);
-      speech.speak(`${nextCount} ${t.glassesDrank}. ${t.waterEncourage}`, lang);
+      onAddWater();
+      speech.speak(`${waterGlasses + 1} ${t.glassesDrank}. ${t.waterEncourage}`, lang);
     }
   };
 
-  const handleMoodSelect = (moodKey, moodLabel) => {
+  const handleMoodClick = (moodKey, moodLabel) => {
     sound.playCardFlip();
-    setSelectedMood(moodKey);
+    onSelectMood(moodKey);
     speech.speak(`${moodLabel}. ${t.moodSaved}`, lang);
   };
 
+  const handleGameCardClick = (game) => {
+    const isUnlocked = game.id <= unlockedLevel;
+    if (!isUnlocked) {
+      sound.playGentleMiss();
+      const prevGame = GAMES_CATALOG.find((g) => g.id === game.id - 1);
+      const prevTitle = prevGame ? (lang === 'hi' ? prevGame.titleHi : prevGame.titleEn) : `Game ${game.id - 1}`;
+      const msg = game.id === 4
+        ? (lang === 'hi'
+            ? `🔒 खेल 4 खोलने के लिए "${prevTitle}" का कम से कम स्तर 5 (Level 5) पूरा करें!`
+            : `🔒 Complete at least till Level 5 of "${prevTitle}" to unlock Game 4!`)
+        : (lang === 'hi'
+            ? `🔒 पहले "${prevTitle}" जीतकर अपना स्वास्थ्य स्कोर बढ़ाएं, फिर यह खेल खुलेगा!`
+            : `🔒 Win "${prevTitle}" to boost your Cognitive Health and unlock this game!`);
+      setLockMessage(msg);
+      speech.speak(msg, lang);
+      return;
+    }
+    setLockMessage('');
+    sound.playCardFlip();
+    onStartGame(game.key);
+  };
+
   return (
-    <div style={{ maxWidth: '1100px', margin: '0 auto', width: '100%', display: 'flex', flexDirection: 'column', gap: '32px' }}>
-      
-      {/* Welcome Banner */}
+    <div style={{ maxWidth: '1150px', margin: '0 auto', width: '100%', display: 'flex', flexDirection: 'column', gap: '30px' }}>
+
+      {/* Welcome & Cognitive Health Banner */}
       <div style={{
         background: 'linear-gradient(135deg, white 0%, var(--accent-gold-soft) 100%)',
-        padding: '28px 36px',
+        padding: '28px 34px',
         borderRadius: '24px',
         border: '2px solid var(--accent-gold)',
         boxShadow: 'var(--shadow-sm)',
@@ -62,18 +93,18 @@ export default function PatientDashboard({
         justifyContent: 'space-between',
         alignItems: 'center',
         flexWrap: 'wrap',
-        gap: '16px'
+        gap: '20px'
       }}>
-        <div>
+        <div style={{ flex: '1 1 300px' }}>
           <h2 style={{
             margin: '0 0 6px',
-            fontSize: 'clamp(28px, 4.5vw, 38px)',
+            fontSize: 'clamp(26px, 4vw, 36px)',
             color: 'var(--primary-purple)',
             fontWeight: '800'
           }}>
             {getGreeting()}
           </h2>
-          <p style={{ margin: 0, fontSize: 'clamp(18px, 2.2vw, 22px)', color: 'var(--text-muted)' }}>
+          <p style={{ margin: 0, fontSize: 'clamp(16px, 2vw, 20px)', color: 'var(--text-muted)' }}>
             {new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-US', {
               weekday: 'long',
               day: 'numeric',
@@ -83,26 +114,42 @@ export default function PatientDashboard({
           </p>
         </div>
 
+        {/* Cognitive Health & Unlock Progress Meter */}
         <div style={{
           backgroundColor: 'white',
-          padding: '12px 20px',
-          borderRadius: '16px',
+          padding: '16px 22px',
+          borderRadius: '18px',
           border: '2px solid var(--primary-purple-light)',
-          textAlign: 'center'
+          minWidth: '260px',
+          flex: '0 1 340px'
         }}>
-          <span style={{ fontSize: '13px', fontWeight: 'bold', color: 'var(--primary-purple)', display: 'block' }}>
-            {lang === 'hi' ? 'दिमागी दौर' : 'Brain Training'}
-          </span>
-          <span style={{ fontSize: '26px', fontWeight: '800', color: 'var(--accent-gold)' }}>
-            ★ {lang === 'hi' ? `दौर ${highestRound}` : `Round ${highestRound}`}
-          </span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <span style={{ fontSize: '13px', fontWeight: '800', color: 'var(--primary-purple)' }}>
+              🧠 {lang === 'hi' ? 'संज्ञानात्मक स्वास्थ्य स्कोर' : 'Cognitive Health Score'}
+            </span>
+            <span style={{ fontSize: '20px', fontWeight: '800', color: 'var(--success-green)' }}>
+              {cognitiveHealth}%
+            </span>
+          </div>
+          <div style={{ height: '12px', backgroundColor: '#EDE9FE', borderRadius: '999px', overflow: 'hidden', marginBottom: '8px' }}>
+            <div style={{
+              width: `${cognitiveHealth}%`,
+              height: '100%',
+              background: 'linear-gradient(90deg, var(--primary-purple) 0%, var(--accent-gold) 65%, var(--success-green) 100%)',
+              borderRadius: '999px',
+              transition: 'width 0.4s ease'
+            }} />
+          </div>
+          <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)' }}>
+            🔓 {unlockedLevel} / 5 {lang === 'hi' ? 'खेल खुले हैं (जीतकर अगले खोलें)' : 'Games Unlocked (Win to unlock next)'}
+          </div>
         </div>
       </div>
 
-      {/* Daily Routine Trackers (Meds, Water, Mood) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }}>
-        
-        {/* Medicine Pill Box */}
+      {/* Daily Routine Trackers (Meds with Timings, Water, Mood) */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '24px' }}>
+
+        {/* Medicine Pill Box with Timings */}
         <div style={{
           backgroundColor: 'white',
           borderRadius: '24px',
@@ -114,12 +161,12 @@ export default function PatientDashboard({
           justifyContent: 'space-between'
         }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
               <h3 style={{ margin: 0, fontSize: '22px', color: 'var(--primary-purple)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span>💊</span> {t.medicinesTitle}
               </h3>
-              <span className="tag-badge" style={{ backgroundColor: 'var(--accent-gold-soft)', color: 'var(--accent-gold)' }}>
-                {lang === 'hi' ? 'दैनिक खुराक' : 'Daily Doses'}
+              <span className="tag-badge" style={{ backgroundColor: 'var(--accent-gold-soft)', color: '#B45309' }}>
+                {lang === 'hi' ? 'समय सहित' : 'Timed Doses'}
               </span>
             </div>
 
@@ -129,15 +176,16 @@ export default function PatientDashboard({
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {[
-                { key: 'morning', label: t.morningMeds, time: '8:00 AM' },
-                { key: 'afternoon', label: t.afternoonMeds, time: '1:30 PM' },
-                { key: 'night', label: t.nightMeds, time: '8:30 PM' }
+                { key: 'morning', label: t.morningMeds },
+                { key: 'afternoon', label: t.afternoonMeds },
+                { key: 'night', label: t.nightMeds }
               ].map((dose) => {
-                const isTaken = meds[dose.key];
+                const slotData = meds[dose.key];
+                const isTaken = slotData.taken;
                 return (
                   <div
                     key={dose.key}
-                    onClick={() => toggleMed(dose.key)}
+                    onClick={() => handleMedClick(dose.key)}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -147,7 +195,8 @@ export default function PatientDashboard({
                       backgroundColor: isTaken ? 'var(--success-green-light)' : '#FAFAFA',
                       border: isTaken ? '2px solid var(--success-green)' : '2px solid #E4E4E4',
                       cursor: 'pointer',
-                      transition: 'all 0.2s'
+                      transition: 'all 0.2s',
+                      gap: '10px'
                     }}
                   >
                     <div>
@@ -155,17 +204,19 @@ export default function PatientDashboard({
                         {dose.label}
                       </div>
                       <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-                        🕒 {dose.time}
+                        🕒 {lang === 'hi' ? 'निर्धारित' : 'Scheduled'}: {slotData.scheduled}
+                        {isTaken && slotData.time ? ` • ✅ ${slotData.time}` : ''}
                       </div>
                     </div>
 
                     <div style={{
                       backgroundColor: isTaken ? 'var(--success-green)' : '#DCDCDC',
-                      color: 'white',
-                      padding: '6px 16px',
+                      color: isTaken ? 'white' : '#333',
+                      padding: '6px 14px',
                       borderRadius: '12px',
                       fontWeight: 'bold',
-                      fontSize: '15px'
+                      fontSize: '14px',
+                      flexShrink: 0
                     }}>
                       {isTaken ? `✓ ${t.medTaken}` : `⏳ ${t.medPending}`}
                     </div>
@@ -201,7 +252,6 @@ export default function PatientDashboard({
               {t.waterEncourage}
             </p>
 
-            {/* Droplet visualization */}
             <div style={{
               display: 'flex',
               gap: '10px',
@@ -229,7 +279,7 @@ export default function PatientDashboard({
           </div>
 
           <button
-            onClick={addWater}
+            onClick={handleWaterClick}
             className="elder-btn"
             style={{
               backgroundColor: '#0288D1',
@@ -274,7 +324,7 @@ export default function PatientDashboard({
                 return (
                   <button
                     key={mood.key}
-                    onClick={() => handleMoodSelect(mood.key, mood.label)}
+                    onClick={() => handleMoodClick(mood.key, mood.label)}
                     style={{
                       padding: '14px 10px',
                       borderRadius: '16px',
@@ -304,9 +354,9 @@ export default function PatientDashboard({
         </div>
       </div>
 
-      {/* Cognitive Hub Header */}
+      {/* Progressive 5-Game Cognitive Suite */}
       <div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '8px' }}>
           <h2 style={{
             fontSize: 'clamp(26px, 4vw, 34px)',
             color: 'var(--primary-purple)',
@@ -316,172 +366,113 @@ export default function PatientDashboard({
             🧠 {t.cognitiveHubTitle}
           </h2>
           <span style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontWeight: 'bold', padding: '6px 14px', borderRadius: '20px', fontSize: '14px' }}>
-            3 {lang === 'hi' ? 'सक्रिय अभ्यास' : 'Active Modules'}
+            {unlockedLevel} / 5 {lang === 'hi' ? 'अनलॉक स्तर' : 'Levels Unlocked'}
           </span>
         </div>
-        <p style={{ fontSize: '18px', color: 'var(--text-muted)', margin: 0 }}>
-          {t.cognitiveHubSubtitle}
+        <p style={{ fontSize: '17px', color: 'var(--text-muted)', margin: 0 }}>
+          {lang === 'hi'
+            ? 'खेल 1 से शुरू करें — जैसे-जैसे आप जीतते हैं और आपका स्वास्थ्य बढ़ता है, अगले स्तर के खेल खुलते जाएंगे!'
+            : 'Start at Beginner (Game 1) — as you win and boost your Cognitive Health, higher difficulty tiers unlock!'}
         </p>
       </div>
 
-      {/* Cognitive Games Cards Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '28px' }}>
-        
-        {/* Card 1: Smriti Mel (Tile Match) */}
-        <div
-          onClick={() => {
-            sound.playCardFlip();
-            onStartGame('smritimel');
-          }}
-          style={{
-            backgroundColor: 'white',
-            borderRadius: '26px',
-            padding: '36px 30px',
-            border: '3px solid var(--primary-purple)',
-            boxShadow: 'var(--shadow-md)',
-            cursor: 'pointer',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            transition: 'all 0.25s',
-            minHeight: '260px'
-          }}
-        >
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <span style={{ fontSize: '48px' }}>🧩</span>
-              <span className="tag-badge" style={{ backgroundColor: 'var(--primary-purple)', color: 'white' }}>
-                {t.game1Badge}
-              </span>
-            </div>
-            <h3 style={{ margin: '0 0 8px', fontSize: '26px', color: 'var(--primary-purple)', fontWeight: '800' }}>
-              {t.game1Title}
-            </h3>
-            <p style={{ margin: 0, fontSize: '18px', color: 'var(--text-muted)' }}>
-              {t.game1Desc}
-            </p>
-          </div>
-
-          <div style={{
-            marginTop: '24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            borderTop: '1px solid #EEE',
-            paddingTop: '16px'
-          }}>
-            <span style={{ fontSize: '16px', fontWeight: 'bold', color: 'var(--accent-gold)' }}>
-              ★ {lang === 'hi' ? `उच्चतम: दौर ${highestRound}` : `Best: Round ${highestRound}`}
-            </span>
-            <span style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--primary-purple)' }}>
-              {lang === 'hi' ? 'खेलें ➡️' : 'Play ➡️'}
-            </span>
-          </div>
+      {lockMessage && (
+        <div style={{
+          backgroundColor: '#FFF7ED',
+          border: '2px solid #F59E0B',
+          color: '#92400E',
+          padding: '14px 20px',
+          borderRadius: '16px',
+          fontWeight: '700',
+          fontSize: '16px',
+          textAlign: 'center'
+        }}>
+          {lockMessage}
         </div>
+      )}
 
-        {/* Card 2: Tasveer Pehchano (Family Vault) */}
-        <div
-          onClick={() => {
-            sound.playCardFlip();
-            onStartGame('tasveer');
-          }}
-          style={{
-            backgroundColor: 'white',
-            borderRadius: '26px',
-            padding: '36px 30px',
-            border: '3px solid var(--accent-gold)',
-            boxShadow: 'var(--shadow-md)',
-            cursor: 'pointer',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            transition: 'all 0.25s',
-            minHeight: '260px'
-          }}
-        >
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <span style={{ fontSize: '48px' }}>📸</span>
-              <span className="tag-badge" style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)' }}>
-                {t.game2Badge}
-              </span>
+      {/* All 5 Game Cards Grid (Beginner -> Intermediate -> Advanced -> Expert -> Master) */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '22px' }}>
+        {GAMES_CATALOG.map((game) => {
+          const isUnlocked = game.id <= unlockedLevel;
+          const wins = winsByGame[game.id] || 0;
+          const prevGame = GAMES_CATALOG.find((g) => g.id === game.id - 1);
+
+          return (
+            <div
+              key={game.id}
+              onClick={() => handleGameCardClick(game)}
+              style={{
+                backgroundColor: isUnlocked ? 'white' : '#F3F4F6',
+                borderRadius: '24px',
+                padding: '28px 24px',
+                border: isUnlocked ? `3px solid ${game.color}` : '2px dashed #CBD5E1',
+                boxShadow: isUnlocked ? 'var(--shadow-md)' : 'none',
+                cursor: isUnlocked ? 'pointer' : 'not-allowed',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                minHeight: '250px',
+                opacity: isUnlocked ? 1 : 0.78,
+                position: 'relative',
+                transition: 'all 0.25s'
+              }}
+            >
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', gap: '8px' }}>
+                  <span style={{ fontSize: '44px', filter: isUnlocked ? 'none' : 'grayscale(80%)' }}>
+                    {isUnlocked ? game.icon : '🔒'}
+                  </span>
+                  <span className="tag-badge" style={{
+                    backgroundColor: isUnlocked ? game.color : '#64748B',
+                    color: 'white'
+                  }}>
+                    {lang === 'hi' ? game.tierLabelHi : game.tierLabelEn}
+                  </span>
+                </div>
+
+                <h3 style={{ margin: '0 0 8px', fontSize: '22px', color: isUnlocked ? 'var(--text-dark)' : '#475569', fontWeight: '800' }}>
+                  {lang === 'hi' ? game.titleHi : game.titleEn}
+                </h3>
+                <p style={{ margin: 0, fontSize: '16px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                  {isUnlocked
+                    ? (lang === 'hi' ? game.descHi : game.descEn)
+                    : game.id === 4
+                      ? (lang === 'hi'
+                          ? `खेल 4 को खोलने के लिए "${prevGame?.titleHi}" में कम से कम स्तर 5 (Level 5) तक पूरा करें।`
+                          : `Complete at least till Level 5 of "${prevGame?.titleEn}" to unlock Game 4.`)
+                      : (lang === 'hi'
+                          ? `खोलने के लिए "${prevGame?.titleHi}" जीतें।`
+                          : `Complete "${prevGame?.titleEn}" to unlock this stage.`)}
+                </p>
+              </div>
+
+              <div style={{
+                marginTop: '20px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                borderTop: '1px solid #E5E7EB',
+                paddingTop: '14px'
+              }}>
+                <span style={{ fontSize: '14px', fontWeight: '800', color: isUnlocked ? 'var(--success-green)' : '#64748B' }}>
+                  {isUnlocked
+                    ? `🏆 ${wins} ${lang === 'hi' ? 'जीत' : wins === 1 ? 'Win' : 'Wins'}`
+                    : game.id === 4
+                      ? (lang === 'hi'
+                          ? `लॉक (${winsByGame[3] > 0 ? highestTileRound : 0}/5 स्तर)`
+                          : `Locked (Lv ${winsByGame[3] > 0 ? highestTileRound : 0}/5)`)
+                      : (lang === 'hi' ? 'लॉक किया गया' : 'Locked')}
+                </span>
+                <span style={{ fontSize: '16px', fontWeight: '800', color: isUnlocked ? game.color : '#64748B' }}>
+                  {isUnlocked
+                    ? (lang === 'hi' ? 'खेलें ➡️' : 'Play ➡️')
+                    : '🔒'}
+                </span>
+              </div>
             </div>
-            <h3 style={{ margin: '0 0 8px', fontSize: '26px', color: 'var(--text-dark)', fontWeight: '800' }}>
-              {t.game2Title}
-            </h3>
-            <p style={{ margin: 0, fontSize: '18px', color: 'var(--text-muted)' }}>
-              {t.game2Desc}
-            </p>
-          </div>
-
-          <div style={{
-            marginTop: '24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            borderTop: '1px solid #EEE',
-            paddingTop: '16px'
-          }}>
-            <span style={{ fontSize: '16px', fontWeight: 'bold', color: 'var(--success-green)' }}>
-              ❤️ {lang === 'hi' ? 'पारिवारिक यादें' : 'Family Memories'}
-            </span>
-            <span style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--primary-purple)' }}>
-              {lang === 'hi' ? 'देखें ➡️' : 'Explore ➡️'}
-            </span>
-          </div>
-        </div>
-
-        {/* Card 3: Din-Charya (Step Sequencer) */}
-        <div
-          onClick={() => {
-            sound.playCardFlip();
-            onStartGame('dincharya');
-          }}
-          style={{
-            backgroundColor: 'white',
-            borderRadius: '26px',
-            padding: '36px 30px',
-            border: '3px solid var(--success-green)',
-            boxShadow: 'var(--shadow-md)',
-            cursor: 'pointer',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            transition: 'all 0.25s',
-            minHeight: '260px'
-          }}
-        >
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <span style={{ fontSize: '48px' }}>🌅</span>
-              <span className="tag-badge" style={{ backgroundColor: 'var(--success-green)', color: 'white' }}>
-                {t.game3Badge}
-              </span>
-            </div>
-            <h3 style={{ margin: '0 0 8px', fontSize: '26px', color: 'var(--text-dark)', fontWeight: '800' }}>
-              {t.game3Title}
-            </h3>
-            <p style={{ margin: 0, fontSize: '18px', color: 'var(--text-muted)' }}>
-              {t.game3Desc}
-            </p>
-          </div>
-
-          <div style={{
-            marginTop: '24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            borderTop: '1px solid #EEE',
-            paddingTop: '16px'
-          }}>
-            <span style={{ fontSize: '16px', fontWeight: 'bold', color: 'var(--primary-purple)' }}>
-              🧩 {lang === 'hi' ? 'क्रम अभ्यास' : 'Sequence Logic'}
-            </span>
-            <span style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--primary-purple)' }}>
-              {lang === 'hi' ? 'सजाएं ➡️' : 'Arrange ➡️'}
-            </span>
-          </div>
-        </div>
+          );
+        })}
       </div>
     </div>
   );

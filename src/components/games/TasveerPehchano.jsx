@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { sound } from '../../utils/audio';
 import { speech } from '../../utils/speech';
 
@@ -53,11 +53,12 @@ const DEFAULT_REMINISCENCE_STORIES = [
   }
 ];
 
-export default function TasveerPehchano({ t, lang, onEndGame }) {
+export default function TasveerPehchano({ t, lang, onEndGame, onWinGame }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
   const [answeredCorrectly, setAnsweredCorrectly] = useState(false);
   const [showStory, setShowStory] = useState(false);
+  const [winRecorded, setWinRecorded] = useState(false);
 
   const currentItem = DEFAULT_REMINISCENCE_STORIES[currentIndex];
 
@@ -73,6 +74,12 @@ export default function TasveerPehchano({ t, lang, onEndGame }) {
       setAnsweredCorrectly(true);
       setShowStory(true);
       speech.speak(t.quizCorrect, lang);
+      if (currentIndex === DEFAULT_REMINISCENCE_STORIES.length - 1 && !winRecorded) {
+        setWinRecorded(true);
+        if (onWinGame) {
+          onWinGame({ summary: `Family Vault (${DEFAULT_REMINISCENCE_STORIES.length}/3 Memories Recalled)` });
+        }
+      }
     } else {
       sound.playGentleMiss();
       speech.speak(lang === 'hi' ? currentItem.hintHi : currentItem.hintEn, lang);
