@@ -438,6 +438,7 @@ export default function App() {
         onClose={() => setIsSOSOpen(false)}
         t={t}
         lang={lang}
+        patientLocation={patientProgress.location}
       />
     </div>
   );

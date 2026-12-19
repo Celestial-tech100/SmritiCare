@@ -15,6 +15,7 @@ import {
 import TenureImprovementCard from './TenureImprovementCard';
 import ProgressTrendChart from './ProgressTrendChart';
 import MedicineListCard from './MedicineListCard';
+import LiveGpsCard from './LiveGpsCard';
 import { downloadPatientReportPdf } from '../utils/pdfReport';
 import { sound } from '../utils/audio';
 
@@ -938,36 +939,15 @@ export default function CaregiverPortal({
         </div>
       </div>
 
-      {/* Geofence & Recent Sessions */}
+      {/* Real Browser GPS & Safe-Zone Radar + Recent Sessions */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '24px' }}>
-        <div style={{ backgroundColor: 'white', borderRadius: '24px', padding: '28px', boxShadow: 'var(--shadow-sm)' }}>
-          <h3 style={{ margin: '0 0 16px', fontSize: '20px', color: 'var(--primary-purple)' }}>
-            📡 {t.cgSafeZone} (Anti-Wandering)
-          </h3>
-          <div style={{
-            height: '180px',
-            backgroundColor: '#F0F4F8',
-            borderRadius: '16px',
-            position: 'relative',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            overflow: 'hidden',
-            border: '2px dashed #90CAF9'
-          }}>
-            <div style={{ width: '130px', height: '130px', borderRadius: '50%', backgroundColor: 'rgba(33, 150, 243, 0.15)', border: '2px solid #2196F3', position: 'absolute' }} />
-            <div style={{ width: '70px', height: '70px', borderRadius: '50%', backgroundColor: 'rgba(46, 125, 50, 0.2)', border: '2px solid var(--success-green)', position: 'absolute' }} />
-            <div style={{ zIndex: 2, textAlign: 'center' }}>
-              <span style={{ fontSize: '30px' }}>🏡</span>
-              <div style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--primary-purple)' }}>
-                {lang === 'hi' ? 'घर (सुरक्षित घेरा)' : 'Home (Safe 500m)'}
-              </div>
-            </div>
-          </div>
-          <p style={{ margin: '14px 0 0', fontSize: '14px', color: 'var(--success-green)', fontWeight: 'bold', textAlign: 'center' }}>
-            ✓ {t.cgSafeZoneStatus}
-          </p>
-        </div>
+        <LiveGpsCard
+          patientId={activePatientId}
+          location={progress.location}
+          lang={lang}
+          canSetHome={false}
+          onLocationUpdated={() => setProgressTick((tick) => tick + 1)}
+        />
 
         <div style={{ backgroundColor: 'white', borderRadius: '24px', padding: '28px', boxShadow: 'var(--shadow-sm)' }}>
           <h3 style={{ margin: '0 0 16px', fontSize: '20px', color: 'var(--primary-purple)' }}>

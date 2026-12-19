@@ -14,6 +14,12 @@ export const RELATION_OPTIONS = [
   { key: 'Other', labelEn: 'Friend / Relative', labelHi: 'मित्र / रिश्तेदार', icon: '🤝' }
 ];
 
+export const SAFE_ZONES_META = [
+  { key: 'home', labelEn: 'Home', labelHi: 'घर', icon: '🏡', color: '#4A2882' },
+  { key: 'hospital', labelEn: 'Hospital', labelHi: 'अस्पताल', icon: '🏥', color: '#0288D1' },
+  { key: 'temple', labelEn: 'Temple', labelHi: 'मंदिर', icon: '🛕', color: '#D97706' }
+];
+
 export const MED_SLOTS = [
   { key: 'morning', labelEn: 'Morning Pill', labelHi: 'सुबह की दवा', defaultTime: '08:00 AM', icon: '🌅' },
   { key: 'afternoon', labelEn: 'Afternoon Pill', labelHi: 'दोपहर की दवा', defaultTime: '01:30 PM', icon: '☀️' },
@@ -125,6 +131,20 @@ function createDefaultPatientState(joinedDateFallback = null) {
     selectedMood: 'calm',
     sessions: [],
     doctorRemarks: { text: '', author: '', updatedAt: null },
+    location: {
+      homeLat: null,
+      homeLng: null,
+      safeRadiusMeters: 500,
+      lastLat: null,
+      lastLng: null,
+      accuracyMeters: null,
+      updatedAt: null,
+      safeZones: {
+        home: { lat: null, lng: null, address: '', radiusMeters: 500 },
+        hospital: { lat: null, lng: null, address: '', radiusMeters: 500 },
+        temple: { lat: null, lng: null, address: '', radiusMeters: 500 }
+      }
+    },
     familyPhotos: [], // Caregiver-uploaded real family photos for Tasveer Vault
     medHistory: {
       [today]: {
@@ -297,6 +317,46 @@ export function getPatientProgress(patientId = 'SC-PAT-101', joinedDateFallback 
     doctorRemarks: saved.doctorRemarks && typeof saved.doctorRemarks === 'object'
       ? { text: saved.doctorRemarks.text || '', author: saved.doctorRemarks.author || '', updatedAt: saved.doctorRemarks.updatedAt || null }
       : { text: '', author: '', updatedAt: null },
+    location: saved.location && typeof saved.location === 'object'
+      ? {
+          homeLat: typeof saved.location.homeLat === 'number' ? saved.location.homeLat : null,
+          homeLng: typeof saved.location.homeLng === 'number' ? saved.location.homeLng : null,
+          homeAddress: saved.location.homeAddress || '',
+          safeRadiusMeters: typeof saved.location.safeRadiusMeters === 'number' ? saved.location.safeRadiusMeters : 500,
+          lastLat: typeof saved.location.lastLat === 'number' ? saved.location.lastLat : null,
+          lastLng: typeof saved.location.lastLng === 'number' ? saved.location.lastLng : null,
+          accuracyMeters: typeof saved.location.accuracyMeters === 'number' ? saved.location.accuracyMeters : null,
+          updatedAt: saved.location.updatedAt || null,
+          safeZones: {
+            home: {
+              lat: saved.location.safeZones?.home?.lat ?? (typeof saved.location.homeLat === 'number' ? saved.location.homeLat : null),
+              lng: saved.location.safeZones?.home?.lng ?? (typeof saved.location.homeLng === 'number' ? saved.location.homeLng : null),
+              address: saved.location.safeZones?.home?.address || saved.location.homeAddress || '',
+              radiusMeters: saved.location.safeZones?.home?.radiusMeters ?? saved.location.safeRadiusMeters ?? 500
+            },
+            hospital: {
+              lat: typeof saved.location.safeZones?.hospital?.lat === 'number' ? saved.location.safeZones.hospital.lat : null,
+              lng: typeof saved.location.safeZones?.hospital?.lng === 'number' ? saved.location.safeZones.hospital.lng : null,
+              address: saved.location.safeZones?.hospital?.address || '',
+              radiusMeters: typeof saved.location.safeZones?.hospital?.radiusMeters === 'number' ? saved.location.safeZones.hospital.radiusMeters : 500
+            },
+            temple: {
+              lat: typeof saved.location.safeZones?.temple?.lat === 'number' ? saved.location.safeZones.temple.lat : null,
+              lng: typeof saved.location.safeZones?.temple?.lng === 'number' ? saved.location.safeZones.temple.lng : null,
+              address: saved.location.safeZones?.temple?.address || '',
+              radiusMeters: typeof saved.location.safeZones?.temple?.radiusMeters === 'number' ? saved.location.safeZones.temple.radiusMeters : 500
+            }
+          }
+        }
+      : {
+          homeLat: null, homeLng: null, homeAddress: '', safeRadiusMeters: 500,
+          lastLat: null, lastLng: null, accuracyMeters: null, updatedAt: null,
+          safeZones: {
+            home: { lat: null, lng: null, address: '', radiusMeters: 500 },
+            hospital: { lat: null, lng: null, address: '', radiusMeters: 500 },
+            temple: { lat: null, lng: null, address: '', radiusMeters: 500 }
+          }
+        },
     familyPhotos: Array.isArray(saved.familyPhotos) ? saved.familyPhotos : [],
     medHistory: mergedMedHistory,
     dailyHistory: mergedDailyHistory
@@ -471,6 +531,103 @@ export function setPatientDoctorRemarks(patientId, { text, author }) {
     updatedAt: new Date().toISOString().slice(0, 10)
   };
   return savePatientProgress(patientId, { ...current, doctorRemarks: nextRemarks });
+}
+
+// ---------- Real Browser GPS & Safe-Zone Geofence Helpers ----------
+
+export function calculateDistanceMeters(lat1, lng1, lat2, lng2) {
+  if ([lat1, lng1, lat2, lng2].some((v) => typeof v !== 'number' || Number.isNaN(v))) {
+    return null;
+  }
+  const R = 6371000; // Earth radius in meters
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Math.round(R * c);
+}
+
+export function setPatientSafeZone(patientId, zoneKey, { lat, lng, radiusMeters = 500, address }) {
+  const current = getPatientProgress(patientId);
+  const prevLoc = current.location || {};
+  const prevZones = prevLoc.safeZones || {
+    home: { lat: null, lng: null, address: '', radiusMeters: 500 },
+    hospital: { lat: null, lng: null, address: '', radiusMeters: 500 },
+    temple: { lat: null, lng: null, address: '', radiusMeters: 500 }
+  };
+  const targetPrev = prevZones[zoneKey] || { lat: null, lng: null, address: '', radiusMeters: 500 };
+  const updatedZone = {
+    lat: typeof lat === 'number' ? lat : targetPrev.lat,
+    lng: typeof lng === 'number' ? lng : targetPrev.lng,
+    address: address !== undefined ? address : (targetPrev.address || ''),
+    radiusMeters: Number(radiusMeters) || targetPrev.radiusMeters || 500
+  };
+  const nextZones = { ...prevZones, [zoneKey]: updatedZone };
+  const nextLoc = {
+    ...prevLoc,
+    safeZones: nextZones,
+    ...(zoneKey === 'home'
+      ? {
+          homeLat: updatedZone.lat,
+          homeLng: updatedZone.lng,
+          homeAddress: updatedZone.address,
+          safeRadiusMeters: updatedZone.radiusMeters
+        }
+      : {})
+  };
+  return savePatientProgress(patientId, { ...current, location: nextLoc });
+}
+
+export function setPatientHomeSafeZone(patientId, { lat, lng, safeRadiusMeters = 500, homeAddress }) {
+  return setPatientSafeZone(patientId, 'home', {
+    lat,
+    lng,
+    radiusMeters: safeRadiusMeters,
+    address: homeAddress
+  });
+}
+
+export function evaluatePatientSafeZones(location) {
+  if (!location || typeof location.lastLat !== 'number' || typeof location.lastLng !== 'number') {
+    return { hasLive: false, insideZone: null, nearestZone: null, isOutsideAll: false };
+  }
+  const zones = location.safeZones || {};
+  const configured = SAFE_ZONES_META.map((meta) => {
+    const z = zones[meta.key] || (meta.key === 'home' ? { lat: location.homeLat, lng: location.homeLng, radiusMeters: location.safeRadiusMeters } : null);
+    if (!z || typeof z.lat !== 'number' || typeof z.lng !== 'number') return null;
+    const distance = calculateDistanceMeters(z.lat, z.lng, location.lastLat, location.lastLng);
+    const radius = z.radiusMeters || 500;
+    return { ...meta, ...z, distance, radius, inside: distance !== null && distance <= radius };
+  }).filter(Boolean);
+
+  if (configured.length === 0) {
+    return { hasLive: true, insideZone: null, nearestZone: null, isOutsideAll: false };
+  }
+  configured.sort((a, b) => a.distance - b.distance);
+  const insideZone = configured.find((z) => z.inside) || null;
+  return {
+    hasLive: true,
+    insideZone,
+    nearestZone: configured[0],
+    isOutsideAll: !insideZone
+  };
+}
+
+export function updatePatientLiveLocation(patientId, { lat, lng, accuracyMeters = null }) {
+  const current = getPatientProgress(patientId);
+  const prevLoc = current.location || {};
+  const nextLoc = {
+    ...prevLoc,
+    lastLat: lat,
+    lastLng: lng,
+    accuracyMeters: typeof accuracyMeters === 'number' ? Math.round(accuracyMeters) : null,
+    updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  };
+  return savePatientProgress(patientId, { ...current, location: nextLoc });
 }
 
 function parseScheduledTimeToMinutes(timeStr) {

@@ -3,6 +3,7 @@ import { addGuidance, assignPatientToCaregiver, getCaregiverForPatient, getGuida
 import { computePatientOverallStats, getPatientProgress } from '../utils/patientProgress';
 import ProgressTrendChart from './ProgressTrendChart';
 import MedicineListCard from './MedicineListCard';
+import LiveGpsCard from './LiveGpsCard';
 import { sound } from '../utils/audio';
 
 export default function DoctorDashboard({
@@ -13,6 +14,7 @@ export default function DoctorDashboard({
   onOpenBilling
 }) {
   const [users, setUsers] = useState(() => getUsers());
+  const [gpsTick, setGpsTick] = useState(0);
   const allPatients = users.filter((u) => u.role === 'patient');
   const allCaregivers = users.filter((u) => u.role === 'caregiver');
   const isDoctorRole = currentUser?.role === 'doctor';
@@ -30,6 +32,8 @@ export default function DoctorDashboard({
   const [note, setNote] = useState('');
   const [toast, setToast] = useState('');
 
+  // eslint-disable-next-line no-unused-vars
+  const _gpsTick = gpsTick;
   const selectedPatient = patients.find((p) => p.id === selectedPatientId) || patients[0] || null;
   const selectedProg = selectedPatient ? getPatientProgress(selectedPatient.id, selectedPatient.createdAt || null) : null;
   const selectedStats = selectedProg ? computePatientOverallStats(selectedProg, selectedPatient.createdAt || null) : null;
@@ -320,9 +324,16 @@ export default function DoctorDashboard({
         })}
       </div>
 
-      {/* Selected Patient Trend Graph + Read-Only Medicine List */}
+      {/* Selected Patient Trend Graph + Read-Only Medicine List + Doctor Home Safe-Zone Setup */}
       {selectedPatient && selectedStats && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <LiveGpsCard
+            patientId={selectedPatient.id}
+            location={selectedProg.location}
+            lang={lang}
+            canSetHome
+            onLocationUpdated={() => setGpsTick((tick) => tick + 1)}
+          />
           <ProgressTrendChart stats={selectedStats} lang={lang} />
           <MedicineListCard
             patientId={selectedPatient.id}

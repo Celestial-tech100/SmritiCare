@@ -4,6 +4,7 @@ import { speech } from '../utils/speech';
 import { GAMES_CATALOG, computePatientOverallStats, getOverdueMedSlots } from '../utils/patientProgress';
 import TenureImprovementCard from './TenureImprovementCard';
 import MedicineListCard from './MedicineListCard';
+import LiveGpsCard from './LiveGpsCard';
 
 export default function PatientDashboard({
   t,
@@ -423,6 +424,14 @@ export default function PatientDashboard({
         medicines={medicines}
         lang={lang}
         editable={false}
+      />
+
+      {/* Live GPS Safety Share Card for Patient */}
+      <LiveGpsCard
+        patientId={patientId}
+        location={patientProgress.location}
+        lang={lang}
+        canSetHome={false}
       />
 
       {/* Progressive 5-Game Cognitive Suite */}

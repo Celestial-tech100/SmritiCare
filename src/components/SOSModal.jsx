@@ -1,7 +1,39 @@
+import { useEffect, useState } from 'react';
 import { sound } from '../utils/audio';
 
-export default function SOSModal({ isOpen, onClose, t, lang }) {
+export default function SOSModal({ isOpen, onClose, t, lang, patientLocation }) {
+  const [liveCoords, setLiveCoords] = useState(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (typeof patientLocation?.lastLat === 'number' && typeof patientLocation?.lastLng === 'number') {
+      return;
+    }
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLiveCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      },
+      () => {
+        // Keep graceful fallback if permission is denied
+      },
+      { enableHighAccuracy: true, timeout: 6000 }
+    );
+  }, [isOpen, patientLocation]);
+
   if (!isOpen) return null;
+
+  const lat = (typeof patientLocation?.lastLat === 'number' ? patientLocation.lastLat : null) ??
+    (typeof patientLocation?.homeLat === 'number' ? patientLocation.homeLat : null) ??
+    liveCoords?.lat ??
+    null;
+  const lng = (typeof patientLocation?.lastLng === 'number' ? patientLocation.lastLng : null) ??
+    (typeof patientLocation?.homeLng === 'number' ? patientLocation.homeLng : null) ??
+    liveCoords?.lng ??
+    null;
+
+  const hasCoords = typeof lat === 'number' && typeof lng === 'number';
+  const mapsUrl = hasCoords ? `https://maps.google.com/?q=${lat},${lng}` : null;
 
   return (
     <div style={{
@@ -63,26 +95,38 @@ export default function SOSModal({ isOpen, onClose, t, lang }) {
           {t.emergencyModalDesc}
         </p>
 
-        {/* Dispatch Simulation Status */}
         <div style={{
           backgroundColor: '#F8F9FA',
           borderRadius: '16px',
           padding: '16px',
           textAlign: 'left',
-          marginBottom: '28px',
+          marginBottom: '20px',
           border: '1px solid #E0E0E0'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #EEE' }}>
-            <span style={{ fontWeight: 'bold' }}>👤 {lang === 'hi' ? 'राहुल (बेटा)' : 'Rahul (Son)'}</span>
-            <span style={{ color: 'var(--success-green)', fontWeight: 'bold' }}>📞 {lang === 'hi' ? 'कॉल जारी...' : 'Dialing...'}</span>
+            <span style={{ fontWeight: 'bold' }}>👤 {lang === 'hi' ? 'राहुल (बेटा)' : 'Caregiver / Family'}</span>
+            <span style={{ color: 'var(--success-green)', fontWeight: 'bold' }}>📞 {lang === 'hi' ? 'कॉल जारी...' : 'Alerting...'}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #EEE' }}>
-            <span style={{ fontWeight: 'bold' }}>🩺 {lang === 'hi' ? 'डॉ. वर्मा (फैमिली डॉक्टर)' : 'Dr. Verma (Clinic)'}</span>
-            <span style={{ color: 'var(--primary-purple)', fontWeight: 'bold' }}>📩 {lang === 'hi' ? 'संदेश भेजा गया' : 'SMS Alert Sent'}</span>
+            <span style={{ fontWeight: 'bold' }}>🩺 {lang === 'hi' ? 'डॉक्टर क्लिनिक' : 'Consulting Doctor'}</span>
+            <span style={{ color: 'var(--primary-purple)', fontWeight: 'bold' }}>📩 {lang === 'hi' ? 'संदेश भेजा गया' : 'Alert Ready'}</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0' }}>
-            <span style={{ fontWeight: 'bold' }}>📍 {lang === 'hi' ? 'लाइव जीपीएस लोकेशन' : 'GPS Location'}</span>
-            <span style={{ color: 'var(--success-green)', fontWeight: 'bold' }}>✓ {lang === 'hi' ? 'साझा कर दी गई' : 'Shared (Home)'}</span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', gap: '8px', flexWrap: 'wrap' }}>
+            <span style={{ fontWeight: 'bold' }}>📍 {lang === 'hi' ? 'लाइव जीपीएस लोकेशन' : 'Live GPS Location'}</span>
+            {hasCoords ? (
+              <a
+                href={mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: '#0288D1', fontWeight: '800', fontSize: '13px', textDecoration: 'underline' }}
+              >
+                {lat.toFixed(4)}, {lng.toFixed(4)} ↗
+              </a>
+            ) : (
+              <span style={{ color: 'var(--text-muted)', fontWeight: 'bold', fontSize: '13px' }}>
+                {lang === 'hi' ? 'GPS अनुमति प्रतीक्षित' : 'Allow GPS to attach pin'}
+              </span>
+            )}
           </div>
         </div>
 
@@ -93,7 +137,7 @@ export default function SOSModal({ isOpen, onClose, t, lang }) {
           }}
           className="elder-btn"
           style={{
-            backgroundColor: 'var(--primary-purple)',
+            backgroundColor: 'var(--alert-red)',
             color: 'white',
             width: '100%',
             fontSize: '20px'
