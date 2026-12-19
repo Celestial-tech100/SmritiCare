@@ -260,7 +260,15 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 503, {
         ok: false,
         error: 'smtp_not_configured',
-        message: 'Set GMAIL_USER and GMAIL_APP_PASSWORD in .env and restart the OTP server.'
+        message: 'Set GMAIL_USER and GMAIL_APP_PASSWORD in .env and restart the server.'
+      });
+      return;
+    }
+    if (!/^[a-zA-Z]{16}$/.test(GMAIL_APP_PASSWORD)) {
+      sendJson(res, 400, {
+        ok: false,
+        error: 'invalid_app_password_format',
+        message: `GMAIL_APP_PASSWORD has ${GMAIL_APP_PASSWORD.length} characters. Paste the exact 16-letter Google App Password generated for ${GMAIL_USER}.`
       });
       return;
     }
@@ -320,6 +328,15 @@ const server = http.createServer(async (req, res) => {
   }
 
   sendJson(res, 404, { ok: false, error: 'not_found' });
+});
+
+server.on('error', (err) => {
+  if (err && err.code === 'EADDRINUSE') {
+    console.log(`[SmritiCare Server] Port ${PORT} is already active — reusing existing backend instance.`);
+    process.exit(0);
+  }
+  console.error('[SmritiCare Server] Startup error:', err);
+  process.exit(1);
 });
 
 server.listen(PORT, '127.0.0.1', () => {

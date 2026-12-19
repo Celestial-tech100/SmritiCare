@@ -57,6 +57,7 @@ export default function AuthPage({
   const [superOtp, setSuperOtp] = useState('');
   const [superPassword, setSuperPassword] = useState('');
   const [superConfirmPassword, setSuperConfirmPassword] = useState('');
+  const [resendNotice, setResendNotice] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   const superAdminStatus = getSuperAdminStatus();
@@ -98,9 +99,10 @@ export default function AuthPage({
     onAuthSuccess(res.user);
   };
 
-  const triggerSendOtp = async () => {
+  const triggerSendOtp = async (isResend = false) => {
     setIsSendingOtp(true);
     setErrorMsg('');
+    setResendNotice('');
     const otpRes = await sendRegistrationOtp({ email, name });
     setIsSendingOtp(false);
 
@@ -118,10 +120,18 @@ export default function AuthPage({
     sound.playMatchSuccess();
     setRegStep('verify');
     setOtpInput('');
+    if (isResend) {
+      setResendNotice(
+        lang === 'hi'
+          ? `✓ नया 6-अंकों का कोड ${email} पर पुनः भेजा गया है!`
+          : `✓ Fresh 6-digit verification code resent to ${email}!`
+      );
+    }
   };
 
-  const triggerSuperAdminOtp = async () => {
+  const triggerSuperAdminOtp = async (isResend = false) => {
     setErrorMsg('');
+    setResendNotice('');
     if (!(await verifyAdminRegisterCode(superAuthCode))) {
       sound.playGentleMiss();
       setErrorMsg(
@@ -151,6 +161,13 @@ export default function AuthPage({
     sound.playMatchSuccess();
     setSuperStep('verify');
     setSuperOtp('');
+    if (isResend) {
+      setResendNotice(
+        lang === 'hi'
+          ? `✓ नया 6-अंकों का OTP ${superEmail} पर पुनः भेजा गया है!`
+          : `✓ Fresh 6-digit verification code resent to ${superEmail}!`
+      );
+    }
   };
 
   const handleSuperAdminSubmit = async (e) => {
@@ -799,12 +816,62 @@ export default function AuthPage({
                       style={inputStyle}
                     />
                   </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', paddingTop: '4px' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sound.playCardFlip();
+                        clearPendingOtp();
+                        setSuperStep('form');
+                        setErrorMsg('');
+                        setResendNotice('');
+                      }}
+                      style={{ background: 'none', border: 'none', color: 'var(--primary-purple)', fontWeight: '700', fontSize: '13px', cursor: 'pointer' }}
+                    >
+                      ◀ {lang === 'hi' ? 'ईमेल / कोड बदलें' : 'Edit Mail / Code'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isSendingOtp}
+                      onClick={() => triggerSuperAdminOtp(true)}
+                      style={{ background: 'none', border: 'none', color: '#B45309', fontWeight: '800', fontSize: '13px', cursor: 'pointer' }}
+                    >
+                      🔄 {isSendingOtp
+                        ? (lang === 'hi' ? 'भेजा जा रहा है...' : 'Resending...')
+                        : (lang === 'hi' ? 'कोड पुनः भेजें' : 'Resend Code')}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {resendNotice && (
+                <div style={{ backgroundColor: '#DCFCE7', color: '#166534', border: '1px solid #86EFAC', borderRadius: '12px', padding: '10px 14px', fontSize: '13px', fontWeight: '700' }}>
+                  {resendNotice}
                 </div>
               )}
 
               {errorMsg && (
-                <div style={{ backgroundColor: 'var(--alert-red-soft)', color: 'var(--alert-red)', border: '1px solid var(--alert-red)', borderRadius: '12px', padding: '10px 14px', fontSize: '14px', fontWeight: '700' }}>
-                  ⚠️ {errorMsg}
+                <div style={{ backgroundColor: 'var(--alert-red-soft)', color: 'var(--alert-red)', border: '1px solid var(--alert-red)', borderRadius: '12px', padding: '10px 14px', fontSize: '14px', fontWeight: '700', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                  <span>⚠️ {errorMsg}</span>
+                  {superStep === 'verify' && (
+                    <button
+                      type="button"
+                      disabled={isSendingOtp}
+                      onClick={() => triggerSuperAdminOtp(true)}
+                      style={{
+                        backgroundColor: 'white',
+                        color: '#B45309',
+                        border: '1.5px solid #F59E0B',
+                        borderRadius: '8px',
+                        padding: '5px 12px',
+                        fontSize: '12px',
+                        fontWeight: '800',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      🔄 {isSendingOtp ? (lang === 'hi' ? 'भेज रहे हैं...' : 'Sending...') : (lang === 'hi' ? 'नया कोड भेजें' : 'Resend Code')}
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -1092,12 +1159,18 @@ export default function AuthPage({
                   <button
                     type="button"
                     disabled={isSendingOtp}
-                    onClick={triggerSendOtp}
+                    onClick={() => triggerSendOtp(true)}
                     style={{ background: 'none', border: 'none', color: '#B45309', fontWeight: '800', fontSize: '13px', cursor: 'pointer' }}
                   >
-                    🔄 {lang === 'hi' ? 'कोड पुनः भेजें' : 'Resend Code'}
+                    🔄 {isSendingOtp ? (lang === 'hi' ? 'भेज रहे हैं...' : 'Resending...') : (lang === 'hi' ? 'कोड पुनः भेजें' : 'Resend Code')}
                   </button>
                 </div>
+              </div>
+            )}
+
+            {mode === 'register' && regStep === 'verify' && resendNotice && (
+              <div style={{ backgroundColor: '#DCFCE7', color: '#166534', border: '1px solid #86EFAC', borderRadius: '12px', padding: '10px 14px', fontSize: '13px', fontWeight: '700' }}>
+                {resendNotice}
               </div>
             )}
 
@@ -1141,9 +1214,33 @@ export default function AuthPage({
                 borderRadius: '12px',
                 padding: '10px 14px',
                 fontSize: '14px',
-                fontWeight: '700'
+                fontWeight: '700',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '8px'
               }}>
-                ⚠️ {errorMsg}
+                <span>⚠️ {errorMsg}</span>
+                {mode === 'register' && regStep === 'verify' && (
+                  <button
+                    type="button"
+                    disabled={isSendingOtp}
+                    onClick={() => triggerSendOtp(true)}
+                    style={{
+                      backgroundColor: 'white',
+                      color: '#B45309',
+                      border: '1.5px solid #F59E0B',
+                      borderRadius: '8px',
+                      padding: '5px 12px',
+                      fontSize: '12px',
+                      fontWeight: '800',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    🔄 {isSendingOtp ? (lang === 'hi' ? 'भेज रहे हैं...' : 'Sending...') : (lang === 'hi' ? 'नया कोड भेजें' : 'Resend Code')}
+                  </button>
+                )}
               </div>
             )}
 

@@ -47,6 +47,7 @@ export default function AdminDashboard({
   const [secPassword, setSecPassword] = useState('');
   const [secConfirm, setSecConfirm] = useState('');
   const [secSending, setSecSending] = useState(false);
+  const [secNotice, setSecNotice] = useState('');
   const [secError, setSecError] = useState('');
 
   // Create ID Modal state
@@ -200,9 +201,10 @@ export default function AdminDashboard({
     setGuidanceList(deleteGuidance(id));
   };
 
-  const handleSendSuperAdminOtp = async (e) => {
-    e.preventDefault();
+  const handleSendSuperAdminOtp = async (e, isResend = false) => {
+    if (e?.preventDefault) e.preventDefault();
     setSecError('');
+    setSecNotice('');
     if (!secEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(secEmail.trim())) {
       setSecError(lang === 'hi' ? 'कृपया मान्य ईमेल आईडी लिखें।' : 'Please enter a valid Mail ID.');
       return;
@@ -217,6 +219,13 @@ export default function AdminDashboard({
     sound.playMatchSuccess();
     setSecStep('verify');
     setSecOtp('');
+    if (isResend) {
+      setSecNotice(
+        lang === 'hi'
+          ? `✓ नया 6-अंकों का OTP ${secEmail} पर पुनः भेजा गया है!`
+          : `✓ Fresh 6-digit verification code resent to ${secEmail}!`
+      );
+    }
   };
 
   const handleSaveSuperAdminSecurity = async (e) => {
@@ -1716,7 +1725,43 @@ export default function AdminDashboard({
                     style={fieldStyle}
                   />
                 </div>
-                {secError && <div style={{ color: 'var(--alert-red)', fontSize: '13px', fontWeight: '700' }}>⚠️ {secError}</div>}
+                {secNotice && (
+                  <div style={{ backgroundColor: '#DCFCE7', color: '#166534', border: '1px solid #86EFAC', borderRadius: '10px', padding: '8px 12px', fontSize: '12px', fontWeight: '700' }}>
+                    {secNotice}
+                  </div>
+                )}
+                {secError && (
+                  <div style={{ color: 'var(--alert-red)', fontSize: '13px', fontWeight: '700', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                    <span>⚠️ {secError}</span>
+                    <button
+                      type="button"
+                      disabled={secSending}
+                      onClick={() => handleSendSuperAdminOtp(null, true)}
+                      style={{
+                        backgroundColor: 'white',
+                        color: '#B45309',
+                        border: '1.5px solid #F59E0B',
+                        borderRadius: '8px',
+                        padding: '4px 10px',
+                        fontSize: '12px',
+                        fontWeight: '800',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      🔄 {secSending ? (lang === 'hi' ? 'भेज रहे हैं...' : 'Sending...') : (lang === 'hi' ? 'कोड पुनः भेजें' : 'Resend Code')}
+                    </button>
+                  </div>
+                )}
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="button"
+                    disabled={secSending}
+                    onClick={() => handleSendSuperAdminOtp(null, true)}
+                    style={{ background: 'none', border: 'none', color: '#B45309', fontWeight: '800', fontSize: '12px', cursor: 'pointer' }}
+                  >
+                    🔄 {secSending ? (lang === 'hi' ? 'भेजा जा रहा है...' : 'Resending...') : (lang === 'hi' ? 'कोड पुनः भेजें' : 'Resend Verification Code')}
+                  </button>
+                </div>
                 <div style={{ display: 'flex', gap: '10px' }}>
                   <button
                     type="button"

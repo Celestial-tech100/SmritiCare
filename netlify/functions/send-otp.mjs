@@ -38,6 +38,17 @@ export async function handler(event) {
       })
     };
   }
+  if (!/^[a-zA-Z]{16}$/.test(gmailPass)) {
+    return {
+      statusCode: 400,
+      headers: JSON_HEADERS,
+      body: JSON.stringify({
+        ok: false,
+        error: 'invalid_app_password_format',
+        message: `GMAIL_APP_PASSWORD has ${gmailPass.length} characters. Paste the exact 16-letter Google App Password generated for ${gmailUser}.`
+      })
+    };
+  }
 
   let payload;
   try {
