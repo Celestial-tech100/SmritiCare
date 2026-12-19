@@ -3,6 +3,9 @@
   publish = "dist"
   functions = "netlify/functions"
 
+[functions]
+  node_bundler = "esbuild"
+
 [build.environment]
   VITE_DEMO_ACCESS_CODE = "SIH2026"
   VITE_CAREGIVER_PIN = "1234"
