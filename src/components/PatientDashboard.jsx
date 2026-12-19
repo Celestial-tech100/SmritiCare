@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { sound } from '../utils/audio';
 import { speech } from '../utils/speech';
-import { GAMES_CATALOG } from '../utils/patientProgress';
+import { GAMES_CATALOG, computePatientOverallStats, getOverdueMedSlots } from '../utils/patientProgress';
+import TenureImprovementCard from './TenureImprovementCard';
+import MedicineListCard from './MedicineListCard';
 
 export default function PatientDashboard({
   t,
   lang,
+  patientId,
+  patientJoinedDate,
   patientProgress,
   onToggleMed,
   onAddWater,
@@ -13,6 +17,9 @@ export default function PatientDashboard({
   onStartGame
 }) {
   const [lockMessage, setLockMessage] = useState('');
+  const overallStats = computePatientOverallStats(patientProgress, patientJoinedDate);
+  const overdueSlots = getOverdueMedSlots(patientProgress.meds, 30);
+  const medicines = Array.isArray(patientProgress.medicines) ? patientProgress.medicines : [];
 
   const {
     meds,
@@ -146,6 +153,50 @@ export default function PatientDashboard({
         </div>
       </div>
 
+      {/* Missed-Dose Overdue Warning Banner */}
+      {overdueSlots.length > 0 && (
+        <div style={{
+          backgroundColor: '#FEF2F2',
+          border: '2px solid #DC2626',
+          borderRadius: '20px',
+          padding: '16px 22px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '12px'
+        }}>
+          <div style={{ color: '#991B1B', fontWeight: '800', fontSize: '16px' }}>
+            ⚠️ {lang === 'hi' ? 'दवा का समय निकल गया है:' : 'Missed Dose Reminder:'}{' '}
+            {overdueSlots.map((s) => `${lang === 'hi' ? s.labelHi : s.labelEn} (${s.scheduled})`).join(' • ')}
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {overdueSlots.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                onClick={() => handleMedClick(s.key)}
+                style={{
+                  padding: '8px 16px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  backgroundColor: 'var(--success-green)',
+                  color: 'white',
+                  fontWeight: '800',
+                  fontSize: '14px',
+                  cursor: 'pointer'
+                }}
+              >
+                ✓ {lang === 'hi' ? `${s.labelHi} ली` : `Mark ${s.labelEn} Taken`}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* SmritiCare Tenure & Overall Improvement Card */}
+      <TenureImprovementCard stats={overallStats} lang={lang} compact />
+
       {/* Daily Routine Trackers (Meds with Timings, Water, Mood) */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '24px' }}>
 
@@ -182,6 +233,9 @@ export default function PatientDashboard({
               ].map((dose) => {
                 const slotData = meds[dose.key];
                 const isTaken = slotData.taken;
+                const slotMeds = medicines.filter((m) => m.slot === dose.key);
+                const firstStripPhoto = slotMeds.find((m) => Boolean(m.stripImageData))?.stripImageData || '';
+                const isOverdue = overdueSlots.some((o) => o.key === dose.key);
                 return (
                   <div
                     key={dose.key}
@@ -192,26 +246,35 @@ export default function PatientDashboard({
                       justifyContent: 'space-between',
                       padding: '14px 18px',
                       borderRadius: '16px',
-                      backgroundColor: isTaken ? 'var(--success-green-light)' : '#FAFAFA',
-                      border: isTaken ? '2px solid var(--success-green)' : '2px solid #E4E4E4',
+                      backgroundColor: isTaken ? 'var(--success-green-light)' : isOverdue ? '#FEF2F2' : '#FAFAFA',
+                      border: isTaken ? '2px solid var(--success-green)' : isOverdue ? '2px solid #DC2626' : '2px solid #E4E4E4',
                       cursor: 'pointer',
                       transition: 'all 0.2s',
                       gap: '10px'
                     }}
                   >
-                    <div>
-                      <div style={{ fontWeight: 'bold', fontSize: '18px', color: 'var(--text-dark)' }}>
-                        {dose.label}
-                      </div>
-                      <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-                        🕒 {lang === 'hi' ? 'निर्धारित' : 'Scheduled'}: {slotData.scheduled}
-                        {isTaken && slotData.time ? ` • ✅ ${slotData.time}` : ''}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                      {firstStripPhoto && (
+                        <img
+                          src={firstStripPhoto}
+                          alt={dose.label}
+                          style={{ width: '44px', height: '44px', borderRadius: '10px', objectFit: 'cover', border: '1.5px solid #CBD5E1', flexShrink: 0 }}
+                        />
+                      )}
+                      <div>
+                        <div style={{ fontWeight: 'bold', fontSize: '18px', color: 'var(--text-dark)' }}>
+                          {dose.label}
+                        </div>
+                        <div style={{ fontSize: '13px', color: isOverdue ? '#B91C1C' : 'var(--text-muted)', fontWeight: isOverdue ? '700' : '400' }}>
+                          🕒 {lang === 'hi' ? 'निर्धारित' : 'Scheduled'}: {slotData.scheduled}
+                          {isTaken && slotData.time ? ` • ✅ ${slotData.time}` : isOverdue ? (lang === 'hi' ? ' • देरी हो गई' : ' • OVERDUE') : ''}
+                        </div>
                       </div>
                     </div>
 
                     <div style={{
-                      backgroundColor: isTaken ? 'var(--success-green)' : '#DCDCDC',
-                      color: isTaken ? 'white' : '#333',
+                      backgroundColor: isTaken ? 'var(--success-green)' : isOverdue ? '#DC2626' : '#DCDCDC',
+                      color: isTaken || isOverdue ? 'white' : '#333',
                       padding: '6px 14px',
                       borderRadius: '12px',
                       fontWeight: 'bold',
@@ -353,6 +416,14 @@ export default function PatientDashboard({
           </p>
         </div>
       </div>
+
+      {/* Read-Only Medicine List & Pill Strip Photos for Patient & Family Check */}
+      <MedicineListCard
+        patientId={patientId}
+        medicines={medicines}
+        lang={lang}
+        editable={false}
+      />
 
       {/* Progressive 5-Game Cognitive Suite */}
       <div>

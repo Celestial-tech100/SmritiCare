@@ -583,6 +583,9 @@ export async function loginUser({ identifier, password, role }) {
   if (match.isSuperAdmin && !match.passwordHash) {
     return { ok: false, errorCode: 'superadmin_unclaimed' };
   }
+  if (match.status === 'pending_approval') {
+    return { ok: false, errorCode: 'pending_approval' };
+  }
   if (match.status !== 'active') {
     return { ok: false, errorCode: 'suspended' };
   }
@@ -674,7 +677,7 @@ function buildNewUserRecord(payload, existingUsers) {
           facilityName: 'SmritiCare Network'
         }
       : {}),
-    status: 'active',
+    status: payload.status || 'active',
     emailVerified: Boolean(emailVerified),
     createdAt: new Date().toISOString().slice(0, 10)
   });
@@ -737,8 +740,16 @@ export async function registerUser(payload) {
   const uniqueId = generateNextId(payload.role, users);
   const passwordHash = await createSaltedPasswordHash(payload.password);
 
+  const requiresApproval = payload.role === 'admin' || payload.role === 'doctor';
   const newUser = buildNewUserRecord(
-    { ...payload, isSuperAdmin: false, passwordHash, customId: uniqueId, linkedPatientId: '' },
+    {
+      ...payload,
+      isSuperAdmin: false,
+      passwordHash,
+      customId: uniqueId,
+      linkedPatientId: '',
+      status: requiresApproval ? 'pending_approval' : 'active'
+    },
     users
   );
 
@@ -746,8 +757,11 @@ export async function registerUser(payload) {
   writeStorage(USERS_STORAGE_KEY, updated, 'users');
 
   const safeUser = sanitizeUser(newUser);
+  if (requiresApproval) {
+    return { ok: true, pendingApproval: true, user: safeUser };
+  }
   writeStorage(SESSION_STORAGE_KEY, safeUser);
-  return { ok: true, user: safeUser };
+  return { ok: true, pendingApproval: false, user: safeUser };
 }
 
 export async function adminCreateUser(payload) {
@@ -817,6 +831,48 @@ export function toggleUserStatus(userId) {
   return updated;
 }
 
+export function approveUser(userId) {
+  const users = getUsers();
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const updated = users.map((u) => {
+    if (u.id === userId) {
+      return {
+        ...u,
+        status: 'active',
+        approvedAt: todayIso
+      };
+    }
+    return u;
+  });
+  writeStorage(USERS_STORAGE_KEY, updated, 'users');
+  return updated;
+}
+
+export function rejectPendingUser(userId) {
+  const users = getUsers();
+  const updated = users.filter((u) => u.id !== userId);
+  writeStorage(USERS_STORAGE_KEY, updated, 'users');
+  return updated;
+}
+
+export function toggleTreatmentCompleted(userId) {
+  const users = getUsers();
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const updated = users.map((u) => {
+    if (u.id === userId && u.role === 'patient') {
+      const nextDone = !u.treatmentCompleted;
+      return {
+        ...u,
+        treatmentCompleted: nextDone,
+        treatmentCompletedAt: nextDone ? todayIso : null
+      };
+    }
+    return u;
+  });
+  writeStorage(USERS_STORAGE_KEY, updated, 'users');
+  return updated;
+}
+
 export function deleteUserById(userId) {
   if (userId === SUPER_ADMIN_ID) return getUsers();
   const users = getUsers();
@@ -829,6 +885,18 @@ export function deleteUserById(userId) {
       }
       return u;
     });
+  writeStorage(USERS_STORAGE_KEY, updated, 'users');
+  return updated;
+}
+
+export function assignDoctorToPatient(patientId, doctorId) {
+  const users = getUsers();
+  const updated = users.map((u) => {
+    if (u.id === patientId && u.role === 'patient') {
+      return normalizeUser({ ...u, consultingDoctorId: doctorId || '' });
+    }
+    return u;
+  });
   writeStorage(USERS_STORAGE_KEY, updated, 'users');
   return updated;
 }

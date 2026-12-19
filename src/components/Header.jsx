@@ -16,7 +16,9 @@ export default function Header({
   onOpenProfile,
   onOpenBilling,
   onLogout,
-  onOpenSOS
+  onOpenSOS,
+  notificationCount = 0,
+  notificationLabel = ''
 }) {
   const toggleVoice = () => {
     const nextVal = !voiceEnabled;
@@ -109,6 +111,27 @@ export default function Header({
 
         {/* Global Accessibility & Mode Controls */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          {/* Live Notification Badge (Pending Approvals / Overdue Meds) */}
+          {notificationCount > 0 && (
+            <span
+              title={notificationLabel}
+              style={{
+                backgroundColor: '#FEF3C7',
+                color: '#92400E',
+                border: '1.5px solid #F59E0B',
+                borderRadius: '999px',
+                padding: '6px 12px',
+                fontWeight: '800',
+                fontSize: '12px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px'
+              }}
+            >
+              🔔 {notificationCount}
+            </span>
+          )}
+
           {/* Emergency SOS Button */}
           {currentScreen !== 'caregiver' && currentScreen !== 'pin' && currentScreen !== 'admin' && currentScreen !== 'doctor' && (
             <button

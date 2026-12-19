@@ -3,6 +3,8 @@ import {
   activateOrUpdateSuperAdminCredentials,
   addGuidance,
   adminCreateUser,
+  approveUser,
+  assignDoctorToPatient,
   assignPatientToCaregiver,
   BLOOD_GROUPS,
   deleteGuidance,
@@ -11,13 +13,20 @@ import {
   getCaregiverForPatient,
   getGuidanceList,
   getUsers,
+  rejectPendingUser,
   ROLE_META,
+  toggleTreatmentCompleted,
   toggleUserStatus,
   updateGuidanceStatus,
   verifyAdminRegisterCode
 } from '../utils/auth';
 import { clearPendingOtp, sendRegistrationOtp, verifyRegistrationOtp } from '../utils/emailOtp';
 import { exportFullDatabaseJSON, getDatabaseStats } from '../utils/db';
+import { computePatientOverallStats, GAMES_CATALOG, getPatientProgress } from '../utils/patientProgress';
+import TenureImprovementCard from './TenureImprovementCard';
+import ProgressTrendChart from './ProgressTrendChart';
+import MedicineListCard from './MedicineListCard';
+import { downloadPatientReportPdf } from '../utils/pdfReport';
 import { sound } from '../utils/audio';
 
 export default function AdminDashboard({
@@ -34,10 +43,11 @@ export default function AdminDashboard({
   const isSuperAdmin = Boolean(currentUser?.isSuperAdmin);
   const [users, setUsers] = useState(() => getUsers());
   const [guidanceList, setGuidanceList] = useState(() => getGuidanceList());
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'allotments' | 'guidance' | 'directory'
+  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'allotments' | 'reports' | 'guidance' | 'directory'
   const [roleFilter, setRoleFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [toastMsg, setToastMsg] = useState('');
+  const [reportPatientId, setReportPatientId] = useState(null);
 
   // Super Admin Mail Verification & Password Modal state
   const [showSecurityModal, setShowSecurityModal] = useState(false);
@@ -91,11 +101,26 @@ export default function AdminDashboard({
 
   const unassignedPatients = patients.filter((p) => !getCaregiverForPatient(p.id, users));
   const assignedPatientsCount = patients.length - unassignedPatients.length;
+  const completedPatientsCount = patients.filter((p) => Boolean(p.treatmentCompleted)).length;
+  const pendingApprovals = users.filter((u) => u.status === 'pending_approval' && (u.role === 'admin' || u.role === 'doctor'));
   const pendingGuidanceCount = guidanceList.filter((g) => g.status === 'pending').length;
 
   const notify = (msg) => {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(''), 3200);
+  };
+
+  const handleAssignDoctor = (patientId, doctorId) => {
+    sound.playMatchSuccess();
+    const updated = assignDoctorToPatient(patientId, doctorId);
+    setUsers(updated);
+    const patientName = updated.find((u) => u.id === patientId)?.name || patientId;
+    const docName = doctorId ? updated.find((u) => u.id === doctorId)?.name : null;
+    notify(
+      docName
+        ? (lang === 'hi' ? `${patientName} के लिए डॉ. ${docName} नियुक्त किए गए।` : `Appointed ${docName} to ${patientName}.`)
+        : (lang === 'hi' ? `${patientName} से डॉक्टर हटाए गए।` : `Unassigned doctor from ${patientName}.`)
+    );
   };
 
   const handleAssignCaregiver = (patientId, caregiverId) => {
@@ -117,6 +142,41 @@ export default function AdminDashboard({
     sound.playCardFlip();
     const updated = toggleUserStatus(userId);
     setUsers(updated);
+  };
+
+  const handleToggleTreatmentCompleted = (userId) => {
+    sound.playMatchSuccess();
+    const updated = toggleTreatmentCompleted(userId);
+    setUsers(updated);
+    const target = updated.find((u) => u.id === userId);
+    notify(
+      target?.treatmentCompleted
+        ? (lang === 'hi' ? `${target.name} का उपचार पूर्ण चिह्नित किया गया।` : `Marked ${target.name} as Treatment Completed.`)
+        : (lang === 'hi' ? `${target?.name || userId} का उपचार पुनः सक्रिय किया गया।` : `Reopened active treatment for ${target?.name || userId}.`)
+    );
+  };
+
+  const handleApprovePending = (userId) => {
+    sound.playVictory();
+    const updated = approveUser(userId);
+    setUsers(updated);
+    const target = updated.find((u) => u.id === userId);
+    notify(
+      lang === 'hi'
+        ? `${target?.name || userId} (${target?.role}) को स्वीकृति मिल गई! अब वे लॉगिन कर सकते हैं।`
+        : `Approved ${target?.name || userId} (${target?.role}). Full portal access granted!`
+    );
+  };
+
+  const handleRejectPending = (userId) => {
+    sound.playGentleMiss();
+    const updated = rejectPendingUser(userId);
+    setUsers(updated);
+    notify(
+      lang === 'hi'
+        ? `लंबित आवेदन ${userId} अस्वीकार करके हटा दिया गया।`
+        : `Rejected and removed pending registration ${userId}.`
+    );
   };
 
   const handleDeleteUser = (userId) => {
@@ -268,7 +328,11 @@ export default function AdminDashboard({
   };
 
   const filteredUsers = users.filter((u) => {
-    const matchesRole = roleFilter === 'all' || u.role === roleFilter;
+    const matchesRole = roleFilter === 'all'
+      ? true
+      : roleFilter === 'completed'
+        ? (u.role === 'patient' && Boolean(u.treatmentCompleted))
+        : u.role === roleFilter;
     const q = searchTerm.trim().toLowerCase();
     const matchesSearch = !q ||
       u.id.toLowerCase().includes(q) ||
@@ -279,7 +343,13 @@ export default function AdminDashboard({
 
   const tabs = [
     { key: 'overview', icon: '📊', label: t.adminTabOverview },
+    ...(isSuperAdmin
+      ? [{ key: 'approvals', icon: '⏳', label: lang === 'hi' ? `अनुमति अनुरोध (${pendingApprovals.length})` : `Approvals (${pendingApprovals.length})` }]
+      : []),
     { key: 'allotments', icon: '🔗', label: `${t.adminTabAllotments} (${patients.length})` },
+    ...(isSuperAdmin
+      ? [{ key: 'reports', icon: '📋', label: lang === 'hi' ? `रोगी प्रगति रिपोर्ट (${patients.length})` : `Patient Reports (${patients.length})` }]
+      : []),
     { key: 'guidance', icon: '🩺', label: `${t.adminTabGuidance} (${guidanceList.length})` },
     { key: 'directory', icon: '🪪', label: `${t.adminTabDirectory} (${users.length})` }
   ];
@@ -502,6 +572,28 @@ export default function AdminDashboard({
             {unassignedPatients.length > 0
               ? (lang === 'hi' ? 'आवंटन के लिए क्लिक करें ➡️' : 'Click to allot caregiver ➡️')
               : (lang === 'hi' ? 'सभी रोगी आवंटित हैं' : 'All patients have a caregiver')}
+          </div>
+        </div>
+
+        <div
+          onClick={() => {
+            sound.playCardFlip();
+            setRoleFilter('completed');
+            setActiveTab('directory');
+          }}
+          style={{ ...kpiCardStyle('#16A34A'), cursor: 'pointer' }}
+        >
+          <div style={kpiHeaderStyle}>
+            <span>{lang === 'hi' ? 'उपचार पूर्ण रोगी' : 'Treatment Completed'}</span>
+            <span style={{ fontSize: '22px' }}>✅</span>
+          </div>
+          <div style={{ fontSize: '34px', fontWeight: '800', color: '#15803D' }}>
+            {completedPatientsCount}
+          </div>
+          <div style={kpiSubStyle}>
+            {patients.length > 0
+              ? `${completedPatientsCount} / ${patients.length} ${lang === 'hi' ? 'रोगी पूर्ण • देखने हेतु क्लिक करें' : 'patients completed • click to view'}`
+              : (lang === 'hi' ? 'कोई रोगी नहीं' : 'No patients yet')}
           </div>
         </div>
 
@@ -835,31 +927,35 @@ export default function AdminDashboard({
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                      <label style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-muted)' }}>
-                        {t.adminAssignCaregiver}:
+                      <label style={{ fontSize: '13px', fontWeight: '700', color: '#0369A1' }}>
+                        🩺 {lang === 'hi' ? 'डॉक्टर नियुक्त करें:' : 'Appoint Doctor:'}
                       </label>
                       <select
-                        value={assignedCg?.id || ''}
-                        onChange={(e) => handleAssignCaregiver(patient.id, e.target.value)}
+                        value={patient.consultingDoctorId || ''}
+                        onChange={(e) => handleAssignDoctor(patient.id, e.target.value)}
                         style={{
                           flex: 1,
                           minWidth: '200px',
                           padding: '10px 12px',
                           borderRadius: '12px',
-                          border: '2px solid var(--primary-purple-light)',
+                          border: '2px solid #7DD3FC',
                           fontSize: '14px',
                           fontWeight: '600',
                           backgroundColor: 'white',
                           cursor: 'pointer'
                         }}
                       >
-                        <option value="">-- {t.adminUnassignedLabel} --</option>
-                        {caregivers.map((cg) => (
-                          <option key={cg.id} value={cg.id} disabled={cg.status !== 'active'}>
-                            {cg.id} — {cg.name} {cg.status !== 'active' ? '(Suspended)' : ''}
+                        <option value="">-- {lang === 'hi' ? 'कोई डॉक्टर नियुक्त नहीं' : 'No Doctor Appointed'} --</option>
+                        {doctors.map((doc) => (
+                          <option key={doc.id} value={doc.id} disabled={doc.status !== 'active'}>
+                            {doc.id} — {doc.name} {doc.status !== 'active' ? `(${doc.status})` : ''}
                           </option>
                         ))}
                       </select>
+                    </div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                      🤝 <strong>{lang === 'hi' ? 'देखभालकर्ता (डॉक्टर द्वारा नियुक्त):' : 'Caregiver (appointed by Doctor):'}</strong>{' '}
+                      {assignedCg ? `${assignedCg.name} (${assignedCg.id})` : (lang === 'hi' ? 'अभी डॉक्टर द्वारा नियुक्त नहीं' : 'Not yet appointed by Doctor')}
                     </div>
                   </div>
                 );
@@ -1243,6 +1339,7 @@ export default function AdminDashboard({
               {[
                 { key: 'all', label: t.adminFilterAll },
                 { key: 'patient', label: t.authRolePatient },
+                { key: 'completed', label: lang === 'hi' ? `✅ पूर्ण (${completedPatientsCount})` : `✅ Completed (${completedPatientsCount})` },
                 { key: 'caregiver', label: t.authRoleCaregiver },
                 { key: 'doctor', label: t.authRoleDoctor },
                 { key: 'admin', label: t.authRoleAdmin }
@@ -1287,7 +1384,9 @@ export default function AdminDashboard({
                 {filteredUsers.map((u) => {
                   const meta = ROLE_META[u.role] || ROLE_META.patient;
                   const isSelf = currentUser && currentUser.id === u.id;
+                  const isPending = u.status === 'pending_approval';
                   const isActive = u.status === 'active';
+                  const canManageRow = isSuperAdmin || (u.role !== 'admin' && !u.isSuperAdmin);
                   const seenBy = u.role === 'patient' ? getCaregiverForPatient(u.id, users) : null;
 
                   return (
@@ -1320,17 +1419,58 @@ export default function AdminDashboard({
                             : (u.department || u.createdAt)}
                       </td>
                       <td style={tdStyle}>
-                        <span style={{
-                          color: isActive ? 'var(--success-green)' : 'var(--alert-red)',
-                          fontWeight: '800',
-                          fontSize: '13px'
-                        }}>
-                          {isActive ? `● ${t.adminActiveLabel}` : `● ${t.adminSuspendedLabel}`}
-                        </span>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                          <span style={{
+                            color: isPending ? '#B45309' : isActive ? 'var(--success-green)' : 'var(--alert-red)',
+                            fontWeight: '800',
+                            fontSize: '13px'
+                          }}>
+                            {isPending
+                              ? (lang === 'hi' ? '⏳ पुष्टि प्रतीक्षित' : '⏳ Pending Approval')
+                              : isActive ? `● ${t.adminActiveLabel}` : `● ${t.adminSuspendedLabel}`}
+                          </span>
+                          {u.role === 'patient' && u.treatmentCompleted && (
+                            <span
+                              title={u.treatmentCompletedAt ? `Completed on ${u.treatmentCompletedAt}` : 'Treatment Completed'}
+                              style={{
+                                display: 'inline-block',
+                                width: 'fit-content',
+                                padding: '2px 8px',
+                                borderRadius: '999px',
+                                backgroundColor: '#DCFCE7',
+                                color: '#166534',
+                                fontWeight: '800',
+                                fontSize: '11px'
+                              }}
+                            >
+                              ✅ {lang === 'hi' ? 'उपचार पूर्ण' : 'Completed'}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td style={tdStyle}>
                         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                          {onInspectProfile && (!u.isSuperAdmin || isSuperAdmin) && (
+                          {u.role === 'patient' && (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleTreatmentCompleted(u.id)}
+                              style={{
+                                padding: '6px 10px',
+                                borderRadius: '8px',
+                                border: u.treatmentCompleted ? '1px solid #86EFAC' : '1px solid #16A34A',
+                                backgroundColor: u.treatmentCompleted ? '#DCFCE7' : '#F0FDF4',
+                                color: '#166534',
+                                fontWeight: '700',
+                                fontSize: '12px',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              {u.treatmentCompleted
+                                ? (lang === 'hi' ? '↩ पुनः सक्रिय करें' : '↩ Reopen')
+                                : (lang === 'hi' ? '✅ उपचार पूर्ण' : '✅ Treatment Completed')}
+                            </button>
+                          )}
+                          {onInspectProfile && canManageRow && (!u.isSuperAdmin || isSuperAdmin) && (
                             <button
                               type="button"
                               onClick={() => {
@@ -1351,7 +1491,25 @@ export default function AdminDashboard({
                               🪪 {isSuperAdmin ? 'Edit All' : 'Profile'}
                             </button>
                           )}
-                          {!u.isSuperAdmin && (
+                          {isSuperAdmin && isPending && (
+                            <button
+                              type="button"
+                              onClick={() => handleApprovePending(u.id)}
+                              style={{
+                                padding: '6px 10px',
+                                borderRadius: '8px',
+                                border: 'none',
+                                backgroundColor: '#16A34A',
+                                color: 'white',
+                                fontWeight: '700',
+                                fontSize: '12px',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              ✅ Approve
+                            </button>
+                          )}
+                          {canManageRow && !u.isSuperAdmin && !isPending && (
                             <button
                               disabled={isSelf}
                               onClick={() => handleToggleStatus(u.id)}
@@ -1369,7 +1527,7 @@ export default function AdminDashboard({
                               {isActive ? t.adminSuspend : t.adminActivate}
                             </button>
                           )}
-                          {!isSelf && !u.isSuperAdmin && (
+                          {!isSelf && !u.isSuperAdmin && canManageRow && (
                             <button
                               onClick={() => handleDeleteUser(u.id)}
                               style={{
@@ -1386,9 +1544,9 @@ export default function AdminDashboard({
                               {t.adminDeleteUser}
                             </button>
                           )}
-                          {u.isSuperAdmin && !isSuperAdmin && (
+                          {(u.isSuperAdmin || !canManageRow) && !isSuperAdmin && (
                             <span style={{ fontSize: '12px', fontWeight: '800', color: '#B45309' }}>
-                              🔒 Protected Owner
+                              🔒 {u.isSuperAdmin ? 'Protected Owner' : 'Super Admin Only'}
                             </span>
                           )}
                         </div>
@@ -1784,6 +1942,250 @@ export default function AdminDashboard({
           </div>
         </div>
       )}
+
+      {/* TAB: SUPER ADMIN DEDICATED APPROVALS PAGE (Admin & Doctor Registrations) */}
+      {isSuperAdmin && activeTab === 'approvals' && (
+        <div style={{
+          backgroundColor: 'white',
+          borderRadius: '24px',
+          padding: '28px',
+          boxShadow: 'var(--shadow-sm)',
+          border: '2px solid #FDE68A',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '18px'
+        }}>
+          <div>
+            <span className="tag-badge" style={{ backgroundColor: '#FEF3C7', color: '#92400E', marginBottom: '6px' }}>
+              👑 {lang === 'hi' ? 'केवल सुपर एडमिन नियंत्रण पृष्ठ' : 'Super Admin Only • Role Confirmation'}
+            </span>
+            <h3 style={{ margin: '4px 0 0', fontSize: '21px', color: 'var(--primary-purple)' }}>
+              ⏳ {lang === 'hi' ? 'लंबित एडमिन और डॉक्टर आवेदन' : 'Pending Admin & Doctor Approvals'}
+            </h3>
+            <p style={{ margin: '4px 0 0', fontSize: '14px', color: 'var(--text-muted)' }}>
+              {lang === 'hi'
+                ? 'नए एडमिन और डॉक्टर पंजीकरण आपकी पुष्टि तक लॉगिन नहीं कर सकते। यहाँ से स्वीकृति या अस्वीकृति दें।'
+                : 'New Admin and Doctor accounts cannot sign in until you approve them here.'}
+            </p>
+          </div>
+
+          {pendingApprovals.length === 0 ? (
+            <div style={{ backgroundColor: '#F0FDF4', border: '1.5px dashed #86EFAC', borderRadius: '16px', padding: '26px', textAlign: 'center', color: '#166534', fontWeight: '700' }}>
+              ✅ {lang === 'hi' ? 'अभी कोई लंबित एडमिन या डॉक्टर आवेदन नहीं है।' : 'No pending Admin or Doctor approval requests right now.'}
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '16px' }}>
+              {pendingApprovals.map((applicant) => {
+                const meta = ROLE_META[applicant.role] || ROLE_META.doctor;
+                return (
+                  <div
+                    key={applicant.id}
+                    style={{
+                      backgroundColor: '#FFFBEB',
+                      border: '2px solid #FCD34D',
+                      borderRadius: '18px',
+                      padding: '20px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      gap: '12px'
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
+                        <span className="tag-badge" style={{ backgroundColor: '#4A2882', color: 'white' }}>
+                          {meta.icon} {lang === 'hi' ? meta.labelHi : meta.labelEn}
+                        </span>
+                        <span style={{ fontSize: '12px', fontWeight: '800', color: '#92400E' }}>
+                          {applicant.id} • {applicant.createdAt}
+                        </span>
+                      </div>
+                      <h4 style={{ margin: '0 0 6px', fontSize: '18px', color: 'var(--text-dark)' }}>{applicant.name}</h4>
+                      <div style={{ fontSize: '13px', lineHeight: 1.7, color: '#334155' }}>
+                        <div><strong>Email:</strong> {applicant.email}</div>
+                        <div><strong>Phone:</strong> {applicant.phone || '—'} • <strong>Age:</strong> {applicant.age || '—'} • <strong>Blood:</strong> {applicant.bloodGroup || '—'}</div>
+                        <div><strong>Occupation / Dept:</strong> {applicant.occupation || applicant.department || applicant.specialty || '—'}</div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={() => handleApprovePending(applicant.id)}
+                        className="elder-btn"
+                        style={{ flex: 1, backgroundColor: '#16A34A', color: 'white', fontSize: '13px', minHeight: '40px' }}
+                      >
+                        ✅ {lang === 'hi' ? 'स्वीकृति दें' : 'Approve & Grant Access'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRejectPending(applicant.id)}
+                        className="elder-btn"
+                        style={{ backgroundColor: '#FEF2F2', color: '#DC2626', border: '1.5px solid #FCA5A5', fontSize: '13px', minHeight: '40px' }}
+                      >
+                        ✕ {lang === 'hi' ? 'अस्वीकार' : 'Reject'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB: SUPER ADMIN READ-ONLY PATIENT PROGRESS REPORTS */}
+      {isSuperAdmin && activeTab === 'reports' && (
+        <div style={{
+          backgroundColor: 'white',
+          borderRadius: '24px',
+          padding: '28px',
+          boxShadow: 'var(--shadow-sm)',
+          border: '2px solid #DDD6FE',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '20px'
+        }}>
+          <div>
+            <span className="tag-badge" style={{ backgroundColor: '#FEF3C7', color: '#92400E', marginBottom: '6px' }}>
+              👑 {lang === 'hi' ? 'केवल सुपर एडमिन दृश्य (सिर्फ़ पढ़ने हेतु)' : 'Super Admin Only • Read-Only Reports'}
+            </span>
+            <h3 style={{ margin: '4px 0 0', fontSize: '21px', color: 'var(--primary-purple)' }}>
+              📋 {lang === 'hi' ? 'सभी रोगियों की प्रगति रिपोर्ट एवं आवश्यक विवरण' : 'All Patients Progress Reports & Essential Details'}
+            </h3>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '18px' }}>
+            {patients.map((pt) => {
+              const prog = getPatientProgress(pt.id, pt.createdAt || null);
+              const stats = computePatientOverallStats(prog, pt.createdAt || null);
+              const cg = getCaregiverForPatient(pt.id, users);
+              const sign = stats.improvementDelta >= 0 ? `+${stats.improvementDelta}` : `${stats.improvementDelta}`;
+
+              return (
+                <div
+                  key={pt.id}
+                  style={{
+                    backgroundColor: '#FAFAFA',
+                    borderRadius: '18px',
+                    padding: '20px',
+                    border: '1.5px solid #E2E8F0',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: '12px'
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '6px', flexWrap: 'wrap' }}>
+                      <span className="tag-badge" style={{ backgroundColor: '#EDE9FE', color: 'var(--primary-purple)' }}>
+                        {pt.id} • {pt.age || '—'}y
+                      </span>
+                      <span className="tag-badge" style={{ backgroundColor: '#FEE2E2', color: '#B91C1C' }}>
+                        🩸 {pt.bloodGroup || '—'}
+                      </span>
+                    </div>
+                    <h4 style={{ margin: '0 0 4px', fontSize: '18px', color: 'var(--text-dark)' }}>{pt.name}</h4>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '10px' }}>
+                      {pt.carePlan || 'Smriti Basic'} • {pt.city || 'North India'}
+                    </div>
+                    <div style={{ fontSize: '13px', lineHeight: 1.75, backgroundColor: 'white', borderRadius: '12px', padding: '10px 12px', border: '1px solid #E2E8F0' }}>
+                      <div>🪔 <strong>Tenure:</strong> {stats.daysWithSmritiCare} {stats.daysWithSmritiCare === 1 ? 'Day' : 'Days'} ({sign}% pts)</div>
+                      <div>🧠 <strong>Cognitive Health:</strong> {stats.currentHealth}% (Tier {stats.unlockedLevel}/5)</div>
+                      <div>💊 <strong>Meds:</strong> {stats.overallAdherencePercent}% overall • {stats.medicinesCount} listed</div>
+                      <div>🏆 <strong>Wins:</strong> {stats.totalGameWins} • 📸 {stats.familyPhotosCount}</div>
+                      <div>🤝 <strong>Caregiver:</strong> {cg ? `${cg.name.split('(')[0].trim()} (${cg.id})` : 'Unassigned'}</div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playCardFlip();
+                      setReportPatientId(pt.id);
+                    }}
+                    className="elder-btn"
+                    style={{ width: '100%', backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: '14px', minHeight: '42px' }}
+                  >
+                    📄 {lang === 'hi' ? 'पूरी प्रगति रिपोर्ट देखें' : 'View Full Progress Report'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* SUPER ADMIN READ-ONLY FULL PATIENT PROGRESS REPORT MODAL */}
+      {isSuperAdmin && reportPatientId && (() => {
+        const pt = patients.find((u) => u.id === reportPatientId);
+        if (!pt) return null;
+        const prog = getPatientProgress(pt.id, pt.createdAt || null);
+        const stats = computePatientOverallStats(prog, pt.createdAt || null);
+        const cg = getCaregiverForPatient(pt.id, users);
+        return (
+          <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15,23,42,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '20px' }}>
+            <div style={{ backgroundColor: 'white', borderRadius: '24px', maxWidth: '840px', width: '100%', maxHeight: '90vh', overflowY: 'auto', padding: '32px', border: '3px solid var(--primary-purple)', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid #EEE', paddingBottom: '12px' }}>
+                <div>
+                  <span className="tag-badge" style={{ backgroundColor: '#FEF3C7', color: '#92400E', marginBottom: '6px' }}>👑 Super Admin Read-Only Report</span>
+                  <h2 style={{ margin: '4px 0 0', color: 'var(--primary-purple)', fontSize: '22px' }}>{pt.name} ({pt.id})</h2>
+                </div>
+                <button type="button" className="no-print" onClick={() => setReportPatientId(null)} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer' }}>✕</button>
+              </div>
+              <div style={{ backgroundColor: '#F8FAFC', borderRadius: '14px', padding: '14px 18px', border: '1px solid #E2E8F0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px', fontSize: '13px' }}>
+                <div><strong>Age / Blood:</strong> {pt.age || '—'} / {pt.bloodGroup || '—'}</div>
+                <div><strong>City:</strong> {pt.city || '—'}</div>
+                <div><strong>Phone:</strong> {pt.phone || '—'}</div>
+                <div><strong>Emergency:</strong> {pt.emergencyContactPhone || '—'}</div>
+                <div><strong>Caregiver:</strong> {cg ? `${cg.name} (${cg.id})` : 'Unassigned'}</div>
+              </div>
+              <TenureImprovementCard stats={stats} lang={lang} patientName={pt.name.split('(')[0].trim()} compact />
+              <ProgressTrendChart stats={stats} lang={lang} compact />
+              <MedicineListCard patientId={pt.id} medicines={prog.medicines || []} lang={lang} editable={false} compact />
+              <div>
+                <h4 style={{ margin: '0 0 8px', color: 'var(--primary-purple)' }}>5-Tier Game Progress</h4>
+                <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '13px', lineHeight: 1.7 }}>
+                  {GAMES_CATALOG.map((g) => (
+                    <li key={g.id}><strong>{g.titleEn}:</strong> {g.id <= stats.unlockedLevel ? `Unlocked • ${prog.winsByGame[g.id] || 0} wins` : 'Locked'}</li>
+                  ))}
+                </ul>
+              </div>
+              <div style={{ backgroundColor: '#F8FAFC', border: '2px solid #7DD3FC', borderRadius: '14px', padding: '14px 16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', flexWrap: 'wrap', gap: '6px' }}>
+                  <h4 style={{ margin: 0, color: '#0369A1', fontSize: '14px' }}>🩺 Doctor’s Remarks</h4>
+                  {prog.doctorRemarks?.updatedAt && (
+                    <span style={{ fontSize: '12px', color: '#64748B' }}>{prog.doctorRemarks.author} • {prog.doctorRemarks.updatedAt}</span>
+                  )}
+                </div>
+                <p style={{ margin: 0, fontSize: '13px', color: prog.doctorRemarks?.text ? '#1E293B' : '#64748B', fontStyle: prog.doctorRemarks?.text ? 'normal' : 'italic', whiteSpace: 'pre-wrap' }}>
+                  {prog.doctorRemarks?.text || 'No doctor remarks added yet.'}
+                </p>
+              </div>
+              <div className="no-print" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playCardFlip();
+                    downloadPatientReportPdf({
+                      patient: pt,
+                      stats,
+                      progress: prog,
+                      caregiverName: cg ? `${cg.name} (${cg.id})` : 'Unassigned',
+                      gamesCatalog: GAMES_CATALOG
+                    });
+                  }}
+                  className="elder-btn"
+                  style={{ backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: '14px', minHeight: '42px' }}
+                >
+                  ⬇ {lang === 'hi' ? 'PDF डाउनलोड' : 'Download PDF'}
+                </button>
+                <button type="button" onClick={() => window.print()} className="elder-btn" style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: '14px', minHeight: '42px' }}>🖨️ {lang === 'hi' ? 'प्रिंट करें' : 'Print Report'}</button>
+                <button type="button" onClick={() => setReportPatientId(null)} className="elder-btn" style={{ backgroundColor: '#EEE', color: '#333', fontSize: '14px', minHeight: '42px' }}>{t.close}</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
