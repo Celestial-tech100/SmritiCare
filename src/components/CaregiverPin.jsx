@@ -1,5 +1,8 @@
 import { useState } from 'react';
+import { sha256Hex } from '../utils/crypto';
 import { sound } from '../utils/audio';
+
+const FALLBACK_PIN_SHA256 = '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4';
 
 export default function CaregiverPin({ t, onCorrectPin, onCancel }) {
   const [pin, setPin] = useState('');
@@ -23,8 +26,13 @@ export default function CaregiverPin({ t, onCorrectPin, onCancel }) {
     setError(false);
   };
 
-  const validatePin = (inputPin) => {
-    if (inputPin === '1234') {
+  const validatePin = async (inputPin) => {
+    const envPin = (import.meta.env.VITE_CAREGIVER_PIN || '').trim();
+    const isValid = envPin
+      ? inputPin === envPin
+      : (await sha256Hex(inputPin)) === FALLBACK_PIN_SHA256;
+
+    if (isValid) {
       sound.playMatchSuccess();
       onCorrectPin();
     } else {

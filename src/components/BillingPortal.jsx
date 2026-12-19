@@ -1,7 +1,20 @@
 import { useState } from 'react';
-import { CARE_PLANS, createInvoice, getInvoices, payInvoice } from '../utils/billing';
-import { getUsers, updateUserProfile } from '../utils/auth';
+import {
+  bookConsultation,
+  buildUpiDeepLink,
+  CARE_PLANS,
+  createInvoice,
+  getCarePlanTier,
+  getConsultations,
+  getInvoices,
+  getMonthlyConsultQuota,
+  payInvoice,
+  UPI_CONFIG
+} from '../utils/billing';
+import { getDisplayName, getUsers, updateUserProfile } from '../utils/auth';
 import { sound } from '../utils/audio';
+import { downloadReceiptPdf, openReceiptPdfForPrint } from '../utils/pdfReceipt';
+import upiQrImg from '../assets/upi-qr.jpg';
 
 export default function BillingPortal({
   lang,
@@ -10,13 +23,37 @@ export default function BillingPortal({
   onBack
 }) {
   const [invoices, setInvoices] = useState(() => getInvoices());
-  const [paymentMethod, setPaymentMethod] = useState('UPI (GPay / PhonePe)');
+  const [consultations, setConsultations] = useState(() => getConsultations());
+  const [paymentMethod, setPaymentMethod] = useState('UPI QR (GPay / PhonePe)');
+  const [checkoutInvoice, setCheckoutInvoice] = useState(null);
+  const [utrInput, setUtrInput] = useState('');
+  const [utrError, setUtrError] = useState('');
+  const [copiedUpi, setCopiedUpi] = useState(false);
   const [receiptModal, setReceiptModal] = useState(null);
   const [toast, setToast] = useState('');
 
   const allUsers = getUsers();
   const patients = allUsers.filter((u) => u.role === 'patient');
   const isStaff = currentUser?.role === 'admin' || currentUser?.role === 'doctor';
+  const caregiverPatients = currentUser?.role === 'caregiver'
+    ? patients.filter((p) => (allUsers.find((u) => u.id === currentUser.id)?.assignedPatientIds || []).includes(p.id))
+    : patients;
+  const selectablePatients = caregiverPatients.length > 0 ? caregiverPatients : patients;
+
+  const [selectedPatientId, setSelectedPatientId] = useState(
+    () => (currentUser?.role === 'patient' ? currentUser.id : (selectablePatients[0]?.id || 'SC-PAT-101'))
+  );
+
+  const targetPatientId = currentUser?.role === 'patient' ? currentUser.id : selectedPatientId;
+  const targetPatient = allUsers.find((u) => u.id === targetPatientId) || patients[0];
+  const activeTier = getCarePlanTier(targetPatient?.carePlan);
+  const consultQuota = getMonthlyConsultQuota(targetPatientId, targetPatient?.carePlan);
+
+  const [consultForm, setConsultForm] = useState({
+    date: new Date().toISOString().slice(0, 10),
+    slot: '11:00 AM',
+    reason: 'Neuro-Geriatric Review & Cognitive Progress Check'
+  });
 
   const [newBill, setNewBill] = useState({
     patientId: patients[0]?.id || 'SC-PAT-101',
@@ -53,11 +90,113 @@ export default function BillingPortal({
     setTimeout(() => setToast(''), 3200);
   };
 
-  const handlePay = (invoiceId) => {
+  const openCheckoutModal = (invoice) => {
+    sound.playCardFlip();
+    setCheckoutInvoice(invoice);
+    setUtrInput('');
+    setUtrError('');
+    setCopiedUpi(false);
+  };
+
+  const handleConfirmUpiPayment = (e) => {
+    e.preventDefault();
+    const cleaned = utrInput.trim().replace(/\s+/g, '');
+    if (cleaned.length < 8) {
+      sound.playGentleMiss();
+      setUtrError(
+        lang === 'hi'
+          ? 'कृपया भुगतान के बाद प्राप्त कम से कम 8–12 अंकों का UPI / UTR संदर्भ नंबर दर्ज करें।'
+          : 'Please enter the valid 8–12 digit UPI / UTR reference ID from your payment app.'
+      );
+      return;
+    }
+
     sound.playVictory();
-    const updated = payInvoice(invoiceId, paymentMethod);
+    const paidTarget = checkoutInvoice;
+    const updated = payInvoice(paidTarget.id, paymentMethod, cleaned);
     setInvoices(updated);
-    showToast(lang === 'hi' ? 'भुगतान सफलतापूर्वक दर्ज किया गया (Demo)!' : 'Payment recorded successfully (Demo)!');
+    const paidInv = updated.find((i) => i.id === paidTarget.id);
+
+    // Activate upgraded Care Plan ONLY once UPI / UTR payment is confirmed
+    const planToActivate = paidTarget.planName
+      || (paidTarget.category === 'Care Plan'
+        ? (paidTarget.amount >= 1499 ? 'Neuro-Clinic Complete' : paidTarget.amount >= 499 ? 'Family Care Pro' : 'Smriti Basic')
+        : null);
+    if (planToActivate) {
+      const profRes = updateUserProfile(paidTarget.patientId, { carePlan: planToActivate });
+      if (profRes.ok && currentUser?.id === paidTarget.patientId && onUserUpdated) {
+        onUserUpdated(profRes.user);
+      }
+    }
+
+    setCheckoutInvoice(null);
+    setUtrInput('');
+    setUtrError('');
+    if (paidInv) setReceiptModal(paidInv);
+    showToast(
+      planToActivate
+        ? (lang === 'hi'
+            ? `भुगतान सफल (UTR: ${cleaned}) — "${planToActivate}" सक्रिय हो गया!`
+            : `UPI confirmed (UTR: ${cleaned}) — "${planToActivate}" activated!`)
+        : (lang === 'hi'
+            ? `UPI भुगतान दर्ज हुआ (UTR: ${cleaned})!`
+            : `UPI payment confirmed (UTR: ${cleaned})!`)
+    );
+  };
+
+  const handleCopyUpiId = async () => {
+    try {
+      await navigator.clipboard.writeText(UPI_CONFIG.pa);
+      sound.playCardFlip();
+      setCopiedUpi(true);
+      setTimeout(() => setCopiedUpi(false), 2000);
+    } catch {
+      // Fallback if clipboard blocked
+    }
+  };
+
+  const getReceiptParams = (inv) => {
+    const patient = allUsers.find((u) => u.id === inv.patientId);
+    const patientName = patient ? getDisplayName(patient, lang) : inv.patientId;
+    return {
+      invoice: inv,
+      patientName,
+      payeeName: UPI_CONFIG.pn,
+      payeeUpi: UPI_CONFIG.pa
+    };
+  };
+
+  const handlePrintReceipt = () => {
+    if (!receiptModal) return;
+    sound.playCardFlip();
+    const params = getReceiptParams(receiptModal);
+    const opened = openReceiptPdfForPrint(params);
+    if (opened) {
+      showToast(
+        lang === 'hi'
+          ? 'प्रिंट के लिए A4 PDF खोला गया है (Print / Ctrl+P दबाएं)।'
+          : 'Opened A4 PDF for printing — click the Print icon or press Ctrl+P.'
+      );
+      return;
+    }
+    // Fallback if popups are blocked by embedded viewer
+    downloadReceiptPdf(params);
+    showToast(
+      lang === 'hi'
+        ? 'पॉपअप ब्लॉक था, इसलिए PDF डाउनलोड किया गया है — इसे खोलकर प्रिंट करें।'
+        : 'Popup blocked by host app — downloaded PDF receipt so you can open & print it directly.'
+    );
+  };
+
+  const handleDownloadReceipt = () => {
+    if (!receiptModal) return;
+    sound.playMatchSuccess();
+    downloadReceiptPdf(getReceiptParams(receiptModal));
+    showToast(
+      lang === 'hi'
+        ? `PDF रसीद ${receiptModal.id}.pdf डाउनलोड हो गई!`
+        : `PDF receipt SmritiCare-Receipt-${receiptModal.id}.pdf downloaded!`
+    );
   };
 
   const handleCreateBill = (e) => {
@@ -70,28 +209,84 @@ export default function BillingPortal({
 
   const handleSelectPlan = (plan) => {
     sound.playMatchSuccess();
-    const targetPatientId = currentUser?.role === 'patient'
-      ? currentUser.id
-      : (patients[0]?.id || 'SC-PAT-101');
-    const res = updateUserProfile(targetPatientId, { carePlan: plan.nameEn });
-    if (res.ok && currentUser?.id === targetPatientId && onUserUpdated) {
-      onUserUpdated(res.user);
+    if (plan.price === 0) {
+      const res = updateUserProfile(targetPatientId, { carePlan: plan.nameEn });
+      if (res.ok && currentUser?.id === targetPatientId && onUserUpdated) {
+        onUserUpdated(res.user);
+      }
+      showToast(
+        lang === 'hi'
+          ? `"${plan.nameHi}" योजना सक्रिय की गई!`
+          : `Switched care plan to "${plan.nameEn}"!`
+      );
+      return;
     }
-    if (plan.price > 0) {
-      const updated = createInvoice({
-        patientId: targetPatientId,
-        service: `${plan.nameEn} — Monthly Subscription`,
-        category: 'Care Plan',
-        amount: plan.price
-      });
-      setInvoices(updated);
+
+    const updated = createInvoice({
+      patientId: targetPatientId,
+      service: `${plan.nameEn} — Monthly Subscription`,
+      category: 'Care Plan',
+      amount: plan.price,
+      planName: plan.nameEn
+    });
+    setInvoices(updated);
+    if (updated[0]) {
+      openCheckoutModal(updated[0]);
     }
     showToast(
       lang === 'hi'
-        ? `"${plan.nameHi}" योजना सक्रिय की गई!`
-        : `Switched care plan to "${plan.nameEn}"!`
+        ? `"${plan.nameHi}" सक्रिय करने के लिए ₹${plan.price} का UPI भुगतान पूरा करें।`
+        : `Complete ₹${plan.price} UPI payment to activate "${plan.nameEn}".`
     );
   };
+
+  const handleBookConsultation = (e) => {
+    e.preventDefault();
+    const coveredByPlan = consultQuota.remaining > 0;
+    const doctorUser = allUsers.find((u) => u.id === (targetPatient?.consultingDoctorId || 'SC-DOC-301'));
+    const consultFee = coveredByPlan ? 0 : (Number(doctorUser?.consultationFee) || 800);
+
+    sound.playMatchSuccess();
+    const updatedConsults = bookConsultation({
+      patientId: targetPatientId,
+      doctorId: doctorUser?.id || 'SC-DOC-301',
+      doctorName: getDisplayName(doctorUser, 'en') || 'Dr. Vikram Mehta',
+      date: consultForm.date,
+      slot: consultForm.slot,
+      reason: consultForm.reason,
+      coveredByPlan,
+      fee: consultFee
+    });
+    setConsultations(updatedConsults);
+
+    if (!coveredByPlan) {
+      const invUpdated = createInvoice({
+        patientId: targetPatientId,
+        service: `Doctor Consultation (${consultForm.date} • ${consultForm.slot})`,
+        category: 'Doctor Consultation',
+        amount: consultFee
+      });
+      setInvoices(invUpdated);
+      if (invUpdated[0]) openCheckoutModal(invUpdated[0]);
+      showToast(
+        lang === 'hi'
+          ? `परामर्श बुक हुआ — ₹${consultFee} शुल्क भुगतान के लिए UPI QR खोलें।`
+          : `Consultation booked — complete ₹${consultFee} UPI payment to confirm.`
+      );
+    } else {
+      showToast(
+        lang === 'hi'
+          ? `परामर्श बुक हुआ (Neuro-Clinic Complete के अंतर्गत निःशुल्क)!`
+          : `Consultation booked (Included FREE in Neuro-Clinic Complete)!`
+      );
+    }
+  };
+
+  const visibleConsultations = consultations.filter((c) => {
+    if (isStaff) return true;
+    if (currentUser?.role === 'patient') return c.patientId === currentUser.id;
+    return selectablePatients.some((p) => p.id === c.patientId);
+  });
 
   return (
     <div style={{ maxWidth: '1150px', margin: '0 auto', width: '100%', display: 'flex', flexDirection: 'column', gap: '26px' }}>
@@ -118,8 +313,8 @@ export default function BillingPortal({
           </h2>
           <p style={{ margin: 0, color: '#CBD5E1', fontSize: '14px' }}>
             {lang === 'hi'
-              ? 'नोट: यह हैकाथॉन डेमो हेतु सिम्युलेटेड भुगतान प्रणाली है (कोई वास्तविक बैंकिंग लेनदेन नहीं)।'
-              : 'Demo Billing Sandbox: simulates UPI / Card fee settlement & printable receipts locally in SmritiCareDB.'}
+              ? `किसी भी UPI ऐप (GPay / PhonePe / Paytm / BHIM) से ${UPI_CONFIG.pa} पर QR स्कैन करके तुरंत शुल्क भुगतान करें।`
+              : `Scan & pay directly via any UPI app (GPay / PhonePe / Paytm / BHIM) to ${UPI_CONFIG.pn} (${UPI_CONFIG.pa}).`}
           </p>
         </div>
 
@@ -168,61 +363,226 @@ export default function BillingPortal({
 
       {/* Care Plans */}
       <div>
-        <h3 style={{ margin: '0 0 14px', fontSize: '20px', color: 'var(--primary-purple)', fontWeight: '800' }}>
-          🌟 {lang === 'hi' ? 'मासिक देखभाल व डॉक्टर परामर्श योजनाएं' : 'Monthly Care & Doctor Supervision Plans'}
-        </h3>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
+          <h3 style={{ margin: 0, fontSize: '20px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+            🌟 {lang === 'hi' ? 'मासिक देखभाल व डॉक्टर परामर्श योजनाएं' : 'Monthly Care & Doctor Supervision Plans'}
+          </h3>
+          {currentUser?.role !== 'patient' && selectablePatients.length > 0 && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-muted)' }}>
+                {lang === 'hi' ? 'रोगी खाता:' : 'For Patient:'}
+              </span>
+              <select
+                value={targetPatientId}
+                onChange={(e) => setSelectedPatientId(e.target.value)}
+                style={{ ...fieldStyle, width: 'auto' }}
+              >
+                {selectablePatients.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.id} — {getDisplayName(p, lang)} ({p.carePlan || 'Smriti Basic'})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '18px' }}>
-          {CARE_PLANS.map((plan) => (
-            <div
-              key={plan.id}
-              style={{
-                backgroundColor: 'white',
-                borderRadius: '22px',
-                padding: '24px',
-                border: plan.price === 499 ? '2.5px solid var(--accent-gold)' : '1.5px solid var(--border-soft)',
-                boxShadow: 'var(--shadow-sm)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: '16px'
-              }}
-            >
-              <div>
-                <span className="tag-badge" style={{ backgroundColor: 'var(--accent-gold-soft)', color: '#B45309', marginBottom: '10px' }}>
-                  {lang === 'hi' ? plan.badgeHi : plan.badgeEn}
-                </span>
-                <h4 style={{ margin: '4px 0 6px', fontSize: '20px', color: 'var(--primary-purple)' }}>
-                  {lang === 'hi' ? plan.nameHi : plan.nameEn}
-                </h4>
-                <div style={{ fontSize: '28px', fontWeight: '800', color: 'var(--text-dark)', marginBottom: '12px' }}>
-                  ₹{plan.price} <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-muted)' }}>/ month</span>
-                </div>
-                <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '14px', color: 'var(--text-muted)', lineHeight: 1.7 }}>
-                  {(lang === 'hi' ? plan.featuresHi : plan.featuresEn).map((feat, i) => (
-                    <li key={i}>{feat}</li>
-                  ))}
-                </ul>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => handleSelectPlan(plan)}
-                className="elder-btn"
+          {CARE_PLANS.map((plan) => {
+            const isCurrentActive = plan.id === `plan-${activeTier}`;
+            return (
+              <div
+                key={plan.id}
                 style={{
-                  backgroundColor: plan.price === 499 ? 'var(--accent-gold)' : 'var(--primary-purple)',
-                  color: plan.price === 499 ? 'var(--text-dark)' : 'white',
-                  width: '100%',
-                  fontSize: '15px',
-                  minHeight: '44px'
+                  backgroundColor: 'white',
+                  borderRadius: '22px',
+                  padding: '24px',
+                  border: isCurrentActive
+                    ? '3px solid var(--success-green)'
+                    : plan.price === 499
+                      ? '2.5px solid var(--accent-gold)'
+                      : '1.5px solid var(--border-soft)',
+                  boxShadow: 'var(--shadow-sm)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  gap: '16px'
                 }}
               >
-                {plan.price === 0
-                  ? (lang === 'hi' ? 'निःशुल्क चुनें' : 'Select Basic')
-                  : (lang === 'hi' ? 'योजना चुनें / बिल बनाएं' : 'Subscribe & Generate Invoice')}
-              </button>
-            </div>
-          ))}
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' }}>
+                    <span className="tag-badge" style={{ backgroundColor: 'var(--accent-gold-soft)', color: '#B45309' }}>
+                      {lang === 'hi' ? plan.badgeHi : plan.badgeEn}
+                    </span>
+                    {isCurrentActive && (
+                      <span className="tag-badge" style={{ backgroundColor: 'var(--success-green-light)', color: 'var(--success-green)' }}>
+                        ✓ {lang === 'hi' ? 'सक्रिय प्लान' : 'Active Plan'}
+                      </span>
+                    )}
+                  </div>
+                  <h4 style={{ margin: '4px 0 6px', fontSize: '20px', color: 'var(--primary-purple)' }}>
+                    {lang === 'hi' ? plan.nameHi : plan.nameEn}
+                  </h4>
+                  <div style={{ fontSize: '28px', fontWeight: '800', color: 'var(--text-dark)', marginBottom: '12px' }}>
+                    ₹{plan.price} <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-muted)' }}>/ month</span>
+                  </div>
+                  <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '14px', color: 'var(--text-muted)', lineHeight: 1.7 }}>
+                    {(lang === 'hi' ? plan.featuresHi : plan.featuresEn).map((feat, i) => (
+                      <li key={i}>{feat}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isCurrentActive}
+                  onClick={() => handleSelectPlan(plan)}
+                  className="elder-btn"
+                  style={{
+                    backgroundColor: isCurrentActive
+                      ? '#E2E8F0'
+                      : plan.price === 499
+                        ? 'var(--accent-gold)'
+                        : 'var(--primary-purple)',
+                    color: isCurrentActive
+                      ? '#475569'
+                      : plan.price === 499
+                        ? 'var(--text-dark)'
+                        : 'white',
+                    width: '100%',
+                    fontSize: '15px',
+                    minHeight: '44px',
+                    cursor: isCurrentActive ? 'default' : 'pointer'
+                  }}
+                >
+                  {isCurrentActive
+                    ? (lang === 'hi' ? '✓ वर्तमान में सक्रिय' : '✓ Currently Active')
+                    : plan.price === 0
+                      ? (lang === 'hi' ? 'निःशुल्क चुनें' : 'Select Basic')
+                      : (lang === 'hi' ? 'अपग्रेड व UPI भुगतान करें' : 'Upgrade & Pay via UPI')}
+                </button>
+              </div>
+            );
+          })}
         </div>
+      </div>
+
+      {/* Doctor Consultation Booking & 2-Consult/Month Tracker */}
+      <div style={{
+        backgroundColor: 'white',
+        borderRadius: '24px',
+        padding: '26px',
+        boxShadow: 'var(--shadow-sm)',
+        border: '2px solid #BAE6FD',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '16px'
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '20px', color: '#0369A1', fontWeight: '800' }}>
+              🩺 {lang === 'hi' ? 'डॉक्टर परामर्श बुकिंग (Consultation Booking)' : 'Doctor Consultation Booking & Monthly Allowance'}
+            </h3>
+            <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--text-muted)' }}>
+              {consultQuota.isCompletePlan
+                ? (lang === 'hi'
+                    ? `Neuro-Clinic Complete सक्रिय: इस माह ${consultQuota.usedThisMonth}/${consultQuota.includedTotal} निःशुल्क परामर्श उपयोग (${consultQuota.remaining} शेष)।`
+                    : `Neuro-Clinic Complete Active: ${consultQuota.usedThisMonth}/${consultQuota.includedTotal} included consults used this month (${consultQuota.remaining} remaining).`)
+                : (lang === 'hi'
+                    ? 'Basic / Pro प्लान पर डॉक्टर परामर्श ₹800 प्रति सत्र है। Complete (₹1,499/माह) में 2 मासिक परामर्श निःशुल्क हैं।'
+                    : 'Basic / Pro pays ₹800 per consultation. Neuro-Clinic Complete (₹1,499/mo) includes 2 FREE monthly consultations.')}
+            </p>
+          </div>
+          <span className="tag-badge" style={{
+            backgroundColor: consultQuota.remaining > 0 ? 'var(--success-green-light)' : '#FFF7ED',
+            color: consultQuota.remaining > 0 ? 'var(--success-green)' : '#C2410C'
+          }}>
+            {consultQuota.remaining > 0
+              ? `✓ ${consultQuota.remaining}/2 ${lang === 'hi' ? 'निःशुल्क शेष' : 'Free Included Left'}`
+              : (lang === 'hi' ? '₹800 मानक शुल्क' : '₹800 Standard Fee')}
+          </span>
+        </div>
+
+        <form
+          onSubmit={handleBookConsultation}
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+            gap: '12px',
+            alignItems: 'end',
+            backgroundColor: '#F8FAFC',
+            padding: '16px',
+            borderRadius: '16px',
+            border: '1px solid #E2E8F0'
+          }}
+        >
+          <div>
+            <label style={labelStyle}>{lang === 'hi' ? 'तारीख (Date)' : 'Date'}</label>
+            <input
+              type="date"
+              required
+              value={consultForm.date}
+              onChange={(e) => setConsultForm({ ...consultForm, date: e.target.value })}
+              style={fieldStyle}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>{lang === 'hi' ? 'समय स्लॉट' : 'Time Slot'}</label>
+            <select
+              value={consultForm.slot}
+              onChange={(e) => setConsultForm({ ...consultForm, slot: e.target.value })}
+              style={fieldStyle}
+            >
+              <option value="10:00 AM">10:00 AM</option>
+              <option value="11:00 AM">11:00 AM</option>
+              <option value="04:00 PM">04:00 PM</option>
+              <option value="06:00 PM">06:00 PM</option>
+            </select>
+          </div>
+          <div>
+            <label style={labelStyle}>{lang === 'hi' ? 'परामर्श का कारण' : 'Consultation Purpose'}</label>
+            <input
+              type="text"
+              required
+              value={consultForm.reason}
+              onChange={(e) => setConsultForm({ ...consultForm, reason: e.target.value })}
+              style={fieldStyle}
+            />
+          </div>
+          <button
+            type="submit"
+            className="elder-btn"
+            style={{
+              backgroundColor: consultQuota.remaining > 0 ? 'var(--success-green)' : '#0288D1',
+              color: 'white',
+              fontSize: '14px',
+              minHeight: '42px'
+            }}
+          >
+            {consultQuota.remaining > 0
+              ? `📅 ${lang === 'hi' ? 'निःशुल्क बुक करें (₹0)' : 'Book Free Consult (₹0)'}`
+              : `📅 ${lang === 'hi' ? 'बुक व भुगतान करें (₹800)' : 'Book & Pay (₹800)'}`}
+          </button>
+        </form>
+
+        {visibleConsultations.length > 0 && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
+            {visibleConsultations.slice(0, 4).map((c) => (
+              <div key={c.id} style={{ padding: '12px 14px', borderRadius: '14px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: '13px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '800', marginBottom: '4px' }}>
+                  <span style={{ color: 'var(--primary-purple)' }}>{c.id} • {c.patientId}</span>
+                  <span style={{ color: c.status === 'completed' ? 'var(--success-green)' : '#0369A1' }}>
+                    {c.status.toUpperCase()}
+                  </span>
+                </div>
+                <div style={{ fontWeight: '700' }}>{c.doctorName} — {c.date} ({c.slot})</div>
+                <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>{c.reason}</div>
+                <div style={{ marginTop: '6px', fontWeight: '700', color: c.coveredByPlan ? 'var(--success-green)' : '#B45309' }}>
+                  {c.coveredByPlan ? '✓ Included in Complete Plan (₹0)' : `Fee: ₹${c.fee || 800}`}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Staff Create Invoice Form (Doctor / Admin only) */}
@@ -244,7 +604,7 @@ export default function BillingPortal({
           <div>
             <label style={labelStyle}>{lang === 'hi' ? 'रोगी चुनें' : 'Patient'}</label>
             <select value={newBill.patientId} onChange={(e) => setNewBill({ ...newBill, patientId: e.target.value })} style={fieldStyle}>
-              {patients.map((p) => <option key={p.id} value={p.id}>{p.id} — {p.name.split('(')[0].trim()}</option>)}
+              {patients.map((p) => <option key={p.id} value={p.id}>{p.id} — {getDisplayName(p, lang)}</option>)}
             </select>
           </div>
           <div>
@@ -282,9 +642,8 @@ export default function BillingPortal({
               {lang === 'hi' ? 'भुगतान माध्यम:' : 'Pay via:'}
             </span>
             <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} style={{ ...fieldStyle, width: 'auto' }}>
-              <option value="UPI (GPay / PhonePe)">UPI (GPay / PhonePe)</option>
-              <option value="Debit / Credit Card">Debit / Credit Card</option>
-              <option value="NetBanking">NetBanking</option>
+              <option value="UPI QR (GPay / PhonePe)">UPI QR (GPay / PhonePe)</option>
+              <option value="UPI App (Paytm / BHIM)">UPI App (Paytm / BHIM)</option>
             </select>
           </div>
         </div>
@@ -323,19 +682,20 @@ export default function BillingPortal({
                     {inv.status === 'pending' ? (
                       <button
                         type="button"
-                        onClick={() => handlePay(inv.id)}
+                        onClick={() => openCheckoutModal(inv)}
                         style={{
                           backgroundColor: 'var(--accent-gold)',
                           color: 'var(--text-dark)',
                           border: 'none',
                           borderRadius: '10px',
-                          padding: '7px 14px',
+                          padding: '8px 16px',
                           fontWeight: '800',
-                          fontSize: '12px',
-                          cursor: 'pointer'
+                          fontSize: '13px',
+                          cursor: 'pointer',
+                          boxShadow: '0 2px 8px rgba(232, 156, 25, 0.35)'
                         }}
                       >
-                        {lang === 'hi' ? 'भुगतान करें (Demo)' : 'Pay Now (Demo)'}
+                        📲 {lang === 'hi' ? 'अभी भुगतान करें' : 'Pay Now'}
                       </button>
                     ) : (
                       <button
@@ -363,45 +723,259 @@ export default function BillingPortal({
         </div>
       </div>
 
-      {/* Receipt Print Modal */}
-      {receiptModal && (
+      {/* Real UPI QR Checkout Modal */}
+      {checkoutInvoice && (
         <div style={{
           position: 'fixed',
           inset: 0,
-          backgroundColor: 'rgba(0,0,0,0.6)',
+          backgroundColor: 'rgba(15, 10, 32, 0.75)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           zIndex: 9999,
-          padding: '20px'
+          padding: '16px',
+          backdropFilter: 'blur(4px)'
         }}>
           <div style={{
             backgroundColor: 'white',
-            borderRadius: '22px',
-            maxWidth: '480px',
+            borderRadius: '24px',
+            maxWidth: '470px',
             width: '100%',
-            padding: '30px',
-            border: '3px solid var(--primary-purple)'
+            padding: '26px',
+            maxHeight: '92vh',
+            overflowY: 'auto',
+            border: '3px solid var(--primary-purple)',
+            boxShadow: '0 24px 60px rgba(0,0,0,0.4)'
           }}>
-            <h3 style={{ margin: '0 0 12px', color: 'var(--primary-purple)' }}>🧾 SmritiCare Payment Receipt</h3>
-            <p style={{ margin: '4px 0' }}><strong>Invoice ID:</strong> {receiptModal.id}</p>
-            <p style={{ margin: '4px 0' }}><strong>Patient ID:</strong> {receiptModal.patientId}</p>
-            <p style={{ margin: '4px 0' }}><strong>Service:</strong> {receiptModal.service}</p>
-            <p style={{ margin: '4px 0' }}><strong>Amount Paid:</strong> ₹{receiptModal.amount}</p>
-            <p style={{ margin: '4px 0' }}><strong>Method:</strong> {receiptModal.method}</p>
-            <p style={{ margin: '4px 0' }}><strong>Transaction Ref:</strong> {receiptModal.txnId}</p>
-            <p style={{ margin: '4px 0' }}><strong>Timestamp:</strong> {receiptModal.paidAt}</p>
-            <div className="no-print" style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '20px' }}>
-              <button onClick={() => window.print()} className="elder-btn" style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: '14px', minHeight: '40px' }}>
-                🖨️ Print Receipt
-              </button>
-              <button onClick={() => setReceiptModal(null)} className="elder-btn" style={{ backgroundColor: '#EEE', color: '#333', fontSize: '14px', minHeight: '40px' }}>
-                Close
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <div>
+                <span className="tag-badge" style={{ backgroundColor: '#EDE9FE', color: 'var(--primary-purple)' }}>
+                  📲 {checkoutInvoice.id} • {checkoutInvoice.patientId}
+                </span>
+                <h3 style={{ margin: '6px 0 0', color: 'var(--primary-purple)', fontSize: '20px' }}>
+                  {lang === 'hi' ? 'UPI QR से भुगतान करें' : 'Pay via UPI QR'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCheckoutInvoice(null)}
+                style={{ border: 'none', background: 'none', fontSize: '22px', cursor: 'pointer' }}
+              >
+                ✕
               </button>
             </div>
+
+            {/* Amount & Service Summary */}
+            <div style={{
+              backgroundColor: 'var(--accent-gold-soft)',
+              border: '1.5px solid var(--accent-gold)',
+              borderRadius: '14px',
+              padding: '12px 16px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '16px',
+              gap: '10px'
+            }}>
+              <div style={{ fontSize: '13px', color: 'var(--text-dark)', fontWeight: '600' }}>
+                {checkoutInvoice.service}
+              </div>
+              <div style={{ fontSize: '24px', fontWeight: '900', color: 'var(--primary-purple)', flexShrink: 0 }}>
+                ₹{checkoutInvoice.amount}
+              </div>
+            </div>
+
+            {/* Uploaded GPay / UPI QR Code */}
+            <div style={{
+              textAlign: 'center',
+              backgroundColor: '#F8FAFC',
+              borderRadius: '18px',
+              padding: '14px',
+              border: '1.5px solid #E2E8F0',
+              marginBottom: '14px'
+            }}>
+              <img
+                src={upiQrImg}
+                alt={`UPI QR for ${UPI_CONFIG.pn} (${UPI_CONFIG.pa})`}
+                style={{
+                  width: '100%',
+                  maxWidth: '250px',
+                  borderRadius: '14px',
+                  border: '1px solid #E2E8F0',
+                  display: 'block',
+                  margin: '0 auto 10px'
+                }}
+              />
+              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '13px', fontWeight: '700', color: '#334155' }}>
+                  {UPI_CONFIG.pa}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyUpiId}
+                  style={{
+                    backgroundColor: copiedUpi ? 'var(--success-green-light)' : '#EDE9FE',
+                    color: copiedUpi ? 'var(--success-green)' : 'var(--primary-purple)',
+                    border: 'none',
+                    borderRadius: '8px',
+                    padding: '4px 10px',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {copiedUpi ? '✓ Copied' : '📋 Copy UPI ID'}
+                </button>
+              </div>
+            </div>
+
+            {/* Mobile Deep Link to Open Installed UPI App Directly */}
+            <a
+              href={buildUpiDeepLink(checkoutInvoice)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                backgroundColor: '#0F766E',
+                color: 'white',
+                textDecoration: 'none',
+                borderRadius: '12px',
+                padding: '11px 16px',
+                fontWeight: '800',
+                fontSize: '14px',
+                marginBottom: '16px'
+              }}
+            >
+              📱 {lang === 'hi' ? `UPI ऐप खोलें (₹${checkoutInvoice.amount})` : `Open UPI App to Pay ₹${checkoutInvoice.amount}`}
+            </a>
+
+            {/* UTR / Transaction Ref Verification Form */}
+            <form onSubmit={handleConfirmUpiPayment} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div>
+                <label style={labelStyle}>
+                  {lang === 'hi'
+                    ? 'भुगतान के बाद प्राप्त 12-अंकों का UTR / UPI Ref No. दर्ज करें *'
+                    : 'Enter 12-Digit UPI / UTR Reference ID After Paying *'}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={utrInput}
+                  onChange={(e) => {
+                    setUtrInput(e.target.value);
+                    setUtrError('');
+                  }}
+                  placeholder="e.g. 435129084712"
+                  style={{ ...fieldStyle, fontSize: '15px', fontWeight: '700', letterSpacing: '1px' }}
+                />
+              </div>
+
+              {utrError && (
+                <div style={{ color: 'var(--alert-red)', fontSize: '12px', fontWeight: '700' }}>
+                  ⚠️ {utrError}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', gap: '10px', marginTop: '4px' }}>
+                <button
+                  type="button"
+                  onClick={() => setCheckoutInvoice(null)}
+                  className="elder-btn"
+                  style={{ flex: 1, backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: '14px', minHeight: '42px' }}
+                >
+                  {lang === 'hi' ? 'रद्द करें' : 'Cancel'}
+                </button>
+                <button
+                  type="submit"
+                  className="elder-btn"
+                  style={{ flex: 1.4, backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: '14px', minHeight: '42px' }}
+                >
+                  ✓ {lang === 'hi' ? 'भुगतान की पुष्टि करें' : 'Confirm Payment'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
+
+      {/* Receipt Print & Download Modal */}
+      {receiptModal && (() => {
+        const receiptPatient = allUsers.find((u) => u.id === receiptModal.patientId);
+        const receiptPatientName = receiptPatient ? getDisplayName(receiptPatient, lang) : receiptModal.patientId;
+        return (
+          <div style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0,0,0,0.6)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+            padding: '20px'
+          }}>
+            <div
+              className="printable-receipt"
+              style={{
+                backgroundColor: 'white',
+                borderRadius: '22px',
+                maxWidth: '500px',
+                width: '100%',
+                padding: '30px',
+                border: '3px solid var(--primary-purple)',
+                boxShadow: '0 24px 60px rgba(0,0,0,0.35)'
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #EDE9FE', paddingBottom: '12px', marginBottom: '14px', gap: '8px' }}>
+                <div>
+                  <h3 style={{ margin: 0, color: 'var(--primary-purple)' }}>
+                    🧾 {lang === 'hi' ? 'स्मृति-केयर भुगतान रसीद' : 'SmritiCare Payment Receipt'}
+                  </h3>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    {UPI_CONFIG.pn} • {UPI_CONFIG.pa}
+                  </div>
+                </div>
+                <span className="tag-badge" style={{ backgroundColor: 'var(--success-green-light)', color: 'var(--success-green)' }}>
+                  ✓ PAID
+                </span>
+              </div>
+              <p style={{ margin: '6px 0' }}><strong>Invoice ID:</strong> {receiptModal.id}</p>
+              <p style={{ margin: '6px 0' }}><strong>Patient:</strong> {receiptPatientName} ({receiptModal.patientId})</p>
+              <p style={{ margin: '6px 0' }}><strong>Service:</strong> {receiptModal.service}</p>
+              <p style={{ margin: '6px 0' }}><strong>Amount Paid:</strong> ₹{receiptModal.amount}</p>
+              <p style={{ margin: '6px 0' }}><strong>Method:</strong> {receiptModal.method}</p>
+              <p style={{ margin: '6px 0' }}><strong>Transaction / UTR Ref:</strong> {receiptModal.txnId}</p>
+              <p style={{ margin: '6px 0' }}><strong>Timestamp:</strong> {receiptModal.paidAt}</p>
+              <div className="no-print" style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '22px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={handleDownloadReceipt}
+                  className="elder-btn"
+                  style={{ backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: '14px', minHeight: '40px' }}
+                >
+                  ⬇️ {lang === 'hi' ? 'PDF डाउनलोड करें' : 'Download PDF'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePrintReceipt}
+                  className="elder-btn"
+                  style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: '14px', minHeight: '40px' }}
+                >
+                  🖨️ {lang === 'hi' ? 'प्रिंट करें' : 'Print Receipt'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReceiptModal(null)}
+                  className="elder-btn"
+                  style={{ backgroundColor: '#EEE', color: '#333', fontSize: '14px', minHeight: '40px' }}
+                >
+                  {lang === 'hi' ? 'बंद करें' : 'Close'}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

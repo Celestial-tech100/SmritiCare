@@ -1,3 +1,4 @@
+import process from 'node:process'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
@@ -31,9 +32,27 @@ function blockSourceMapsPlugin() {
   }
 }
 
+const API_TARGET = `http://127.0.0.1:${process.env.OTP_SERVER_PORT || 5050}`
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), blockSourceMapsPlugin()],
+  server: {
+    proxy: {
+      '/api': {
+        target: API_TARGET,
+        changeOrigin: true,
+      },
+    },
+  },
+  preview: {
+    proxy: {
+      '/api': {
+        target: API_TARGET,
+        changeOrigin: true,
+      },
+    },
+  },
   css: {
     devSourcemap: true,
   },

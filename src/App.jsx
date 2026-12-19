@@ -17,7 +17,9 @@ import BillingPortal from './components/BillingPortal';
 import SOSModal from './components/SOSModal';
 import { translations } from './utils/translations';
 import { speech } from './utils/speech';
-import { clearSession, getSession } from './utils/auth';
+import { clearSession, getGuidanceList, getSession, getUsers } from './utils/auth';
+import { getConsultations, getInvoices } from './utils/billing';
+import { hydrateDatabase } from './utils/db';
 import {
   GAMES_CATALOG,
   getPatientProgress,
@@ -48,11 +50,38 @@ export default function App() {
   const [unlockBanner, setUnlockBanner] = useState('');
   const [inspectedUser, setInspectedUser] = useState(null);
   const [reportTargetPatientId, setReportTargetPatientId] = useState('SC-PAT-101');
+  const [dbSyncTick, setDbSyncTick] = useState(0);
 
   const activePatientId = currentUser?.role === 'patient' ? currentUser.id : 'SC-PAT-101';
+  const activePatientUser =
+    currentUser?.role === 'patient'
+      ? (getUsers().find((u) => u.id === currentUser.id) || currentUser)
+      : (getUsers().find((u) => u.id === activePatientId) || null);
   const [patientProgress, setPatientProgress] = useState(() => getPatientProgress(activePatientId));
 
   const t = translations[lang];
+
+  // Hydrate persistent Database (Backend Server File DB + IndexedDB + LocalStorage) on startup
+  useEffect(() => {
+    let active = true;
+    getUsers();
+    getGuidanceList();
+    getInvoices();
+    getConsultations();
+    hydrateDatabase().then((res) => {
+      if (!active) return;
+      if (res?.hydrated) {
+        const refreshedSession = getSession();
+        setCurrentUser(refreshedSession);
+        const pid = refreshedSession?.role === 'patient' ? refreshedSession.id : 'SC-PAT-101';
+        setPatientProgress(getPatientProgress(pid));
+      }
+      setDbSyncTick((tick) => tick + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Sync Voice Engine
   useEffect(() => {
@@ -133,6 +162,7 @@ export default function App() {
           onClose={() => setIsSOSOpen(false)}
           t={t}
           lang={lang}
+          patientUser={activePatientUser}
         />
       </>
     );
@@ -204,11 +234,13 @@ export default function App() {
           <PatientDashboard
             t={t}
             lang={lang}
+            carePlan={activePatientUser?.carePlan || 'Smriti Basic'}
             patientProgress={patientProgress}
             onToggleMed={handleToggleMed}
             onAddWater={handleAddWater}
             onSelectMood={handleSelectMood}
             onStartGame={(gameKey) => setCurrentScreen(gameKey)}
+            onOpenBilling={() => setCurrentScreen('billing')}
           />
         )}
 
@@ -275,16 +307,19 @@ export default function App() {
 
         {currentScreen === 'caregiver' && (
           <CaregiverPortal
+            key={`cg-${dbSyncTick}`}
             t={t}
             lang={lang}
             currentUser={currentUser}
             activePatientIdForSharedMode={currentUser?.role === 'patient' ? activePatientId : reportTargetPatientId}
             onReturnToPatient={() => setCurrentScreen('dashboard')}
+            onOpenBilling={() => setCurrentScreen('billing')}
           />
         )}
 
         {currentScreen === 'doctor' && (
           <DoctorDashboard
+            key={`doc-${dbSyncTick}`}
             lang={lang}
             currentUser={currentUser}
             onOpenClinicalReport={(pid) => {
@@ -301,6 +336,7 @@ export default function App() {
 
         {currentScreen === 'admin' && (
           <AdminDashboard
+            key={`adm-${dbSyncTick}`}
             t={t}
             lang={lang}
             currentUser={currentUser}
@@ -336,6 +372,7 @@ export default function App() {
 
         {currentScreen === 'billing' && (
           <BillingPortal
+            key={`bill-${dbSyncTick}`}
             lang={lang}
             currentUser={currentUser}
             onUserUpdated={(updatedUser) => {

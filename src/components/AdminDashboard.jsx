@@ -554,8 +554,17 @@ export default function AdminDashboard({
               </div>
 
               <div>
-                <h4 style={{ margin: '0 0 8px', fontSize: '14px', color: 'var(--text-muted)' }}>
-                  🗄️ {lang === 'hi' ? 'डेटाबेस स्थिति' : 'Database'}: {dbStats.engine}
+                <h4 style={{ margin: '0 0 8px', fontSize: '14px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span>🗄️ {lang === 'hi' ? 'डेटाबेस स्थिति' : 'Database'}: {dbStats.engine}</span>
+                  <span className="tag-badge" style={{
+                    backgroundColor: dbStats.serverConnected ? 'var(--success-green-light)' : '#FEF3C7',
+                    color: dbStats.serverConnected ? 'var(--success-green)' : '#92400E',
+                    fontSize: '11px'
+                  }}>
+                    {dbStats.serverConnected
+                      ? (lang === 'hi' ? '🟢 सर्वर DB सिंक सक्रिय' : '🟢 Server DB Synced')
+                      : (lang === 'hi' ? '🟡 ब्राउज़र स्थानीय DB' : '🟡 Local Browser DB')}
+                  </span>
                 </h4>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
                   <span className="tag-badge" style={{ backgroundColor: '#EDE9FE', color: 'var(--primary-purple)' }}>
@@ -566,6 +575,9 @@ export default function AdminDashboard({
                   </span>
                   <span className="tag-badge" style={{ backgroundColor: 'var(--accent-gold-soft)', color: '#B45309' }}>
                     Invoices: {dbStats.invoicesCount}
+                  </span>
+                  <span className="tag-badge" style={{ backgroundColor: '#E0F2FE', color: '#0369A1' }}>
+                    Consults: {dbStats.consultationsCount}
                   </span>
                 </div>
                 <button

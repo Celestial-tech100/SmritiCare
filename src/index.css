@@ -182,4 +182,21 @@ body {
   body {
     background: white !important;
   }
+  body.printing-receipt * {
+    visibility: hidden !important;
+  }
+  body.printing-receipt .printable-receipt,
+  body.printing-receipt .printable-receipt * {
+    visibility: visible !important;
+  }
+  body.printing-receipt .printable-receipt {
+    position: fixed !important;
+    top: 24px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: 92% !important;
+    max-width: 560px !important;
+    box-shadow: none !important;
+    border: 2px solid #4A2882 !important;
+  }
 }

@@ -1,5 +1,5 @@
 // Per-patient Cognitive Health, 5-Game Progression & Medicine Timing Tracker (IndexedDB + localStorage)
-import { syncStoreToIndexedDB } from './db';
+import { pushPatientProgressToBackend, syncStoreToIndexedDB } from './db';
 
 const PROGRESS_STORAGE_KEY = 'smriticare_patient_progress_v1';
 
@@ -100,11 +100,14 @@ function readAllProgress() {
   }
 }
 
-function writeAllProgress(all) {
+function writeAllProgress(all, syncPatientId = null) {
   try {
     window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(all));
     const rows = Object.entries(all).map(([id, data]) => ({ id, ...data }));
     syncStoreToIndexedDB('patientProgress', rows);
+    if (syncPatientId && all[syncPatientId]) {
+      pushPatientProgressToBackend(syncPatientId, all[syncPatientId]);
+    }
   } catch {
     // Ignore storage quota errors
   }
@@ -144,7 +147,7 @@ export function getPatientProgress(patientId = 'SC-PAT-101') {
 export function savePatientProgress(patientId, nextState) {
   const all = readAllProgress();
   all[patientId] = nextState;
-  writeAllProgress(all);
+  writeAllProgress(all, patientId);
   return nextState;
 }
 

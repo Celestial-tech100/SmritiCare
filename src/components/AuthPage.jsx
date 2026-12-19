@@ -2,10 +2,19 @@ import { useState } from 'react';
 import {
   BLOOD_GROUPS,
   DEFAULT_DEMO_USERS,
-  generateNextId,
+  getDisplayName,
+  loginDemoAccount,
   loginUser,
-  registerUser
+  registerUser,
+  validateRegistrationPayload,
+  verifyDemoAccessCode
 } from '../utils/auth';
+import {
+  clearPendingOtp,
+  SENDER_GMAIL,
+  sendRegistrationOtp,
+  verifyRegistrationOtp
+} from '../utils/emailOtp';
 import { sound } from '../utils/audio';
 import { speech } from '../utils/speech';
 
@@ -20,18 +29,24 @@ export default function AuthPage({
 }) {
   const [mode, setMode] = useState(initialMode); // 'login' | 'register'
   const [role, setRole] = useState(initialRole); // 'patient' | 'caregiver' | 'doctor' | 'admin'
+  const [demoCodeInput, setDemoCodeInput] = useState('');
+  const [unlockedDemoCode, setUnlockedDemoCode] = useState('');
+  const [isDemoUnlocked, setIsDemoUnlocked] = useState(false);
+  const [demoCodeError, setDemoCodeError] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [customId, setCustomId] = useState('');
-  const [age, setAge] = useState('70');
-  const [bloodGroup, setBloodGroup] = useState('O+');
+  const [age, setAge] = useState('');
+  const [bloodGroup, setBloodGroup] = useState('');
   const [occupation, setOccupation] = useState('');
   const [phone, setPhone] = useState('');
   const [emergencyContactName, setEmergencyContactName] = useState('');
   const [emergencyContactPhone, setEmergencyContactPhone] = useState('');
-  const [linkedPatientId, setLinkedPatientId] = useState('SC-PAT-101');
+  const [regStep, setRegStep] = useState('form'); // 'form' | 'verify'
+  const [otpInput, setOtpInput] = useState('');
+  const [otpDeliveryInfo, setOtpDeliveryInfo] = useState(null);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   const roles = [
@@ -41,22 +56,66 @@ export default function AuthPage({
     { key: 'admin', icon: '🛡️', label: t.authRoleAdmin, color: '#4A2882' }
   ];
 
-  const handleDemoFill = (demoUser) => {
-    sound.playCardFlip();
-    setMode('login');
-    setRole(demoUser.role);
-    setIdentifier(demoUser.id);
-    setPassword(demoUser.password);
-    setErrorMsg('');
+  const handleUnlockDemoIds = (e) => {
+    e.preventDefault();
+    if (verifyDemoAccessCode(demoCodeInput)) {
+      sound.playMatchSuccess();
+      setUnlockedDemoCode(demoCodeInput.trim());
+      setIsDemoUnlocked(true);
+      setDemoCodeError(false);
+      setDemoCodeInput('');
+    } else {
+      sound.playGentleMiss();
+      setDemoCodeError(true);
+    }
   };
 
-  const handleSubmit = (e) => {
+  const handleDemoSignIn = (demoUser) => {
+    sound.playCardFlip();
+    const res = loginDemoAccount(demoUser.id, unlockedDemoCode);
+    if (!res.ok) {
+      sound.playGentleMiss();
+      setErrorMsg(res.errorCode === 'suspended' ? t.authErrSuspended : t.authErrNotFound);
+      return;
+    }
+    sound.playMatchSuccess();
+    speech.speak(
+      lang === 'hi' ? `स्वागत है ${getDisplayName(res.user, lang)}` : `Welcome ${getDisplayName(res.user, lang)}`,
+      lang
+    );
+    onAuthSuccess(res.user);
+  };
+
+  const triggerSendOtp = async () => {
+    setIsSendingOtp(true);
+    setErrorMsg('');
+    const otpRes = await sendRegistrationOtp({ email, name });
+    setIsSendingOtp(false);
+
+    if (!otpRes.ok) {
+      sound.playGentleMiss();
+      setErrorMsg(
+        otpRes.message ||
+        (lang === 'hi'
+          ? 'ईमेल पर सत्यापन कोड भेजने में समस्या आई। कृपया पुनः प्रयास करें।'
+          : 'Could not dispatch verification code to email. Please try again.')
+      );
+      return;
+    }
+
+    sound.playMatchSuccess();
+    setOtpDeliveryInfo(otpRes);
+    setRegStep('verify');
+    setOtpInput('');
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     sound.playCardFlip();
     setErrorMsg('');
 
     if (mode === 'login') {
-      const res = loginUser({ identifier, password, role });
+      const res = await loginUser({ identifier, password, role });
       if (!res.ok) {
         sound.playGentleMiss();
         if (res.errorCode === 'invalid_password') setErrorMsg(t.authErrPassword);
@@ -66,41 +125,72 @@ export default function AuthPage({
       }
       sound.playMatchSuccess();
       speech.speak(
-        lang === 'hi' ? `स्वागत है ${res.user.name}` : `Welcome ${res.user.name}`,
+        lang === 'hi' ? `स्वागत है ${getDisplayName(res.user, lang)}` : `Welcome ${getDisplayName(res.user, lang)}`,
         lang
       );
       onAuthSuccess(res.user);
-    } else {
-      const res = registerUser({
-        name,
-        email,
-        password,
-        role,
-        customId,
-        age,
-        bloodGroup,
-        occupation,
-        phone,
-        emergencyContactName,
-        emergencyContactPhone,
-        linkedPatientId
-      });
-      if (!res.ok) {
+      return;
+    }
+
+    const registrationPayload = {
+      name,
+      email,
+      password,
+      role,
+      age,
+      bloodGroup,
+      occupation,
+      phone,
+      emergencyContactName,
+      emergencyContactPhone,
+      emailVerified: true
+    };
+
+    if (regStep === 'form') {
+      const check = validateRegistrationPayload(registrationPayload);
+      if (!check.ok) {
         sound.playGentleMiss();
-        if (res.errorCode === 'duplicate') setErrorMsg(t.authErrDuplicate);
-        else setErrorMsg(t.authErrValidation);
+        setErrorMsg(check.errorCode === 'duplicate' ? t.authErrDuplicate : t.authErrValidation);
         return;
       }
-      sound.playVictory();
-      speech.speak(
-        lang === 'hi' ? `खाता बन गया। आपका आईडी ${res.user.id} है।` : `Account created. Your ID is ${res.user.id}.`,
-        lang
-      );
-      onAuthSuccess(res.user);
+      await triggerSendOtp();
+      return;
     }
-  };
 
-  const suggestedId = generateNextId(role);
+    // Step 2: Verify 6-digit OTP code sent to Gmail / Mail ID
+    const otpCheck = verifyRegistrationOtp({ email, enteredCode: otpInput });
+    if (!otpCheck.ok) {
+      sound.playGentleMiss();
+      if (otpCheck.reason === 'expired') {
+        setErrorMsg(
+          lang === 'hi'
+            ? 'सत्यापन कोड की समय-सीमा समाप्त हो गई है। कृपया नया कोड भेजें।'
+            : 'Verification code expired. Please resend a new code.'
+        );
+      } else {
+        setErrorMsg(
+          lang === 'hi'
+            ? 'गलत सत्यापन कोड! कृपया अपने Gmail/ईमेल का 6-अंकों का कोड जांचें।'
+            : 'Invalid verification code. Please check the 6-digit code sent to your Mail ID.'
+        );
+      }
+      return;
+    }
+
+    const res = await registerUser(registrationPayload);
+    if (!res.ok) {
+      sound.playGentleMiss();
+      if (res.errorCode === 'duplicate') setErrorMsg(t.authErrDuplicate);
+      else setErrorMsg(t.authErrValidation);
+      return;
+    }
+    sound.playVictory();
+    speech.speak(
+      lang === 'hi' ? `ईमेल सत्यापित और खाता बन गया। आपका आईडी ${res.user.id} है।` : `Email verified and account created. Your ID is ${res.user.id}.`,
+      lang
+    );
+    onAuthSuccess(res.user);
+  };
 
   return (
     <div style={{
@@ -160,7 +250,7 @@ export default function AuthPage({
             cursor: 'pointer'
           }}
         >
-          {lang === 'hi' ? 'English 🌐' : 'हिन्दी 🇮🇳'}
+          {lang === 'hi' ? 'English 🌐' : 'Hindi 🌐'}
         </button>
       </div>
 
@@ -207,65 +297,162 @@ export default function AuthPage({
               </div>
             </div>
 
-            <h3 style={{ margin: '18px 0 6px', fontSize: '17px', color: '#FBBF24' }}>
-              {t.authDemoTitle}
-            </h3>
-            <p style={{ margin: '0 0 14px', fontSize: '13px', color: '#CBD5E1' }}>
-              {t.authDemoHint}
-            </p>
-
-            {/* Demo ID Cards */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {DEFAULT_DEMO_USERS.map((u) => {
-                const badgeColor = u.role === 'patient'
-                  ? '#FBBF24'
-                  : u.role === 'caregiver'
-                    ? '#34D399'
-                    : u.role === 'doctor'
-                      ? '#38BDF8'
-                      : '#A78BFA';
-                return (
-                  <button
-                    key={u.id}
-                    type="button"
-                    onClick={() => handleDemoFill(u)}
-                    style={{
-                      textAlign: 'left',
-                      backgroundColor: 'rgba(42, 27, 82, 0.78)',
-                      border: '1px solid rgba(167, 139, 250, 0.3)',
-                      borderRadius: '14px',
-                      padding: '12px 14px',
-                      color: 'white',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '10px'
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: '800', fontSize: '14px', color: badgeColor }}>
-                        {u.id} • {u.role.toUpperCase()}
-                      </div>
-                      <div style={{ fontSize: '13px', color: '#E2E8F0', marginTop: '2px' }}>
-                        {u.name}
-                      </div>
-                    </div>
-                    <span style={{
-                      fontSize: '12px',
-                      fontWeight: '700',
-                      backgroundColor: 'rgba(255,255,255,0.1)',
-                      padding: '4px 10px',
-                      borderRadius: '8px',
-                      color: '#F8FAFC',
-                      flexShrink: 0
-                    }}>
-                      {u.password}
-                    </span>
-                  </button>
-                );
-              })}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '18px 0 6px', gap: '8px' }}>
+              <h3 style={{ margin: 0, fontSize: '17px', color: '#FBBF24' }}>
+                {isDemoUnlocked
+                  ? t.authDemoTitle
+                  : (lang === 'hi' ? '🔐 डेमो आईडी एक्सेस कोड' : '🔐 Demo IDs Access Code')}
+              </h3>
+              {isDemoUnlocked && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playCardFlip();
+                    setIsDemoUnlocked(false);
+                    setUnlockedDemoCode('');
+                  }}
+                  style={{
+                    backgroundColor: 'rgba(255,255,255,0.12)',
+                    color: '#E2E8F0',
+                    border: '1px solid rgba(255,255,255,0.25)',
+                    borderRadius: '8px',
+                    padding: '4px 10px',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    cursor: 'pointer'
+                  }}
+                >
+                  🔒 {lang === 'hi' ? 'लॉक करें' : 'Lock'}
+                </button>
+              )}
             </div>
+
+            {!isDemoUnlocked ? (
+              <form
+                onSubmit={handleUnlockDemoIds}
+                style={{
+                  backgroundColor: 'rgba(42, 27, 82, 0.78)',
+                  border: '1.5px dashed rgba(251, 191, 36, 0.45)',
+                  borderRadius: '18px',
+                  padding: '20px',
+                  marginTop: '12px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px'
+                }}
+              >
+                <p style={{ margin: 0, fontSize: '14px', color: '#CBD5E1', lineHeight: 1.55 }}>
+                  {lang === 'hi'
+                    ? 'रोगी, देखभालकर्ता, डॉक्टर और प्रशासक के डेमो आईडी से परीक्षण करने के लिए पहले एक्सेस कोड दर्ज करें।'
+                    : 'Enter the evaluator access code first to unlock the 1-click Demo IDs for Patient, Caregiver, Doctor & Admin testing.'}
+                </p>
+
+                <input
+                  type="password"
+                  required
+                  value={demoCodeInput}
+                  onChange={(e) => {
+                    setDemoCodeInput(e.target.value);
+                    setDemoCodeError(false);
+                  }}
+                  placeholder={lang === 'hi' ? 'डेमो एक्सेस कोड लिखें' : 'Enter Demo Access Code'}
+                  style={{
+                    width: '100%',
+                    padding: '11px 14px',
+                    borderRadius: '12px',
+                    border: demoCodeError ? '2px solid #EF4444' : '1.5px solid rgba(167, 139, 250, 0.45)',
+                    backgroundColor: 'rgba(15, 10, 32, 0.85)',
+                    color: 'white',
+                    fontSize: '15px',
+                    outline: 'none',
+                    letterSpacing: '2px'
+                  }}
+                />
+
+                {demoCodeError && (
+                  <div style={{ fontSize: '13px', color: '#FCA5A5', fontWeight: '700' }}>
+                    ⚠️ {lang === 'hi' ? 'गलत एक्सेस कोड! कृपया पुनः प्रयास करें।' : 'Incorrect access code. Please try again.'}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  style={{
+                    backgroundColor: '#E89C19',
+                    color: '#170E2E',
+                    border: 'none',
+                    borderRadius: '12px',
+                    padding: '11px 16px',
+                    fontSize: '14px',
+                    fontWeight: '800',
+                    cursor: 'pointer'
+                  }}
+                >
+                  🔓 {lang === 'hi' ? 'डेमो आईडी खोलें' : 'Unlock Demo IDs'}
+                </button>
+              </form>
+            ) : (
+              <>
+                <p style={{ margin: '0 0 14px', fontSize: '13px', color: '#CBD5E1' }}>
+                  {lang === 'hi'
+                    ? 'सीधे साइन इन करने के लिए किसी भी डेमो खाते पर क्लिक करें:'
+                    : 'Click any unlocked demo account below to sign in directly:'}
+                </p>
+
+                {/* Demo ID Cards (Zero plaintext passwords stored or shown) */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '360px', overflowY: 'auto', paddingRight: '4px' }}>
+                  {DEFAULT_DEMO_USERS.map((u) => {
+                    const badgeColor = u.role === 'patient'
+                      ? '#FBBF24'
+                      : u.role === 'caregiver'
+                        ? '#34D399'
+                        : u.role === 'doctor'
+                          ? '#38BDF8'
+                          : '#A78BFA';
+                    return (
+                      <button
+                        key={u.id}
+                        type="button"
+                        onClick={() => handleDemoSignIn(u)}
+                        style={{
+                          textAlign: 'left',
+                          backgroundColor: 'rgba(42, 27, 82, 0.78)',
+                          border: '1px solid rgba(167, 139, 250, 0.3)',
+                          borderRadius: '14px',
+                          padding: '12px 14px',
+                          color: 'white',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '10px'
+                        }}
+                      >
+                        <div>
+                          <div style={{ fontWeight: '800', fontSize: '14px', color: badgeColor }}>
+                            {u.id} • {u.role.toUpperCase()}
+                          </div>
+                          <div style={{ fontSize: '13px', color: '#E2E8F0', marginTop: '2px' }}>
+                            {getDisplayName(u, lang)}
+                          </div>
+                        </div>
+                        <span style={{
+                          fontSize: '12px',
+                          fontWeight: '700',
+                          backgroundColor: 'rgba(255,255,255,0.1)',
+                          padding: '4px 10px',
+                          borderRadius: '8px',
+                          color: '#F8FAFC',
+                          flexShrink: 0
+                        }}>
+                          {lang === 'hi' ? 'प्रवेश ➡️' : 'Enter ➡️'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
           </div>
 
           <div style={{
@@ -303,6 +490,8 @@ export default function AuthPage({
               onClick={() => {
                 sound.playCardFlip();
                 setMode('login');
+                setRegStep('form');
+                clearPendingOtp();
                 setErrorMsg('');
               }}
               style={{
@@ -323,6 +512,8 @@ export default function AuthPage({
               onClick={() => {
                 sound.playCardFlip();
                 setMode('register');
+                setRegStep('form');
+                clearPendingOtp();
                 setErrorMsg('');
               }}
               style={{
@@ -381,11 +572,11 @@ export default function AuthPage({
 
           {/* Form */}
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            {mode === 'register' && (
+            {mode === 'register' && regStep === 'form' && (
               <>
                 <div>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
-                    {t.authNameLabel}
+                    {t.authNameLabel} <span style={{ color: '#DC2626' }}>*</span>
                   </label>
                   <input
                     type="text"
@@ -399,14 +590,14 @@ export default function AuthPage({
 
                 <div>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
-                    {t.authEmailLabel}
+                    {t.authEmailLabel} <span style={{ color: '#DC2626' }}>*</span>
                   </label>
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@smriticare.in"
+                    placeholder="yourname@gmail.com"
                     style={inputStyle}
                   />
                 </div>
@@ -414,75 +605,86 @@ export default function AuthPage({
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
-                      {t.authCustomIdLabel}
+                      {lang === 'hi' ? 'आयु (Age)' : 'Age'} <span style={{ color: '#DC2626' }}>*</span>
                     </label>
                     <input
-                      type="text"
-                      value={customId}
-                      onChange={(e) => setCustomId(e.target.value)}
-                      placeholder={suggestedId}
+                      type="number"
+                      required
+                      min="1"
+                      max="120"
+                      value={age}
+                      onChange={(e) => setAge(e.target.value)}
+                      placeholder={lang === 'hi' ? 'उदा. 68' : 'e.g. 68'}
                       style={inputStyle}
                     />
                   </div>
                   <div>
                     <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
-                      {lang === 'hi' ? 'आयु व रक्त समूह' : 'Age & Blood Group'}
+                      {lang === 'hi' ? 'रक्त समूह (Blood Group)' : 'Blood Group'} <span style={{ color: '#DC2626' }}>*</span>
                     </label>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                      <input type="number" min="1" max="120" value={age} onChange={(e) => setAge(e.target.value)} placeholder="Age" style={inputStyle} />
-                      <select value={bloodGroup} onChange={(e) => setBloodGroup(e.target.value)} style={inputStyle}>
-                        {BLOOD_GROUPS.map((bg) => <option key={bg} value={bg}>{bg}</option>)}
-                      </select>
-                    </div>
+                    <select
+                      required
+                      value={bloodGroup}
+                      onChange={(e) => setBloodGroup(e.target.value)}
+                      style={inputStyle}
+                    >
+                      <option value="">{lang === 'hi' ? '-- चुनें --' : '-- Select --'}</option>
+                      {BLOOD_GROUPS.map((bg) => <option key={bg} value={bg}>{bg}</option>)}
+                    </select>
                   </div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
-                      {lang === 'hi' ? 'व्यवसाय (Occupation)' : 'Occupation'}
+                      {lang === 'hi' ? 'संपर्क फ़ोन' : 'Contact Phone'} <span style={{ color: '#DC2626' }}>*</span>
                     </label>
                     <input
-                      type="text"
-                      value={occupation}
-                      onChange={(e) => setOccupation(e.target.value)}
-                      placeholder={role === 'doctor' ? 'Neurologist' : 'Retired / Consultant'}
-                      style={inputStyle}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
-                      {lang === 'hi' ? 'संपर्क फ़ोन' : 'Contact Phone'}
-                    </label>
-                    <input
-                      type="text"
+                      type="tel"
+                      required
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+91 98..."
                       style={inputStyle}
                     />
                   </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                      {lang === 'hi' ? 'व्यवसाय (Occupation)' : 'Occupation'}{' '}
+                      {role === 'doctor' && <span style={{ color: '#DC2626' }}>*</span>}
+                    </label>
+                    <input
+                      type="text"
+                      required={role === 'doctor'}
+                      value={occupation}
+                      onChange={(e) => setOccupation(e.target.value)}
+                      placeholder={role === 'doctor' ? 'Neurologist / Physician' : (lang === 'hi' ? 'वैकल्पिक' : 'Optional')}
+                      style={inputStyle}
+                    />
+                  </div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
-                      {lang === 'hi' ? 'आपातकालीन संपर्क नाम' : 'Emergency Contact Name'}
+                      {lang === 'hi' ? 'आपातकालीन संपर्क नाम' : 'Emergency Contact Name'} <span style={{ color: '#DC2626' }}>*</span>
                     </label>
                     <input
                       type="text"
+                      required
                       value={emergencyContactName}
                       onChange={(e) => setEmergencyContactName(e.target.value)}
-                      placeholder="Son / Clinic"
+                      placeholder={lang === 'hi' ? 'पुत्र / परिवार / क्लिनिक' : 'Son / Family / Clinic'}
                       style={inputStyle}
                     />
                   </div>
                   <div>
                     <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
-                      {lang === 'hi' ? 'आपातकालीन फ़ोन' : 'Emergency Phone'}
+                      {lang === 'hi' ? 'आपातकालीन संपर्क फ़ोन' : 'Emergency Contact Phone'} <span style={{ color: '#DC2626' }}>*</span>
                     </label>
                     <input
-                      type="text"
+                      type="tel"
+                      required
                       value={emergencyContactPhone}
                       onChange={(e) => setEmergencyContactPhone(e.target.value)}
                       placeholder="+91 98..."
@@ -490,22 +692,97 @@ export default function AuthPage({
                     />
                   </div>
                 </div>
+              </>
+            )}
 
-                {role === 'caregiver' && (
-                  <div>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
-                      {t.authLinkedPatientLabel}
-                    </label>
-                    <input
-                      type="text"
-                      value={linkedPatientId}
-                      onChange={(e) => setLinkedPatientId(e.target.value)}
-                      placeholder="SC-PAT-101"
-                      style={inputStyle}
-                    />
+            {mode === 'register' && regStep === 'verify' && (
+              <div style={{
+                backgroundColor: '#F5F2FA',
+                border: '2px solid var(--primary-purple-light)',
+                borderRadius: '18px',
+                padding: '20px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '14px'
+              }}>
+                <div>
+                  <div style={{ fontSize: '15px', fontWeight: '800', color: 'var(--primary-purple)', marginBottom: '4px' }}>
+                    📧 {lang === 'hi' ? 'Gmail / ईमेल सत्यापन कोड दर्ज करें' : 'Verify Your Mail ID'}
+                  </div>
+                  <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                    {otpDeliveryInfo?.mode === 'demo'
+                      ? (lang === 'hi'
+                          ? `स्थानीय डेमो मोड (${SENDER_GMAIL ? `${SENDER_GMAIL} से ` : ''}लाइव ईमेल भेजने के लिए .env में EmailJS कुंजी जोड़ें): ${email} के लिए सत्यापन कोड:`
+                          : `Local Demo Sandbox (configure EmailJS keys${SENDER_GMAIL ? ` for ${SENDER_GMAIL}` : ''} in .env for live Gmail delivery): preview code for ${email}:`)
+                      : (lang === 'hi'
+                          ? `हमने ${SENDER_GMAIL || 'SmritiCare'} से ${email} पर 6-अंकों का सत्यापन कोड भेजा है। कृपया अपना इनबॉक्स जांचें।`
+                          : `We sent a 6-digit verification code${SENDER_GMAIL ? ` from ${SENDER_GMAIL}` : ''} to ${email}. Please check your Gmail inbox.`)}
+                  </p>
+                </div>
+
+                {otpDeliveryInfo?.mode === 'demo' && otpDeliveryInfo?.demoPreviewCode && (
+                  <div style={{
+                    backgroundColor: 'white',
+                    border: '1.5px dashed #E89C19',
+                    borderRadius: '12px',
+                    padding: '12px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center'
+                  }}>
+                    <span style={{ fontSize: '13px', fontWeight: '700', color: '#92400E' }}>
+                      📬 {lang === 'hi' ? 'डेमो इनबॉक्स कोड:' : 'Demo Inbox Code:'}
+                    </span>
+                    <span style={{ fontSize: '22px', fontWeight: '900', letterSpacing: '4px', color: 'var(--primary-purple)' }}>
+                      {otpDeliveryInfo.demoPreviewCode}
+                    </span>
                   </div>
                 )}
-              </>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '6px' }}>
+                    {lang === 'hi' ? '6-अंकों का सत्यापन कोड' : '6-Digit Verification Code'} <span style={{ color: '#DC2626' }}>*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={6}
+                    value={otpInput}
+                    onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
+                    placeholder="000000"
+                    style={{
+                      ...inputStyle,
+                      textAlign: 'center',
+                      fontSize: '24px',
+                      fontWeight: '800',
+                      letterSpacing: '8px'
+                    }}
+                  />
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playCardFlip();
+                      clearPendingOtp();
+                      setRegStep('form');
+                      setErrorMsg('');
+                    }}
+                    style={{ background: 'none', border: 'none', color: 'var(--primary-purple)', fontWeight: '700', fontSize: '13px', cursor: 'pointer' }}
+                  >
+                    ◀ {lang === 'hi' ? 'ईमेल / विवरण बदलें' : 'Edit Email / Details'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSendingOtp}
+                    onClick={triggerSendOtp}
+                    style={{ background: 'none', border: 'none', color: '#B45309', fontWeight: '800', fontSize: '13px', cursor: 'pointer' }}
+                  >
+                    🔄 {lang === 'hi' ? 'कोड पुनः भेजें' : 'Resend Code'}
+                  </button>
+                </div>
+              </div>
             )}
 
             {mode === 'login' && (
@@ -524,19 +801,21 @@ export default function AuthPage({
               </div>
             )}
 
-            <div>
-              <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
-                {t.authPasswordLabel}
-              </label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••"
-                style={inputStyle}
-              />
-            </div>
+            {(mode === 'login' || (mode === 'register' && regStep === 'form')) && (
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                  {t.authPasswordLabel} {mode === 'register' && <span style={{ color: '#DC2626' }}>*</span>}
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••"
+                  style={inputStyle}
+                />
+              </div>
+            )}
 
             {errorMsg && (
               <div style={{
@@ -554,6 +833,7 @@ export default function AuthPage({
 
             <button
               type="submit"
+              disabled={isSendingOtp}
               className="elder-btn"
               style={{
                 backgroundColor: 'var(--accent-gold)',
@@ -563,7 +843,13 @@ export default function AuthPage({
                 fontSize: '17px'
               }}
             >
-              {mode === 'login' ? t.authLoginBtn : t.authRegisterBtn} ➡️
+              {mode === 'login'
+                ? `${t.authLoginBtn} ➡️`
+                : regStep === 'form'
+                  ? (isSendingOtp
+                      ? (lang === 'hi' ? 'कोड भेजा जा रहा है...' : 'Sending Verification Code...')
+                      : (lang === 'hi' ? 'Gmail पर सत्यापन कोड भेजें ➡️' : 'Send Verification Code to Mail ID ➡️'))
+                  : (lang === 'hi' ? 'कोड सत्यापित करें व खाता बनाएं ✓' : 'Verify Code & Create Account ✓')}
             </button>
           </form>
         </div>

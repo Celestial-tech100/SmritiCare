@@ -64,7 +64,7 @@ export default function HomePage({
       role: 'patient',
       icon: '🧓',
       title: t.authRolePatient,
-      demoId: 'SC-PAT-101',
+      demoId: 'SC-PAT-•••',
       desc: t.homeRolePatientDesc,
       accent: '#E89C19',
       pillBg: 'rgba(232, 156, 25, 0.16)',
@@ -74,7 +74,7 @@ export default function HomePage({
       role: 'caregiver',
       icon: '🤝',
       title: t.authRoleCaregiver,
-      demoId: 'SC-CG-201',
+      demoId: 'SC-CG-•••',
       desc: t.homeRoleCaregiverDesc,
       accent: '#34D399',
       pillBg: 'rgba(52, 211, 153, 0.14)',
@@ -84,7 +84,7 @@ export default function HomePage({
       role: 'doctor',
       icon: '🩺',
       title: t.authRoleDoctor,
-      demoId: 'SC-DOC-301',
+      demoId: 'SC-DOC-•••',
       desc: t.homeRoleDoctorDesc,
       accent: '#38BDF8',
       pillBg: 'rgba(56, 189, 248, 0.14)',
@@ -94,7 +94,7 @@ export default function HomePage({
       role: 'admin',
       icon: '🛡️',
       title: t.authRoleAdmin,
-      demoId: 'SC-ADM-001',
+      demoId: 'SC-ADM-•••',
       desc: t.homeRoleAdminDesc,
       accent: '#A78BFA',
       pillBg: 'rgba(167, 139, 250, 0.16)',
@@ -172,7 +172,7 @@ export default function HomePage({
                 cursor: 'pointer'
               }}
             >
-              {lang === 'hi' ? 'हिन्दी / EN' : 'EN / हिन्दी'}
+              {lang === 'hi' ? 'English 🌐' : 'Hindi 🌐'}
             </button>
 
             <button

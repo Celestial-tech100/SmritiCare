@@ -1,9 +1,11 @@
 // Client-side Role, Profile, Allotment, Guidance & ID Manager (IndexedDB + localStorage)
 // Supports four roles: 'patient', 'caregiver', 'doctor', and 'admin'
 
-import { syncStoreToIndexedDB } from './db';
+import { createSaltedPasswordHash, verifySaltedPasswordHash } from './crypto';
+import { pushCollectionToBackend, syncStoreToIndexedDB } from './db';
 
-const USERS_STORAGE_KEY = 'smriticare_users_v3';
+const USERS_STORAGE_KEY = 'smriticare_users_v4';
+const LEGACY_USERS_V3 = 'smriticare_users_v3';
 const LEGACY_USERS_V2 = 'smriticare_users_v2';
 const SESSION_STORAGE_KEY = 'smriticare_session_v1';
 const GUIDANCE_STORAGE_KEY = 'smriticare_guidance_v1';
@@ -44,9 +46,12 @@ export const ROLE_META = {
 export const DEFAULT_DEMO_USERS = [
   {
     id: 'SC-PAT-101',
-    name: 'श्री रमाकांत शर्मा (Shri Ramakant)',
+    name: 'Shri Ramakant Sharma',
+    nameHi: 'श्री रमाकांत शर्मा',
+    nameEn: 'Shri Ramakant Sharma',
     email: 'ramakant@smriticare.in',
-    password: 'patient123',
+    passwordHash: '562babe196c7e903a8b27455cd1c624e$8175283113aded0ebe3059fdb088b824d10f778b83fc027f4718c055549cad1b',
+    isDemo: true,
     role: 'patient',
     age: 76,
     gender: 'Male',
@@ -66,9 +71,12 @@ export const DEFAULT_DEMO_USERS = [
   },
   {
     id: 'SC-PAT-102',
-    name: 'श्रीमती कमला देवी (Smt. Kamla Devi)',
+    name: 'Smt. Kamla Devi',
+    nameHi: 'श्रीमती कमला देवी',
+    nameEn: 'Smt. Kamla Devi',
     email: 'kamla@smriticare.in',
-    password: 'patient123',
+    passwordHash: '562babe196c7e903a8b27455cd1c624e$8175283113aded0ebe3059fdb088b824d10f778b83fc027f4718c055549cad1b',
+    isDemo: true,
     role: 'patient',
     age: 72,
     gender: 'Female',
@@ -88,9 +96,12 @@ export const DEFAULT_DEMO_USERS = [
   },
   {
     id: 'SC-PAT-103',
-    name: 'श्री हरिशंकर तिवारी (Shri Harishankar)',
+    name: 'Shri Harishankar Tiwari',
+    nameHi: 'श्री हरिशंकर तिवारी',
+    nameEn: 'Shri Harishankar Tiwari',
     email: 'harishankar@smriticare.in',
-    password: 'patient123',
+    passwordHash: '562babe196c7e903a8b27455cd1c624e$8175283113aded0ebe3059fdb088b824d10f778b83fc027f4718c055549cad1b',
+    isDemo: true,
     role: 'patient',
     age: 79,
     gender: 'Male',
@@ -110,9 +121,12 @@ export const DEFAULT_DEMO_USERS = [
   },
   {
     id: 'SC-CG-201',
-    name: 'राहुल शर्मा (Rahul Sharma)',
+    name: 'Rahul Sharma',
+    nameHi: 'राहुल शर्मा',
+    nameEn: 'Rahul Sharma',
     email: 'rahul@smriticare.in',
-    password: 'caregiver123',
+    passwordHash: '6421f619dc66ccea35d45b12c72865be$63f89fb27cefa626c86b9161b922257839ab506202296340b3cf24f27dc5c994',
+    isDemo: true,
     role: 'caregiver',
     age: 44,
     gender: 'Male',
@@ -132,9 +146,12 @@ export const DEFAULT_DEMO_USERS = [
   },
   {
     id: 'SC-CG-202',
-    name: 'मीरा मिश्रा (Meera Mishra)',
+    name: 'Meera Mishra',
+    nameHi: 'मीरा मिश्रा',
+    nameEn: 'Meera Mishra',
     email: 'meera@smriticare.in',
-    password: 'caregiver123',
+    passwordHash: '6421f619dc66ccea35d45b12c72865be$63f89fb27cefa626c86b9161b922257839ab506202296340b3cf24f27dc5c994',
+    isDemo: true,
     role: 'caregiver',
     age: 35,
     gender: 'Female',
@@ -154,9 +171,12 @@ export const DEFAULT_DEMO_USERS = [
   },
   {
     id: 'SC-DOC-301',
-    name: 'डॉ. विक्रम मेहता (Dr. Vikram Mehta)',
+    name: 'Dr. Vikram Mehta',
+    nameHi: 'डॉ. विक्रम मेहता',
+    nameEn: 'Dr. Vikram Mehta',
     email: 'doctor@smriticare.in',
-    password: 'doctor123',
+    passwordHash: 'c31ed2a1ce8012c6231c1ac0cf49597f$38e43b3cdc7d968fb333c01b8b00f19ba317e5099bbc970e67c7350037238f5f',
+    isDemo: true,
     role: 'doctor',
     age: 48,
     gender: 'Male',
@@ -176,9 +196,12 @@ export const DEFAULT_DEMO_USERS = [
   },
   {
     id: 'SC-ADM-001',
-    name: 'डॉ. अनन्या वर्मा (Dr. Ananya Verma)',
+    name: 'Dr. Ananya Verma',
+    nameHi: 'डॉ. अनन्या वर्मा',
+    nameEn: 'Dr. Ananya Verma',
     email: 'admin@smriticare.in',
-    password: 'admin123',
+    passwordHash: 'daa4850f556b2108c2e52ea6e46f456e$88f5663560728084192e8413da39de27ca4c0d83a9a8c5ef42aa5333eeada6e2',
+    isDemo: true,
     role: 'admin',
     age: 41,
     gender: 'Female',
@@ -195,6 +218,19 @@ export const DEFAULT_DEMO_USERS = [
     createdAt: '2026-11-01'
   }
 ];
+
+export function getDisplayName(user, lang = 'en') {
+  if (!user) return '';
+  if (lang === 'hi' && user.nameHi) return user.nameHi;
+  if (lang !== 'hi' && user.nameEn) return user.nameEn;
+
+  const raw = user.name || '';
+  const match = raw.match(/^([^\u0028]+)\(([^)]+)\)$/);
+  if (match) {
+    return lang === 'hi' ? match[1].trim() : match[2].trim();
+  }
+  return raw;
+}
 
 export const DEFAULT_GUIDANCE = [
   {
@@ -232,11 +268,14 @@ function readStorage(key, fallback) {
   }
 }
 
-function writeStorage(key, value, idbStore = null) {
+function writeStorage(key, value, idbStore = null, syncBackend = true) {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
     if (idbStore && Array.isArray(value)) {
       syncStoreToIndexedDB(idbStore, value);
+      if (syncBackend) {
+        pushCollectionToBackend(idbStore, value);
+      }
     }
   } catch {
     // Ignore storage quota errors
@@ -280,17 +319,26 @@ function normalizeUser(user) {
 }
 
 export function getUsers() {
+  const demoMap = new Map(DEFAULT_DEMO_USERS.map((u) => [u.id, u]));
   const stored = readStorage(USERS_STORAGE_KEY, null);
   if (Array.isArray(stored) && stored.length > 0) {
-    return stored.map(normalizeUser);
+    return stored.map((u) => {
+      const demoMatch = demoMap.get(u.id);
+      return normalizeUser({
+        ...u,
+        ...(demoMatch && !u.nameEn ? { nameHi: demoMatch.nameHi, nameEn: demoMatch.nameEn } : {})
+      });
+    });
   }
 
-  // Migrate any custom users or allotments from v2 if present
+  // Migrate any custom users or allotments from legacy v3/v2 without preserving plaintext passwords
+  const legacyV3 = readStorage(LEGACY_USERS_V3, null);
   const legacyV2 = readStorage(LEGACY_USERS_V2, null);
+  const legacyList = Array.isArray(legacyV3) && legacyV3.length > 0 ? legacyV3 : legacyV2;
   let initial = [...DEFAULT_DEMO_USERS];
-  if (Array.isArray(legacyV2) && legacyV2.length > 0) {
+  if (Array.isArray(legacyList) && legacyList.length > 0) {
     const defaultMap = new Map(initial.map((u) => [u.id, u]));
-    legacyV2.forEach((oldUser) => {
+    legacyList.forEach((oldUser) => {
       if (defaultMap.has(oldUser.id)) {
         const merged = {
           ...defaultMap.get(oldUser.id),
@@ -299,13 +347,15 @@ export function getUsers() {
         };
         defaultMap.set(oldUser.id, merged);
       } else {
-        defaultMap.set(oldUser.id, normalizeUser(oldUser));
+        const cleaned = { ...oldUser };
+        delete cleaned.password;
+        defaultMap.set(oldUser.id, normalizeUser(cleaned));
       }
     });
     initial = Array.from(defaultMap.values());
   }
 
-  writeStorage(USERS_STORAGE_KEY, initial, 'users');
+  writeStorage(USERS_STORAGE_KEY, initial, 'users', false);
   return initial;
 }
 
@@ -313,6 +363,7 @@ function sanitizeUser(user) {
   if (!user) return null;
   const clone = { ...user };
   delete clone.password;
+  delete clone.passwordHash;
   return clone;
 }
 
@@ -338,16 +389,44 @@ export function clearSession() {
 
 export function generateNextId(role, existingUsers = getUsers()) {
   const prefix = ROLE_META[role]?.prefix || 'SC-USR';
+  const existingIds = new Set(existingUsers.map((u) => u.id.toUpperCase()));
   const matchingNums = existingUsers
     .filter((u) => u.id.startsWith(prefix + '-'))
     .map((u) => parseInt(u.id.replace(prefix + '-', ''), 10))
     .filter((n) => !Number.isNaN(n));
   const fallbackStart = role === 'admin' ? 2 : role === 'doctor' ? 302 : role === 'caregiver' ? 203 : 104;
-  const nextNum = matchingNums.length > 0 ? Math.max(...matchingNums) + 1 : fallbackStart;
-  return `${prefix}-${String(nextNum).padStart(3, '0')}`;
+  let nextNum = matchingNums.length > 0 ? Math.max(...matchingNums) + 1 : fallbackStart;
+  let candidate = `${prefix}-${String(nextNum).padStart(3, '0')}`;
+  while (existingIds.has(candidate.toUpperCase())) {
+    nextNum += 1;
+    candidate = `${prefix}-${String(nextNum).padStart(3, '0')}`;
+  }
+  return candidate;
 }
 
-export function loginUser({ identifier, password, role }) {
+export function verifyDemoAccessCode(enteredCode) {
+  const configuredCode = (import.meta.env.VITE_DEMO_ACCESS_CODE || '').trim().toUpperCase();
+  if (!configuredCode || configuredCode === 'CHANGE_ME_EVALUATOR_CODE') {
+    return false;
+  }
+  return (enteredCode || '').trim().toUpperCase() === configuredCode;
+}
+
+export function loginDemoAccount(userId, accessCode) {
+  if (!verifyDemoAccessCode(accessCode)) {
+    return { ok: false, errorCode: 'invalid_code' };
+  }
+  const users = getUsers();
+  const match = users.find((u) => u.id === userId && u.isDemo);
+  if (!match) return { ok: false, errorCode: 'not_found' };
+  if (match.status !== 'active') return { ok: false, errorCode: 'suspended' };
+
+  const safeUser = sanitizeUser(match);
+  writeStorage(SESSION_STORAGE_KEY, safeUser);
+  return { ok: true, user: safeUser };
+}
+
+export async function loginUser({ identifier, password, role }) {
   const trimmedId = (identifier || '').trim().toLowerCase();
   const users = getUsers();
 
@@ -363,7 +442,11 @@ export function loginUser({ identifier, password, role }) {
   if (match.status !== 'active') {
     return { ok: false, errorCode: 'suspended' };
   }
-  if (match.password !== password) {
+
+  const validHash = match.passwordHash
+    ? await verifySaltedPasswordHash(password, match.passwordHash)
+    : match.password === password;
+  if (!validHash) {
     return { ok: false, errorCode: 'invalid_password' };
   }
 
@@ -376,7 +459,7 @@ function buildNewUserRecord(payload, existingUsers) {
   const {
     name,
     email,
-    password,
+    passwordHash,
     role,
     customId,
     linkedPatientId,
@@ -395,7 +478,8 @@ function buildNewUserRecord(payload, existingUsers) {
     consultationFee,
     clinicName,
     condition,
-    allergies
+    allergies,
+    emailVerified
   } = payload;
 
   const requestedId = (customId || '').trim().toUpperCase() || generateNextId(role, existingUsers);
@@ -405,7 +489,7 @@ function buildNewUserRecord(payload, existingUsers) {
     id: requestedId,
     name: name.trim(),
     email: email.trim().toLowerCase(),
-    password,
+    passwordHash,
     role,
     age: Number(age) || (role === 'patient' ? 70 : 38),
     gender: gender || 'Prefer not to say',
@@ -447,31 +531,62 @@ function buildNewUserRecord(payload, existingUsers) {
         }
       : {}),
     status: 'active',
+    emailVerified: Boolean(emailVerified),
     createdAt: new Date().toISOString().slice(0, 10)
   });
 }
 
-export function registerUser(payload) {
+export function isEmailRegistered(email) {
+  const cleanEmail = (email || '').trim().toLowerCase();
+  if (!cleanEmail) return false;
+  return getUsers().some((u) => u.email.toLowerCase() === cleanEmail);
+}
+
+export function validateRegistrationPayload(payload) {
   const cleanName = (payload.name || '').trim();
   const cleanEmail = (payload.email || '').trim().toLowerCase();
   const cleanPass = payload.password || '';
+  const cleanPhone = (payload.phone || '').trim();
+  const cleanEmergName = (payload.emergencyContactName || '').trim();
+  const cleanEmergPhone = (payload.emergencyContactPhone || '').trim();
+  const cleanAge = Number(payload.age);
+  const cleanBlood = (payload.bloodGroup || '').trim();
+  const cleanOccupation = (payload.occupation || '').trim();
 
-  if (!cleanName || !cleanEmail || cleanPass.length < 6) {
+  if (
+    !cleanName ||
+    !cleanEmail ||
+    cleanPass.length < 6 ||
+    !cleanPhone ||
+    !cleanEmergName ||
+    !cleanEmergPhone ||
+    !cleanBlood ||
+    Number.isNaN(cleanAge) ||
+    cleanAge < 1 ||
+    (payload.role === 'doctor' && !cleanOccupation)
+  ) {
     return { ok: false, errorCode: 'validation' };
   }
 
-  const users = getUsers();
-  const requestedId = (payload.customId || '').trim().toUpperCase() || generateNextId(payload.role, users);
-
-  const duplicate = users.find(
-    (u) => u.email.toLowerCase() === cleanEmail || u.id.toUpperCase() === requestedId
-  );
-  if (duplicate) {
+  if (isEmailRegistered(cleanEmail)) {
     return { ok: false, errorCode: 'duplicate' };
   }
 
+  return { ok: true };
+}
+
+export async function registerUser(payload) {
+  const check = validateRegistrationPayload(payload);
+  if (!check.ok) {
+    return check;
+  }
+
+  const users = getUsers();
+  const uniqueId = generateNextId(payload.role, users);
+  const passwordHash = await createSaltedPasswordHash(payload.password);
+
   const newUser = buildNewUserRecord(
-    { ...payload, customId: requestedId, linkedPatientId: payload.linkedPatientId || 'SC-PAT-101' },
+    { ...payload, passwordHash, customId: uniqueId, linkedPatientId: '' },
     users
   );
 
@@ -483,7 +598,7 @@ export function registerUser(payload) {
   return { ok: true, user: safeUser };
 }
 
-export function adminCreateUser(payload) {
+export async function adminCreateUser(payload) {
   const cleanName = (payload.name || '').trim();
   const cleanEmail = (payload.email || '').trim().toLowerCase();
   const cleanPass = payload.password || '';
@@ -502,7 +617,8 @@ export function adminCreateUser(payload) {
     return { ok: false, errorCode: 'duplicate' };
   }
 
-  const newUser = buildNewUserRecord({ ...payload, customId: requestedId }, users);
+  const passwordHash = await createSaltedPasswordHash(cleanPass);
+  const newUser = buildNewUserRecord({ ...payload, passwordHash, customId: requestedId }, users);
   const updated = [...users, newUser];
   writeStorage(USERS_STORAGE_KEY, updated, 'users');
   return { ok: true, users: updated, createdUser: sanitizeUser(newUser) };
@@ -590,7 +706,7 @@ export function getGuidanceList() {
   if (Array.isArray(stored)) {
     return stored;
   }
-  writeStorage(GUIDANCE_STORAGE_KEY, DEFAULT_GUIDANCE, 'guidance');
+  writeStorage(GUIDANCE_STORAGE_KEY, DEFAULT_GUIDANCE, 'guidance', false);
   return DEFAULT_GUIDANCE;
 }
 

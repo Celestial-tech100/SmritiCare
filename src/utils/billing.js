@@ -1,7 +1,50 @@
 // Care Plans, Doctor Consultation Fees & Invoice Manager (IndexedDB + localStorage)
-import { readLocalJSON, syncStoreToIndexedDB, writeLocalJSON } from './db';
+import { pushCollectionToBackend, readLocalJSON, syncStoreToIndexedDB, writeLocalJSON } from './db';
 
 const INVOICES_KEY = 'smriticare_invoices_v1';
+const CONSULTATIONS_KEY = 'smriticare_consultations_v1';
+export const MONTHLY_INCLUDED_CONSULTS = 2;
+
+export const PLAN_RANK = { basic: 1, pro: 2, clinic: 3 };
+
+/** Normalize a patient's stored carePlan name to a tier key: 'basic' | 'pro' | 'clinic'. */
+export function getCarePlanTier(carePlanName = '') {
+  const lower = String(carePlanName || '').toLowerCase();
+  if (lower.includes('complete') || lower.includes('clinic')) return 'clinic';
+  if (lower.includes('pro')) return 'pro';
+  return 'basic';
+}
+
+/** Return the matching CARE_PLANS descriptor object for a given plan name. */
+export function getCarePlanMeta(carePlanName = '') {
+  const tier = getCarePlanTier(carePlanName);
+  return CARE_PLANS.find((p) => p.id === `plan-${tier}`) || CARE_PLANS[0];
+}
+
+/** Check whether a patient's active carePlan satisfies the minimum required tier. */
+export function hasPlanAccess(carePlanName, requiredTier = 'basic') {
+  const currentRank = PLAN_RANK[getCarePlanTier(carePlanName)] || 1;
+  const reqRank = PLAN_RANK[requiredTier] || 1;
+  return currentRank >= reqRank;
+}
+
+export const UPI_CONFIG = {
+  pa: 'div.creative100@okicici',
+  pn: 'Divya H Kishore',
+  cu: 'INR'
+};
+
+export function buildUpiDeepLink(invoice) {
+  if (!invoice) return '';
+  const params = new URLSearchParams({
+    pa: UPI_CONFIG.pa,
+    pn: UPI_CONFIG.pn,
+    am: String(Number(invoice.amount || 0).toFixed(2)),
+    cu: UPI_CONFIG.cu,
+    tn: `${invoice.id} ${invoice.service}`.slice(0, 50)
+  });
+  return `upi://pay?${params.toString()}`;
+}
 
 export const CARE_PLANS = [
   {
@@ -100,10 +143,11 @@ export function getInvoices() {
 export function saveInvoices(invoices) {
   writeLocalJSON(INVOICES_KEY, invoices);
   syncStoreToIndexedDB('invoices', invoices);
+  pushCollectionToBackend('invoices', invoices);
   return invoices;
 }
 
-export function createInvoice({ patientId, service, category, amount }) {
+export function createInvoice({ patientId, service, category, amount, planName = null }) {
   const cleanAmount = Number(amount);
   if (!patientId || !service?.trim() || Number.isNaN(cleanAmount) || cleanAmount <= 0) {
     return getInvoices();
@@ -115,6 +159,7 @@ export function createInvoice({ patientId, service, category, amount }) {
     service: service.trim(),
     category: category || 'Consultation Fee',
     amount: cleanAmount,
+    ...(planName ? { planName } : {}),
     status: 'pending',
     method: null,
     txnId: null,
@@ -124,7 +169,8 @@ export function createInvoice({ patientId, service, category, amount }) {
   return saveInvoices([nextInvoice, ...current]);
 }
 
-export function payInvoice(invoiceId, method = 'UPI (BHIM / GPay)') {
+export function payInvoice(invoiceId, method = 'UPI QR (GPay / PhonePe)', utrNumber = '') {
+  const cleanUtr = String(utrNumber || '').trim().toUpperCase();
   const current = getInvoices();
   const nowStr = `${new Date().toISOString().slice(0, 10)} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
   const updated = current.map((inv) => {
@@ -133,11 +179,107 @@ export function payInvoice(invoiceId, method = 'UPI (BHIM / GPay)') {
         ...inv,
         status: 'paid',
         method,
-        txnId: `TXN${Math.floor(10000000 + Math.random() * 89999999)}`,
+        txnId: cleanUtr || `UTR${Math.floor(100000000000 + Math.random() * 899999999999)}`,
         paidAt: nowStr
       };
     }
     return inv;
   });
   return saveInvoices(updated);
+}
+
+const CURRENT_MONTH = new Date().toISOString().slice(0, 7);
+
+export const DEFAULT_CONSULTATIONS = [
+  {
+    id: 'CNS-2026-001',
+    patientId: 'SC-PAT-102',
+    doctorId: 'SC-DOC-301',
+    doctorName: 'Dr. Vikram Mehta',
+    date: `${CURRENT_MONTH}-08`,
+    slot: '11:00 AM',
+    reason: 'Monthly Neuro-Geriatric Checkup & Sundowning Review',
+    status: 'completed',
+    coveredByPlan: true,
+    fee: 0,
+    monthKey: CURRENT_MONTH,
+    createdAt: `${CURRENT_MONTH}-04`
+  }
+];
+
+/** Load persisted consultations from localStorage / IndexedDB. */
+export function getConsultations() {
+  const stored = readLocalJSON(CONSULTATIONS_KEY, null);
+  if (Array.isArray(stored) && stored.length > 0) {
+    return stored;
+  }
+  writeLocalJSON(CONSULTATIONS_KEY, DEFAULT_CONSULTATIONS);
+  syncStoreToIndexedDB('consultations', DEFAULT_CONSULTATIONS);
+  return DEFAULT_CONSULTATIONS;
+}
+
+/** Persist consultations list to localStorage + IndexedDB. */
+export function saveConsultations(list) {
+  writeLocalJSON(CONSULTATIONS_KEY, list);
+  syncStoreToIndexedDB('consultations', list);
+  pushCollectionToBackend('consultations', list);
+  return list;
+}
+
+/** Compute monthly included consultation usage & remaining quota for a patient. */
+export function getMonthlyConsultQuota(patientId, carePlanName) {
+  const isCompletePlan = getCarePlanTier(carePlanName) === 'clinic';
+  const monthKey = new Date().toISOString().slice(0, 7);
+  const all = getConsultations();
+  const usedThisMonth = all.filter(
+    (c) =>
+      c.patientId === patientId &&
+      c.monthKey === monthKey &&
+      c.coveredByPlan &&
+      c.status !== 'cancelled'
+  ).length;
+  const includedTotal = isCompletePlan ? MONTHLY_INCLUDED_CONSULTS : 0;
+  return {
+    isCompletePlan,
+    includedTotal,
+    usedThisMonth,
+    remaining: Math.max(0, includedTotal - usedThisMonth)
+  };
+}
+
+/** Book a new doctor consultation, marking coveredByPlan if Complete quota remains. */
+export function bookConsultation({
+  patientId,
+  doctorId = 'SC-DOC-301',
+  doctorName = 'Dr. Vikram Mehta',
+  date,
+  slot = '11:00 AM',
+  reason,
+  coveredByPlan = false,
+  fee = 0
+}) {
+  if (!patientId || !date || !reason?.trim()) return getConsultations();
+  const current = getConsultations();
+  const monthKey = String(date).slice(0, 7) || new Date().toISOString().slice(0, 7);
+  const next = {
+    id: `CNS-2026-${String(current.length + 1).padStart(3, '0')}`,
+    patientId,
+    doctorId,
+    doctorName,
+    date,
+    slot,
+    reason: reason.trim(),
+    status: 'scheduled',
+    coveredByPlan: Boolean(coveredByPlan),
+    fee: Number(fee) || 0,
+    monthKey,
+    createdAt: new Date().toISOString().slice(0, 10)
+  };
+  return saveConsultations([next, ...current]);
+}
+
+/** Update status of a booked consultation ('scheduled' | 'completed' | 'cancelled'). */
+export function updateConsultationStatus(consultId, status) {
+  const updated = getConsultations().map((c) => (c.id === consultId ? { ...c, status } : c));
+  return saveConsultations(updated);
 }
