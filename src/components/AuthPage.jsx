@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import {
+  activateOrUpdateSuperAdminCredentials,
   BLOOD_GROUPS,
   DEFAULT_DEMO_USERS,
   getDisplayName,
+  getSuperAdminStatus,
   loginDemoAccount,
   loginUser,
   registerUser,
   validateRegistrationPayload,
+  verifyAdminRegisterCode,
   verifyDemoAccessCode
 } from '../utils/auth';
 import {
@@ -45,9 +48,18 @@ export default function AuthPage({
   const [emergencyContactPhone, setEmergencyContactPhone] = useState('');
   const [regStep, setRegStep] = useState('form'); // 'form' | 'verify'
   const [otpInput, setOtpInput] = useState('');
-  const [otpDeliveryInfo, setOtpDeliveryInfo] = useState(null);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [adminCodeInput, setAdminCodeInput] = useState('');
+  const [superAdminMode, setSuperAdminMode] = useState(false);
+  const [superStep, setSuperStep] = useState('form'); // 'form' | 'verify'
+  const [superAuthCode, setSuperAuthCode] = useState('');
+  const [superEmail, setSuperEmail] = useState(() => getSuperAdminStatus().email || '');
+  const [superOtp, setSuperOtp] = useState('');
+  const [superPassword, setSuperPassword] = useState('');
+  const [superConfirmPassword, setSuperConfirmPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+
+  const superAdminStatus = getSuperAdminStatus();
 
   const roles = [
     { key: 'patient', icon: '🧓', label: t.authRolePatient, color: '#E89C19' },
@@ -104,9 +116,101 @@ export default function AuthPage({
     }
 
     sound.playMatchSuccess();
-    setOtpDeliveryInfo(otpRes);
     setRegStep('verify');
     setOtpInput('');
+  };
+
+  const triggerSuperAdminOtp = async () => {
+    setErrorMsg('');
+    if (!(await verifyAdminRegisterCode(superAuthCode))) {
+      sound.playGentleMiss();
+      setErrorMsg(
+        lang === 'hi'
+          ? 'अमान्य एडमिन अनुमति कोड! कृपया सही कोड दर्ज करें।'
+          : 'Invalid Admin Permission Code. Please check and try again.'
+      );
+      return;
+    }
+    if (!superEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(superEmail.trim())) {
+      sound.playGentleMiss();
+      setErrorMsg(
+        lang === 'hi'
+          ? 'कृपया अपनी मान्य Gmail / ईमेल आईडी दर्ज करें।'
+          : 'Please enter a valid Mail ID (Gmail).'
+      );
+      return;
+    }
+    setIsSendingOtp(true);
+    const otpRes = await sendRegistrationOtp({ email: superEmail, name: 'Divya H K' });
+    setIsSendingOtp(false);
+    if (!otpRes.ok) {
+      sound.playGentleMiss();
+      setErrorMsg(otpRes.message || (lang === 'hi' ? 'सत्यापन कोड भेजने में त्रुटि।' : 'Could not send verification code.'));
+      return;
+    }
+    sound.playMatchSuccess();
+    setSuperStep('verify');
+    setSuperOtp('');
+  };
+
+  const handleSuperAdminSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMsg('');
+
+    if (superStep === 'form') {
+      await triggerSuperAdminOtp();
+      return;
+    }
+
+    const otpCheck = verifyRegistrationOtp({ email: superEmail, enteredCode: superOtp });
+    if (!otpCheck.ok) {
+      sound.playGentleMiss();
+      setErrorMsg(
+        otpCheck.reason === 'expired'
+          ? (lang === 'hi' ? 'सत्यापन कोड समाप्त हो गया है। नया कोड भेजें।' : 'Verification code expired. Please resend.')
+          : (lang === 'hi' ? 'गलत 6-अंकों का सत्यापन कोड!' : 'Invalid 6-digit verification code.')
+      );
+      return;
+    }
+
+    if (superPassword.length < 6 || superPassword !== superConfirmPassword) {
+      sound.playGentleMiss();
+      setErrorMsg(
+        lang === 'hi'
+          ? 'पासवर्ड कम से कम 6 अक्षरों का हो और दोनों पासवर्ड मेल खाने चाहिए।'
+          : 'Password must be at least 6 characters and both passwords must match.'
+      );
+      return;
+    }
+
+    const res = await activateOrUpdateSuperAdminCredentials({
+      email: superEmail,
+      password: superPassword,
+      authCode: superAuthCode
+    });
+    if (!res.ok) {
+      sound.playGentleMiss();
+      setErrorMsg(
+        res.errorCode === 'already_activated'
+          ? (lang === 'hi'
+              ? 'सुपर एडमिन खाता पहले ही सक्रिय हो चुका है। कृपया ID/ईमेल व पासवर्ड से लॉगिन करें।'
+              : 'Super Admin account is already activated. Please sign in with your ID/Email & Password.')
+          : res.errorCode === 'duplicate'
+          ? t.authErrDuplicate
+          : res.errorCode === 'admin_permission'
+            ? (lang === 'hi' ? 'अमान्य एडमिन अनुमति कोड!' : 'Invalid Admin Permission Code!')
+            : t.authErrValidation
+      );
+      return;
+    }
+
+    clearPendingOtp();
+    sound.playVictory();
+    speech.speak(
+      lang === 'hi' ? 'सुपर एडमिन खाता सक्रिय हो गया, दिव्या एच के।' : 'Super Admin portal activated, Divya H K.',
+      lang
+    );
+    onAuthSuccess(res.user);
   };
 
   const handleSubmit = async (e) => {
@@ -118,6 +222,16 @@ export default function AuthPage({
       const res = await loginUser({ identifier, password, role });
       if (!res.ok) {
         sound.playGentleMiss();
+        if (res.errorCode === 'superadmin_unclaimed') {
+          setSuperAdminMode(true);
+          setSuperStep('form');
+          setErrorMsg(
+            lang === 'hi'
+              ? 'सुपर एडमिन (Divya H K) को पहले ईमेल सत्यापन द्वारा पासवर्ड बनाना होगा।'
+              : 'Super Admin (Divya H K) must verify Mail ID & create password first.'
+          );
+          return;
+        }
         if (res.errorCode === 'invalid_password') setErrorMsg(t.authErrPassword);
         else if (res.errorCode === 'suspended') setErrorMsg(t.authErrSuspended);
         else setErrorMsg(t.authErrNotFound);
@@ -137,6 +251,7 @@ export default function AuthPage({
       email,
       password,
       role,
+      adminCode: adminCodeInput,
       age,
       bloodGroup,
       occupation,
@@ -147,6 +262,15 @@ export default function AuthPage({
     };
 
     if (regStep === 'form') {
+      if (role === 'admin' && !(await verifyAdminRegisterCode(adminCodeInput))) {
+        sound.playGentleMiss();
+        setErrorMsg(
+          lang === 'hi'
+            ? '🔒 एडमिन पंजीकरण के लिए पहले मुख्य एडमिन अनुमति कोड (Admin Permission Code) आवश्यक है!'
+            : '🔒 Admin registration requires Super Admin permission! Enter a valid Admin Code before email verification.'
+        );
+        return;
+      }
       const check = validateRegistrationPayload(registrationPayload);
       if (!check.ok) {
         sound.playGentleMiss();
@@ -180,7 +304,9 @@ export default function AuthPage({
     const res = await registerUser(registrationPayload);
     if (!res.ok) {
       sound.playGentleMiss();
-      if (res.errorCode === 'duplicate') setErrorMsg(t.authErrDuplicate);
+      if (res.errorCode === 'admin_permission') {
+        setErrorMsg(lang === 'hi' ? 'अमान्य एडमिन अनुमति कोड!' : 'Invalid Admin Permission Code.');
+      } else if (res.errorCode === 'duplicate') setErrorMsg(t.authErrDuplicate);
       else setErrorMsg(t.authErrValidation);
       return;
     }
@@ -489,6 +615,7 @@ export default function AuthPage({
               type="button"
               onClick={() => {
                 sound.playCardFlip();
+                setSuperAdminMode(false);
                 setMode('login');
                 setRegStep('form');
                 clearPendingOtp();
@@ -511,6 +638,7 @@ export default function AuthPage({
               type="button"
               onClick={() => {
                 sound.playCardFlip();
+                setSuperAdminMode(false);
                 setMode('register');
                 setRegStep('form');
                 clearPendingOtp();
@@ -570,10 +698,221 @@ export default function AuthPage({
             </div>
           </div>
 
-          {/* Form */}
+          {/* Form or Super Admin Setup View */}
+          {superAdminMode ? (
+            <form onSubmit={handleSuperAdminSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{
+                background: 'linear-gradient(135deg, #1E123B 0%, #3B1E78 100%)',
+                color: 'white',
+                padding: '16px 18px',
+                borderRadius: '16px',
+                border: '2px solid #E89C19'
+              }}>
+                <div style={{ fontSize: '12px', fontWeight: '800', color: '#FBBF24', textTransform: 'uppercase' }}>
+                  👑 {lang === 'hi' ? 'सुपर एडमिन मुख्य पोर्टल' : 'Super Admin Main Portal'}
+                </div>
+                <div style={{ fontSize: '20px', fontWeight: '800', marginTop: '2px' }}>
+                  Divya H K <span style={{ fontSize: '13px', color: '#E2E8F0' }}>({superAdminStatus.id})</span>
+                </div>
+                <div style={{ fontSize: '12px', color: '#CBD5E1', marginTop: '4px' }}>
+                  {lang === 'hi'
+                    ? 'केवल Divya H K के लिए आरक्षित — ईमेल सत्यापन (OTP) से अपना पासवर्ड बनाएं या बदलें।'
+                    : 'Reserved owner account — verify your Mail ID via OTP to create or reset your password.'}
+                </div>
+              </div>
+
+              {superStep === 'form' ? (
+                <>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                      {lang === 'hi' ? 'एडमिन अनुमति कोड' : 'Admin Authorization Code'} <span style={{ color: '#DC2626' }}>*</span>
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      value={superAuthCode}
+                      onChange={(e) => setSuperAuthCode(e.target.value)}
+                      placeholder={lang === 'hi' ? 'एडमिन कोड दर्ज करें' : 'Enter Admin Code'}
+                      style={inputStyle}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                      {lang === 'hi' ? 'आपकी Gmail / ईमेल आईडी' : 'Your Mail ID (Gmail)'} <span style={{ color: '#DC2626' }}>*</span>
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={superEmail}
+                      onChange={(e) => setSuperEmail(e.target.value)}
+                      placeholder="yourname@gmail.com"
+                      style={inputStyle}
+                    />
+                  </div>
+                </>
+              ) : (
+                <div style={{ backgroundColor: '#F5F2FA', border: '2px solid var(--primary-purple-light)', borderRadius: '16px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ fontSize: '13px', color: 'var(--text-dark)' }}>
+                    {lang === 'hi'
+                      ? `${SENDER_GMAIL} से ${superEmail} पर 6-अंकों का सत्यापन कोड भेजा गया है। कृपया अपना Gmail इनबॉक्स (या Spam फ़ोल्डर) जांचें।`
+                      : `We sent a 6-digit verification code from ${SENDER_GMAIL} to ${superEmail}. Please check your Gmail inbox (and Spam folder).`}
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '4px' }}>
+                      {lang === 'hi' ? '6-अंकों का OTP कोड' : '6-Digit Verification Code'} <span style={{ color: '#DC2626' }}>*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={6}
+                      value={superOtp}
+                      onChange={(e) => setSuperOtp(e.target.value.replace(/\D/g, ''))}
+                      placeholder="000000"
+                      style={{ ...inputStyle, textAlign: 'center', fontSize: '20px', fontWeight: '800', letterSpacing: '6px' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '4px' }}>
+                      {lang === 'hi' ? 'नया पासवर्ड बनाएं' : 'Create Super Admin Password'} <span style={{ color: '#DC2626' }}>*</span>
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={superPassword}
+                      onChange={(e) => setSuperPassword(e.target.value)}
+                      placeholder="min 6 chars"
+                      style={inputStyle}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '4px' }}>
+                      {lang === 'hi' ? 'पासवर्ड की पुष्टि करें' : 'Confirm Password'} <span style={{ color: '#DC2626' }}>*</span>
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={superConfirmPassword}
+                      onChange={(e) => setSuperConfirmPassword(e.target.value)}
+                      placeholder="re-enter password"
+                      style={inputStyle}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {errorMsg && (
+                <div style={{ backgroundColor: 'var(--alert-red-soft)', color: 'var(--alert-red)', border: '1px solid var(--alert-red)', borderRadius: '12px', padding: '10px 14px', fontSize: '14px', fontWeight: '700' }}>
+                  ⚠️ {errorMsg}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={isSendingOtp}
+                className="elder-btn"
+                style={{ backgroundColor: '#E89C19', color: '#170E2E', width: '100%', fontSize: '16px' }}
+              >
+                {superStep === 'form'
+                  ? (isSendingOtp ? (lang === 'hi' ? 'कोड भेजा जा रहा है...' : 'Sending Code...') : (lang === 'hi' ? 'Gmail पर OTP कोड भेजें ➡️' : 'Send Mail Verification Code ➡️'))
+                  : (lang === 'hi' ? 'सत्यापित करें व सुपर एडमिन पोर्टल खोलें ✓' : 'Verify Mail & Enter Super Admin Portal ✓')}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playCardFlip();
+                  setSuperAdminMode(false);
+                  setSuperStep('form');
+                  clearPendingOtp();
+                  setErrorMsg('');
+                }}
+                style={{ background: 'none', border: 'none', color: 'var(--primary-purple)', fontWeight: '700', fontSize: '13px', cursor: 'pointer' }}
+              >
+                ◀ {lang === 'hi' ? 'सामान्य एडमिन लॉगिन पर वापस जाएं' : 'Back to Standard Admin Login'}
+              </button>
+            </form>
+          ) : (
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {mode === 'login' && role === 'admin' && !superAdminStatus.isActivated && (
+              <div style={{
+                backgroundColor: '#FFFBEB',
+                border: '2px solid #F59E0B',
+                borderRadius: '16px',
+                padding: '14px 16px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+                  <strong style={{ color: '#92400E', fontSize: '14px' }}>
+                    👑 {lang === 'hi' ? 'मुख्य सुपर एडमिन: Divya H K' : 'Super Admin Portal: Divya H K'} ({superAdminStatus.id})
+                  </strong>
+                  <span className="tag-badge" style={{
+                    backgroundColor: '#EDE9FE',
+                    color: 'var(--primary-purple)',
+                    fontSize: '11px'
+                  }}>
+                    {lang === 'hi' ? 'एक बार सेटअप' : 'One-Time Setup'}
+                  </span>
+                </div>
+                <div style={{ fontSize: '12px', color: '#78350F' }}>
+                  {lang === 'hi'
+                    ? 'पहली बार अपना मुख्य पोर्टल पासवर्ड बनाने के लिए ईमेल सत्यापन पूरा करें (यह केवल एक बार होगा)।'
+                    : 'One-time setup: verify your Mail ID with OTP to create your fixed Super Admin password.'}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playCardFlip();
+                    setSuperAdminMode(true);
+                    setSuperStep('form');
+                    setErrorMsg('');
+                  }}
+                  style={{
+                    backgroundColor: '#4A2882',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '10px',
+                    padding: '9px 14px',
+                    fontWeight: '800',
+                    fontSize: '13px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {lang === 'hi' ? '👑 Divya H K खाता सत्यापित करें व पासवर्ड बनाएं' : '👑 Verify Mail & Create Password (Divya H K)'}
+                </button>
+              </div>
+            )}
+
             {mode === 'register' && regStep === 'form' && (
               <>
+                {role === 'admin' && (
+                  <div style={{
+                    backgroundColor: '#FFFBEB',
+                    border: '2px solid #F59E0B',
+                    borderRadius: '14px',
+                    padding: '14px'
+                  }}>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '800', color: '#92400E', marginBottom: '6px' }}>
+                      🛡️ {lang === 'hi' ? 'एडमिन अनुमति कोड (Admin Permission Code)' : 'Admin Registration Permission Code'} <span style={{ color: '#DC2626' }}>*</span>
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      value={adminCodeInput}
+                      onChange={(e) => setAdminCodeInput(e.target.value)}
+                      placeholder={lang === 'hi' ? 'सुपर एडमिन अनुमति कोड दर्ज करें' : 'Enter Super Admin permission code'}
+                      style={inputStyle}
+                    />
+                    <div style={{ fontSize: '11px', color: '#78350F', marginTop: '6px' }}>
+                      {lang === 'hi'
+                        ? 'ईमेल सत्यापन से पहले मुख्य एडमिन (Divya H K) का अनुमति कोड आवश्यक है। सुपर एडमिन पंजीकरण सार्वजनिक रूप से बंद है।'
+                        : 'Requires Super Admin authorization code before email OTP verification. Super Admin cannot be registered publicly.'}
+                    </div>
+                  </div>
+                )}
                 <div>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
                     {t.authNameLabel} <span style={{ color: '#DC2626' }}>*</span>
@@ -710,34 +1049,11 @@ export default function AuthPage({
                     📧 {lang === 'hi' ? 'Gmail / ईमेल सत्यापन कोड दर्ज करें' : 'Verify Your Mail ID'}
                   </div>
                   <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                    {otpDeliveryInfo?.mode === 'demo'
-                      ? (lang === 'hi'
-                          ? `स्थानीय डेमो मोड (${SENDER_GMAIL ? `${SENDER_GMAIL} से ` : ''}लाइव ईमेल भेजने के लिए .env में EmailJS कुंजी जोड़ें): ${email} के लिए सत्यापन कोड:`
-                          : `Local Demo Sandbox (configure EmailJS keys${SENDER_GMAIL ? ` for ${SENDER_GMAIL}` : ''} in .env for live Gmail delivery): preview code for ${email}:`)
-                      : (lang === 'hi'
-                          ? `हमने ${SENDER_GMAIL || 'SmritiCare'} से ${email} पर 6-अंकों का सत्यापन कोड भेजा है। कृपया अपना इनबॉक्स जांचें।`
-                          : `We sent a 6-digit verification code${SENDER_GMAIL ? ` from ${SENDER_GMAIL}` : ''} to ${email}. Please check your Gmail inbox.`)}
+                    {lang === 'hi'
+                      ? `हमने ${SENDER_GMAIL || 'SmritiCare'} से ${email} पर 6-अंकों का सत्यापन कोड भेजा है। कृपया अपना Gmail इनबॉक्स (या Spam फ़ोल्डर) जांचें।`
+                      : `We sent a 6-digit verification code${SENDER_GMAIL ? ` from ${SENDER_GMAIL}` : ''} to ${email}. Please check your Gmail inbox (and Spam folder).`}
                   </p>
                 </div>
-
-                {otpDeliveryInfo?.mode === 'demo' && otpDeliveryInfo?.demoPreviewCode && (
-                  <div style={{
-                    backgroundColor: 'white',
-                    border: '1.5px dashed #E89C19',
-                    borderRadius: '12px',
-                    padding: '12px',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center'
-                  }}>
-                    <span style={{ fontSize: '13px', fontWeight: '700', color: '#92400E' }}>
-                      📬 {lang === 'hi' ? 'डेमो इनबॉक्स कोड:' : 'Demo Inbox Code:'}
-                    </span>
-                    <span style={{ fontSize: '22px', fontWeight: '900', letterSpacing: '4px', color: 'var(--primary-purple)' }}>
-                      {otpDeliveryInfo.demoPreviewCode}
-                    </span>
-                  </div>
-                )}
 
                 <div>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '6px' }}>
@@ -852,6 +1168,7 @@ export default function AuthPage({
                   : (lang === 'hi' ? 'कोड सत्यापित करें व खाता बनाएं ✓' : 'Verify Code & Create Account ✓')}
             </button>
           </form>
+          )}
         </div>
       </div>
     </div>

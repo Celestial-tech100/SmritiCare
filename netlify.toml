@@ -1,0 +1,44 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  VITE_DEMO_ACCESS_CODE = "SIH2026"
+  VITE_CAREGIVER_PIN = "1234"
+  VITE_SENDER_EMAIL = "cloudvaulteclipse@gmail.com"
+  GMAIL_USER = "cloudvaulteclipse@gmail.com"
+  VITE_OTP_API_URL = "/api/send-otp"
+
+# Block any direct .map URL requests before SPA fallback
+[[redirects]]
+  from = "/*.map"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/assets/*.map"
+  to = "/404.html"
+  status = 404
+  force = true
+
+# Route OTP API requests to Netlify Serverless Function
+[[redirects]]
+  from = "/api/send-otp"
+  to = "/.netlify/functions/send-otp"
+  status = 200
+  force = true
+
+# SPA fallback for React client routing
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

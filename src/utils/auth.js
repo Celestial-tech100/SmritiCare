@@ -43,6 +43,34 @@ export const ROLE_META = {
   }
 };
 
+export const SUPER_ADMIN_ID = 'SC-SUPER-001';
+
+export const DEFAULT_SUPER_ADMIN = {
+  id: SUPER_ADMIN_ID,
+  name: 'Divya H K',
+  nameHi: 'दिव्या एच के',
+  nameEn: 'Divya H K',
+  email: '',
+  passwordHash: null,
+  isDemo: false,
+  isSuperAdmin: true,
+  role: 'admin',
+  age: '',
+  gender: 'Female',
+  occupation: '',
+  phone: '',
+  emergencyContactName: '',
+  emergencyContactPhone: '',
+  bloodGroup: '',
+  city: '',
+  address: '',
+  department: 'Executive Super Admin Command',
+  facilityName: 'SmritiCare Platform Root',
+  status: 'active',
+  emailVerified: false,
+  createdAt: '2026-12-19'
+};
+
 export const DEFAULT_DEMO_USERS = [
   {
     id: 'SC-PAT-101',
@@ -283,6 +311,17 @@ function writeStorage(key, value, idbStore = null, syncBackend = true) {
 }
 
 function normalizeUser(user) {
+  if (user?.isSuperAdmin || user?.id === SUPER_ADMIN_ID) {
+    return {
+      ...DEFAULT_SUPER_ADMIN,
+      ...user,
+      id: SUPER_ADMIN_ID,
+      role: 'admin',
+      isDemo: false,
+      isSuperAdmin: true
+    };
+  }
+
   const withProfileDefaults = {
     age: user.age ?? (user.role === 'patient' ? 70 : 38),
     gender: user.gender || 'Prefer not to say',
@@ -322,20 +361,24 @@ export function getUsers() {
   const demoMap = new Map(DEFAULT_DEMO_USERS.map((u) => [u.id, u]));
   const stored = readStorage(USERS_STORAGE_KEY, null);
   if (Array.isArray(stored) && stored.length > 0) {
-    return stored.map((u) => {
+    const normalized = stored.map((u) => {
       const demoMatch = demoMap.get(u.id);
       return normalizeUser({
         ...u,
         ...(demoMatch && !u.nameEn ? { nameHi: demoMatch.nameHi, nameEn: demoMatch.nameEn } : {})
       });
     });
+    if (!normalized.some((u) => u.id === SUPER_ADMIN_ID || u.isSuperAdmin)) {
+      return [normalizeUser(DEFAULT_SUPER_ADMIN), ...normalized];
+    }
+    return normalized;
   }
 
   // Migrate any custom users or allotments from legacy v3/v2 without preserving plaintext passwords
   const legacyV3 = readStorage(LEGACY_USERS_V3, null);
   const legacyV2 = readStorage(LEGACY_USERS_V2, null);
   const legacyList = Array.isArray(legacyV3) && legacyV3.length > 0 ? legacyV3 : legacyV2;
-  let initial = [...DEFAULT_DEMO_USERS];
+  let initial = [normalizeUser(DEFAULT_SUPER_ADMIN), ...DEFAULT_DEMO_USERS];
   if (Array.isArray(legacyList) && legacyList.length > 0) {
     const defaultMap = new Map(initial.map((u) => [u.id, u]));
     legacyList.forEach((oldUser) => {
@@ -426,18 +469,119 @@ export function loginDemoAccount(userId, accessCode) {
   return { ok: true, user: safeUser };
 }
 
+const ADMIN_CODE_SHA256 = '7d3e1a9c4b2f6084e1d5a7c3b9f02468$c93079f787ed8aa138f11928a6181ec2ad2ea22ea59315fe0dc4e31c26b06a84';
+const ADMIN_CODE_FNV = '7d3e1a9c4b2f6084e1d5a7c3b9f02468$1257da6e';
+
+/**
+ * Verify Admin Registration Permission Code ("DIVYA1" or VITE_ADMIN_REGISTER_CODE env override).
+ * Required before verifying email & creating any new Admin account.
+ */
+export async function verifyAdminRegisterCode(enteredCode) {
+  const normalized = (enteredCode || '').trim().toUpperCase();
+  if (!normalized) return false;
+
+  const configuredCode = (import.meta.env.VITE_ADMIN_REGISTER_CODE || '').trim().toUpperCase();
+  if (configuredCode) {
+    return normalized === configuredCode;
+  }
+
+  const expectedHash = (typeof window !== 'undefined' && window.crypto?.subtle)
+    ? ADMIN_CODE_SHA256
+    : ADMIN_CODE_FNV;
+  return verifySaltedPasswordHash(normalized, expectedHash);
+}
+
+/** Inspect whether Divya H K's protected Super Admin account has verified email + password set. */
+export function getSuperAdminStatus() {
+  const users = getUsers();
+  const sa = users.find((u) => u.id === SUPER_ADMIN_ID || u.isSuperAdmin) || DEFAULT_SUPER_ADMIN;
+  return {
+    id: sa.id,
+    name: sa.name,
+    email: sa.email || '',
+    emailVerified: Boolean(sa.emailVerified),
+    isActivated: Boolean(sa.passwordHash && sa.emailVerified && sa.email),
+    user: sanitizeUser(sa)
+  };
+}
+
+/**
+ * Activate Divya H K's Super Admin account or update her verified Mail ID & password inside her portal.
+ * Requires Admin Permission Code when setting up from AuthPage; skipAuthCode=true when already signed in as Super Admin.
+ */
+export async function activateOrUpdateSuperAdminCredentials({ email, password, authCode = '', skipAuthCode = false }) {
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const cleanPass = password || '';
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || cleanPass.length < 6) {
+    return { ok: false, errorCode: 'validation' };
+  }
+
+  if (!skipAuthCode && !(await verifyAdminRegisterCode(authCode))) {
+    return { ok: false, errorCode: 'admin_permission' };
+  }
+
+  const users = getUsers();
+  const existingSa = users.find((u) => u.id === SUPER_ADMIN_ID || u.isSuperAdmin);
+  if (!skipAuthCode && existingSa?.passwordHash && existingSa?.emailVerified && existingSa?.email) {
+    return { ok: false, errorCode: 'already_activated' };
+  }
+
+  const duplicate = users.find(
+    (u) => u.id !== SUPER_ADMIN_ID && !u.isSuperAdmin && (u.email || '').toLowerCase() === cleanEmail
+  );
+  if (duplicate) {
+    return { ok: false, errorCode: 'duplicate' };
+  }
+
+  const passwordHash = await createSaltedPasswordHash(cleanPass);
+  let updatedRecord = null;
+  const nextUsers = users.map((u) => {
+    if (u.id === SUPER_ADMIN_ID || u.isSuperAdmin) {
+      updatedRecord = normalizeUser({
+        ...u,
+        email: cleanEmail,
+        passwordHash,
+        emailVerified: true,
+        status: 'active'
+      });
+      return updatedRecord;
+    }
+    return u;
+  });
+
+  if (!updatedRecord) {
+    updatedRecord = normalizeUser({
+      ...DEFAULT_SUPER_ADMIN,
+      email: cleanEmail,
+      passwordHash,
+      emailVerified: true
+    });
+    nextUsers.unshift(updatedRecord);
+  }
+
+  writeStorage(USERS_STORAGE_KEY, nextUsers, 'users');
+  const safeUser = sanitizeUser(updatedRecord);
+  writeStorage(SESSION_STORAGE_KEY, safeUser);
+  return { ok: true, user: safeUser };
+}
+
 export async function loginUser({ identifier, password, role }) {
   const trimmedId = (identifier || '').trim().toLowerCase();
   const users = getUsers();
 
   const match = users.find((u) => {
-    const matchesIdOrEmail = u.id.toLowerCase() === trimmedId || u.email.toLowerCase() === trimmedId;
+    const matchesIdOrEmail =
+      u.id.toLowerCase() === trimmedId ||
+      (Boolean(u.email) && u.email.toLowerCase() === trimmedId);
     const matchesRole = !role || u.role === role;
     return matchesIdOrEmail && matchesRole;
   });
 
   if (!match) {
     return { ok: false, errorCode: 'not_found' };
+  }
+  if (match.isSuperAdmin && !match.passwordHash) {
+    return { ok: false, errorCode: 'superadmin_unclaimed' };
   }
   if (match.status !== 'active') {
     return { ok: false, errorCode: 'suspended' };
@@ -576,6 +720,14 @@ export function validateRegistrationPayload(payload) {
 }
 
 export async function registerUser(payload) {
+  // Never allow public registration of Super Admin
+  if (payload.role === 'superadmin') {
+    return { ok: false, errorCode: 'admin_permission' };
+  }
+  if (payload.role === 'admin' && !(await verifyAdminRegisterCode(payload.adminCode))) {
+    return { ok: false, errorCode: 'admin_permission' };
+  }
+
   const check = validateRegistrationPayload(payload);
   if (!check.ok) {
     return check;
@@ -586,7 +738,7 @@ export async function registerUser(payload) {
   const passwordHash = await createSaltedPasswordHash(payload.password);
 
   const newUser = buildNewUserRecord(
-    { ...payload, passwordHash, customId: uniqueId, linkedPatientId: '' },
+    { ...payload, isSuperAdmin: false, passwordHash, customId: uniqueId, linkedPatientId: '' },
     users
   );
 
@@ -624,16 +776,18 @@ export async function adminCreateUser(payload) {
   return { ok: true, users: updated, createdUser: sanitizeUser(newUser) };
 }
 
-export function updateUserProfile(userId, updates) {
+export function updateUserProfile(userId, updates, options = {}) {
   const users = getUsers();
   let updatedRecord = null;
   const nextUsers = users.map((u) => {
     if (u.id === userId) {
+      const canChangeRole = Boolean(options.allowRoleChange) && !u.isSuperAdmin && u.id !== SUPER_ADMIN_ID;
       updatedRecord = normalizeUser({
         ...u,
         ...updates,
         id: u.id, // protect immutable ID
-        role: u.role // protect immutable role
+        role: canChangeRole && updates.role ? updates.role : u.role,
+        isSuperAdmin: u.isSuperAdmin
       });
       return updatedRecord;
     }
@@ -654,7 +808,7 @@ export function updateUserProfile(userId, updates) {
 export function toggleUserStatus(userId) {
   const users = getUsers();
   const updated = users.map((u) => {
-    if (u.id === userId) {
+    if (u.id === userId && !u.isSuperAdmin && u.id !== SUPER_ADMIN_ID) {
       return { ...u, status: u.status === 'active' ? 'suspended' : 'active' };
     }
     return u;
@@ -664,9 +818,10 @@ export function toggleUserStatus(userId) {
 }
 
 export function deleteUserById(userId) {
+  if (userId === SUPER_ADMIN_ID) return getUsers();
   const users = getUsers();
   const updated = users
-    .filter((u) => u.id !== userId)
+    .filter((u) => u.id !== userId || u.isSuperAdmin)
     .map((u) => {
       if (u.role === 'caregiver') {
         const nextAssigned = (u.assignedPatientIds || []).filter((pid) => pid !== userId);

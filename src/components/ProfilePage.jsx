@@ -1,16 +1,22 @@
 import { useState } from 'react';
-import { BLOOD_GROUPS, ROLE_META, updateUserProfile } from '../utils/auth';
+import { BLOOD_GROUPS, getCaregiverForPatient, getDisplayName, ROLE_META, updateUserProfile } from '../utils/auth';
+import { CARE_PLANS } from '../utils/billing';
 import { sound } from '../utils/audio';
 
 export default function ProfilePage({
   lang,
   user,
+  viewerIsSuperAdmin = false,
   onUserUpdated,
   onBack
 }) {
   const [isEditing, setIsEditing] = useState(false);
   const [savedBanner, setSavedBanner] = useState(false);
   const [form, setForm] = useState(() => ({
+    role: user?.role || 'patient',
+    status: user?.status || 'active',
+    carePlan: user?.carePlan || 'Smriti Basic',
+    consultingDoctorId: user?.consultingDoctorId || 'SC-DOC-301',
     name: user?.name || '',
     age: user?.age || '',
     gender: user?.gender || 'Male',
@@ -19,7 +25,7 @@ export default function ProfilePage({
     emergencyContactName: user?.emergencyContactName || '',
     emergencyContactPhone: user?.emergencyContactPhone || '',
     email: user?.email || '',
-    bloodGroup: user?.bloodGroup || 'O+',
+    bloodGroup: user?.bloodGroup || '',
     city: user?.city || '',
     address: user?.address || '',
     condition: user?.condition || '',
@@ -40,11 +46,15 @@ export default function ProfilePage({
   const handleSave = (e) => {
     e.preventDefault();
     sound.playMatchSuccess();
-    const res = updateUserProfile(user.id, {
-      ...form,
-      age: Number(form.age) || user.age,
-      consultationFee: Number(form.consultationFee) || user.consultationFee
-    });
+    const res = updateUserProfile(
+      user.id,
+      {
+        ...form,
+        age: form.age ? Number(form.age) : '',
+        consultationFee: Number(form.consultationFee) || user.consultationFee
+      },
+      { allowRoleChange: viewerIsSuperAdmin }
+    );
     if (res.ok) {
       setIsEditing(false);
       setSavedBanner(true);
@@ -86,18 +96,20 @@ export default function ProfilePage({
 
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
-              <span className="tag-badge" style={{ backgroundColor: meta.accent, color: '#111827' }}>
-                {user.id} • {lang === 'hi' ? meta.labelHi : meta.labelEn}
+              <span className="tag-badge" style={{ backgroundColor: user.isSuperAdmin ? '#E89C19' : meta.accent, color: '#111827' }}>
+                {user.isSuperAdmin
+                  ? `👑 ${user.id} • SUPER ADMIN`
+                  : `${user.id} • ${lang === 'hi' ? meta.labelHi : meta.labelEn}`}
               </span>
               <span className="tag-badge" style={{ backgroundColor: '#FEE2E2', color: '#B91C1C' }}>
-                🩸 {lang === 'hi' ? 'रक्त समूह' : 'Blood Group'}: {user.bloodGroup || 'O+'}
+                🩸 {lang === 'hi' ? 'रक्त समूह' : 'Blood Group'}: {user.bloodGroup || 'Not set'}
               </span>
             </div>
             <h2 style={{ margin: '0 0 4px', fontSize: 'clamp(22px, 3vw, 30px)', fontWeight: '800' }}>
               {user.name}
             </h2>
             <p style={{ margin: 0, color: '#CBD5E1', fontSize: '15px' }}>
-              {user.occupation} • {user.age} {lang === 'hi' ? 'वर्ष' : 'yrs'} • {user.city}
+              {user.occupation || (user.isSuperAdmin ? 'Super Administrator' : '—')} • {user.age ? `${user.age} ${lang === 'hi' ? 'वर्ष' : 'yrs'}` : (lang === 'hi' ? 'आयु सेट नहीं' : 'Age not filled')} • {user.city || '—'}
             </p>
           </div>
         </div>
@@ -191,14 +203,22 @@ export default function ProfilePage({
                     : (lang === 'hi' ? '🛡️ प्रशासनिक विवरण' : '🛡️ Administrative Details')}
             </h3>
 
-            {user.role === 'patient' && (
-              <>
-                <InfoRow label={lang === 'hi' ? 'मुख्य स्वास्थ्य स्थिति' : 'Primary Condition'} value={user.condition || 'Cognitive Wellness'} />
-                <InfoRow label={lang === 'hi' ? 'एलर्जी (Allergies)' : 'Known Allergies'} value={user.allergies || 'None reported'} />
-                <InfoRow label={lang === 'hi' ? 'परामर्श डॉक्टर ID' : 'Consulting Doctor'} value={user.consultingDoctorId || 'SC-DOC-301'} />
-                <InfoRow label={lang === 'hi' ? 'सक्रिय केयर प्लान' : 'Active Care Plan'} value={user.carePlan || 'Smriti Basic'} />
-              </>
-            )}
+            {user.role === 'patient' && (() => {
+              const assignedCg = getCaregiverForPatient(user.id);
+              return (
+                <>
+                  <InfoRow label={lang === 'hi' ? 'मुख्य स्वास्थ्य स्थिति' : 'Primary Condition'} value={user.condition || 'Cognitive Wellness'} />
+                  <InfoRow label={lang === 'hi' ? 'एलर्जी (Allergies)' : 'Known Allergies'} value={user.allergies || 'None reported'} />
+                  <InfoRow
+                    label={lang === 'hi' ? 'आवंटित देखभालकर्ता' : 'Assigned Caregiver'}
+                    value={assignedCg ? `${getDisplayName(assignedCg, lang)} (${assignedCg.id}) • ${assignedCg.phone}` : (lang === 'hi' ? 'अभी आवंटित नहीं' : 'Not assigned yet')}
+                    highlight
+                  />
+                  <InfoRow label={lang === 'hi' ? 'परामर्श डॉक्टर ID' : 'Consulting Doctor'} value={user.consultingDoctorId || 'SC-DOC-301'} />
+                  <InfoRow label={lang === 'hi' ? 'सक्रिय केयर प्लान' : 'Active Care Plan'} value={user.carePlan || 'Smriti Basic'} />
+                </>
+              );
+            })()}
 
             {user.role === 'caregiver' && (
               <>
@@ -251,7 +271,7 @@ export default function ProfilePage({
             </div>
             <div>
               <label style={labelStyle}>{lang === 'hi' ? 'आयु (Age)' : 'Age'}</label>
-              <input type="number" min="1" max="120" required value={form.age} onChange={(e) => setForm({ ...form, age: e.target.value })} style={inputStyle} />
+              <input type="number" min="1" max="120" required={!user.isSuperAdmin} value={form.age} onChange={(e) => setForm({ ...form, age: e.target.value })} style={inputStyle} />
             </div>
             <div>
               <label style={labelStyle}>{lang === 'hi' ? 'लिंग (Gender)' : 'Gender'}</label>
@@ -264,9 +284,30 @@ export default function ProfilePage({
             <div>
               <label style={labelStyle}>{lang === 'hi' ? 'रक्त समूह (Blood Group)' : 'Blood Group'}</label>
               <select value={form.bloodGroup} onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })} style={inputStyle}>
+                <option value="">-- Select --</option>
                 {BLOOD_GROUPS.map((bg) => <option key={bg} value={bg}>{bg}</option>)}
               </select>
             </div>
+            {viewerIsSuperAdmin && !user.isSuperAdmin && (
+              <>
+                <div>
+                  <label style={labelStyle}>👑 {lang === 'hi' ? 'भूमिका (Role)' : 'Account Role'}</label>
+                  <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} style={inputStyle}>
+                    <option value="patient">Patient</option>
+                    <option value="caregiver">Caregiver</option>
+                    <option value="doctor">Doctor</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={labelStyle}>👑 {lang === 'hi' ? 'खाता स्थिति' : 'Account Status'}</label>
+                  <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} style={inputStyle}>
+                    <option value="active">Active</option>
+                    <option value="suspended">Suspended</option>
+                  </select>
+                </div>
+              </>
+            )}
             <div>
               <label style={labelStyle}>{lang === 'hi' ? 'व्यवसाय (Occupation)' : 'Occupation'}</label>
               <input type="text" value={form.occupation} onChange={(e) => setForm({ ...form, occupation: e.target.value })} style={inputStyle} />
@@ -296,7 +337,7 @@ export default function ProfilePage({
               <input type="text" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} style={inputStyle} />
             </div>
 
-            {user.role === 'patient' && (
+            {(user.role === 'patient' || (viewerIsSuperAdmin && form.role === 'patient')) && (
               <>
                 <div>
                   <label style={labelStyle}>{lang === 'hi' ? 'स्वास्थ्य स्थिति' : 'Condition / Diagnosis'}</label>
@@ -306,6 +347,22 @@ export default function ProfilePage({
                   <label style={labelStyle}>{lang === 'hi' ? 'एलर्जी' : 'Allergies'}</label>
                   <input type="text" value={form.allergies} onChange={(e) => setForm({ ...form, allergies: e.target.value })} style={inputStyle} />
                 </div>
+                {viewerIsSuperAdmin && (
+                  <>
+                    <div>
+                      <label style={labelStyle}>👑 {lang === 'hi' ? 'केयर प्लान' : 'Active Care Plan'}</label>
+                      <select value={form.carePlan} onChange={(e) => setForm({ ...form, carePlan: e.target.value })} style={inputStyle}>
+                        {CARE_PLANS.map((p) => (
+                          <option key={p.id} value={p.nameEn}>{p.nameEn} (₹{p.price}/mo)</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label style={labelStyle}>👑 {lang === 'hi' ? 'परामर्श डॉक्टर ID' : 'Consulting Doctor ID'}</label>
+                      <input type="text" value={form.consultingDoctorId} onChange={(e) => setForm({ ...form, consultingDoctorId: e.target.value })} style={inputStyle} />
+                    </div>
+                  </>
+                )}
               </>
             )}
 

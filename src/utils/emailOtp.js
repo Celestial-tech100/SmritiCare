@@ -1,10 +1,9 @@
-// Registration Email / Gmail OTP Verification Utility
-// Supports live email delivery via EmailJS or custom backend API when configured in .env,
-// and falls back to an explicit local Demo Inbox Preview when no email credentials are configured.
+// Registration & Super Admin Email / Gmail OTP Verification Utility
+// Sends live verification emails via custom Gmail SMTP backend (/api/send-otp) or EmailJS.
 
 const PENDING_OTP_KEY = 'smriticare_pending_otp_v1';
 const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
-export const SENDER_GMAIL = import.meta.env.VITE_SENDER_EMAIL || '';
+export const SENDER_GMAIL = import.meta.env.VITE_SENDER_EMAIL || 'cloudvaulteclipse@gmail.com';
 
 function generate6DigitOtp() {
   if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
@@ -38,12 +37,12 @@ export async function sendRegistrationOtp({ email, name }) {
     return { ok: false, error: 'storage_error' };
   }
 
-  const customApiUrl = import.meta.env.VITE_OTP_API_URL;
+  const customApiUrl = import.meta.env.VITE_OTP_API_URL || '/api/send-otp';
   const emailJsService = import.meta.env.VITE_EMAILJS_SERVICE_ID;
   const emailJsTemplate = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
   const emailJsKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
 
-  // Option 1: Custom Backend Gmail SMTP API (server/otp-server.mjs)
+  // Option 1: Live Gmail SMTP API (local server/otp-server.mjs or Netlify Function /.netlify/functions/send-otp)
   if (customApiUrl) {
     try {
       const resp = await fetch(customApiUrl, {
@@ -51,21 +50,28 @@ export async function sendRegistrationOtp({ email, name }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: cleanEmail, name: cleanName, otp: code, fromEmail: SENDER_GMAIL })
       });
-      const data = await resp.json().catch(() => ({}));
-      if (!resp.ok || !data.ok) {
+      const contentType = resp.headers.get('content-type') || '';
+      const data = contentType.includes('application/json') ? await resp.json().catch(() => ({})) : {};
+      if (resp.ok && data.ok) {
+        return { ok: true, mode: 'live_api', email: cleanEmail, sender: SENDER_GMAIL };
+      }
+      if (!(emailJsService && emailJsTemplate && emailJsKey)) {
         return {
           ok: false,
           error: data.error || 'send_failed',
-          message: data.message || ''
+          message:
+            data.message ||
+            'Could not send Gmail OTP. Locally run "npm run server" alongside "npm run dev"; on Netlify set GMAIL_APP_PASSWORD in Environment Variables and redeploy.'
         };
       }
-      return { ok: true, mode: 'live_api', email: cleanEmail, sender: SENDER_GMAIL };
     } catch {
-      return {
-        ok: false,
-        error: 'server_unreachable',
-        message: 'OTP server is not running. Start it with: npm run otp-server'
-      };
+      if (!(emailJsService && emailJsTemplate && emailJsKey)) {
+        return {
+          ok: false,
+          error: 'server_unreachable',
+          message: 'OTP email server is unreachable. Start it with: npm run server'
+        };
+      }
     }
   }
 
@@ -90,21 +96,18 @@ export async function sendRegistrationOtp({ email, name }) {
         })
       });
       if (!resp.ok) {
-        return { ok: false, error: 'send_failed' };
+        return { ok: false, error: 'send_failed', message: 'EmailJS failed to send verification email.' };
       }
       return { ok: true, mode: 'live_emailjs', email: cleanEmail, sender: SENDER_GMAIL };
     } catch {
-      return { ok: false, error: 'network_error' };
+      return { ok: false, error: 'network_error', message: 'Network error while sending verification email.' };
     }
   }
 
-  // Option 3: Local Demo Sandbox Preview (when no SMTP/EmailJS keys are set in .env)
   return {
-    ok: true,
-    mode: 'demo',
-    email: cleanEmail,
-    sender: SENDER_GMAIL,
-    demoPreviewCode: code
+    ok: false,
+    error: 'otp_service_not_configured',
+    message: 'Gmail OTP service is not configured. Start "npm run server" locally or set GMAIL_APP_PASSWORD on Netlify.'
   };
 }
 

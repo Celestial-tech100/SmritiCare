@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  activateOrUpdateSuperAdminCredentials,
   addGuidance,
   adminCreateUser,
   assignPatientToCaregiver,
@@ -12,8 +13,10 @@ import {
   getUsers,
   ROLE_META,
   toggleUserStatus,
-  updateGuidanceStatus
+  updateGuidanceStatus,
+  verifyAdminRegisterCode
 } from '../utils/auth';
+import { clearPendingOtp, sendRegistrationOtp, verifyRegistrationOtp } from '../utils/emailOtp';
 import { exportFullDatabaseJSON, getDatabaseStats } from '../utils/db';
 import { sound } from '../utils/audio';
 
@@ -21,17 +24,30 @@ export default function AdminDashboard({
   t,
   lang,
   currentUser,
+  onUserUpdated,
+  onOpenOwnProfile,
   onOpenCaregiverPreview,
   onOpenPatientPreview,
   onInspectProfile,
   onOpenBilling
 }) {
+  const isSuperAdmin = Boolean(currentUser?.isSuperAdmin);
   const [users, setUsers] = useState(() => getUsers());
   const [guidanceList, setGuidanceList] = useState(() => getGuidanceList());
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'allotments' | 'guidance' | 'directory'
   const [roleFilter, setRoleFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [toastMsg, setToastMsg] = useState('');
+
+  // Super Admin Mail Verification & Password Modal state
+  const [showSecurityModal, setShowSecurityModal] = useState(false);
+  const [secStep, setSecStep] = useState('form'); // 'form' | 'verify'
+  const [secEmail, setSecEmail] = useState(() => currentUser?.email || '');
+  const [secOtp, setSecOtp] = useState('');
+  const [secPassword, setSecPassword] = useState('');
+  const [secConfirm, setSecConfirm] = useState('');
+  const [secSending, setSecSending] = useState(false);
+  const [secError, setSecError] = useState('');
 
   // Create ID Modal state
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -52,7 +68,8 @@ export default function AdminDashboard({
     licenseNo: 'NMC-UP-NEW',
     consultationFee: '800',
     department: 'Neuro-Geriatrics',
-    linkedPatientId: ''
+    linkedPatientId: '',
+    adminCode: ''
   });
   const [createError, setCreateError] = useState('');
 
@@ -94,24 +111,35 @@ export default function AdminDashboard({
   };
 
   const handleToggleStatus = (userId) => {
-    if (currentUser && currentUser.id === userId) return;
+    const target = users.find((u) => u.id === userId);
+    if ((currentUser && currentUser.id === userId) || target?.isSuperAdmin) return;
     sound.playCardFlip();
     const updated = toggleUserStatus(userId);
     setUsers(updated);
   };
 
   const handleDeleteUser = (userId) => {
-    if (currentUser && currentUser.id === userId) return;
+    const target = users.find((u) => u.id === userId);
+    if ((currentUser && currentUser.id === userId) || target?.isSuperAdmin) return;
     sound.playGentleMiss();
     const updated = deleteUserById(userId);
     setUsers(updated);
     notify(lang === 'hi' ? `आईडी ${userId} हटाया गया।` : `Removed ID ${userId}.`);
   };
 
-  const handleCreateUserSubmit = (e) => {
+  const handleCreateUserSubmit = async (e) => {
     e.preventDefault();
     setCreateError('');
-    const res = adminCreateUser(newUserForm);
+    if (newUserForm.role === 'admin' && !isSuperAdmin && !(await verifyAdminRegisterCode(newUserForm.adminCode))) {
+      sound.playGentleMiss();
+      setCreateError(
+        lang === 'hi'
+          ? 'नया एडमिन बनाने के लिए सुपर एडमिन अनुमति कोड आवश्यक है।'
+          : 'Admin Permission Code is required to create another Admin.'
+      );
+      return;
+    }
+    const res = await adminCreateUser(newUserForm);
     if (!res.ok) {
       sound.playGentleMiss();
       setCreateError(res.errorCode === 'duplicate' ? t.authErrDuplicate : t.authErrValidation);
@@ -137,7 +165,8 @@ export default function AdminDashboard({
       licenseNo: 'NMC-UP-NEW',
       consultationFee: '800',
       department: 'Neuro-Geriatrics',
-      linkedPatientId: ''
+      linkedPatientId: '',
+      adminCode: ''
     });
     notify(
       lang === 'hi'
@@ -169,6 +198,64 @@ export default function AdminDashboard({
   const handleRemoveGuidance = (id) => {
     sound.playGentleMiss();
     setGuidanceList(deleteGuidance(id));
+  };
+
+  const handleSendSuperAdminOtp = async (e) => {
+    e.preventDefault();
+    setSecError('');
+    if (!secEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(secEmail.trim())) {
+      setSecError(lang === 'hi' ? 'कृपया मान्य ईमेल आईडी लिखें।' : 'Please enter a valid Mail ID.');
+      return;
+    }
+    setSecSending(true);
+    const res = await sendRegistrationOtp({ email: secEmail, name: 'Divya H K' });
+    setSecSending(false);
+    if (!res.ok) {
+      setSecError(res.message || (lang === 'hi' ? 'OTP भेजने में समस्या आई।' : 'Could not send OTP email.'));
+      return;
+    }
+    sound.playMatchSuccess();
+    setSecStep('verify');
+    setSecOtp('');
+  };
+
+  const handleSaveSuperAdminSecurity = async (e) => {
+    e.preventDefault();
+    setSecError('');
+    const otpCheck = verifyRegistrationOtp({ email: secEmail, enteredCode: secOtp });
+    if (!otpCheck.ok) {
+      sound.playGentleMiss();
+      setSecError(lang === 'hi' ? 'गलत या समाप्त सत्यापन कोड!' : 'Invalid or expired 6-digit verification code.');
+      return;
+    }
+    if (secPassword.length < 6 || secPassword !== secConfirm) {
+      sound.playGentleMiss();
+      setSecError(lang === 'hi' ? 'पासवर्ड कम से कम 6 अक्षरों का और एक जैसा हो।' : 'Password must be min 6 characters and match.');
+      return;
+    }
+    const res = await activateOrUpdateSuperAdminCredentials({
+      email: secEmail,
+      password: secPassword,
+      skipAuthCode: true
+    });
+    if (!res.ok) {
+      sound.playGentleMiss();
+      setSecError(res.errorCode === 'duplicate' ? t.authErrDuplicate : t.authErrValidation);
+      return;
+    }
+    clearPendingOtp();
+    setUsers(getUsers());
+    if (onUserUpdated) onUserUpdated(res.user);
+    setShowSecurityModal(false);
+    setSecStep('form');
+    setSecPassword('');
+    setSecConfirm('');
+    sound.playVictory();
+    notify(
+      lang === 'hi'
+        ? `सुपर एडमिन ईमेल (${res.user.email}) और पासवर्ड सत्यापित व सेव हो गया!`
+        : `Super Admin Mail ID (${res.user.email}) & Password verified and updated!`
+    );
   };
 
   const filteredUsers = users.filter((u) => {
@@ -225,21 +312,68 @@ export default function AdminDashboard({
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
             <span className="tag-badge" style={{ backgroundColor: '#E89C19', color: '#170E2E' }}>
-              🛡️ {currentUser?.id || 'SC-ADM-001'} • ADMIN
+              {isSuperAdmin ? `👑 ${currentUser?.id} • SUPER ADMIN (DIVYA H K)` : `🛡️ ${currentUser?.id || 'SC-ADM-001'} • ADMIN`}
             </span>
             <span className="tag-badge" style={{ backgroundColor: 'rgba(255,255,255,0.14)', color: '#E2E8F0' }}>
               {patients.length} {lang === 'hi' ? 'रोगी' : 'Patients'} • {caregivers.length} {lang === 'hi' ? 'देखभालकर्ता' : 'Caregivers'} • {doctors.length} {lang === 'hi' ? 'डॉक्टर' : 'Doctors'}
             </span>
           </div>
           <h2 style={{ margin: '4px 0', fontSize: 'clamp(22px, 3.2vw, 30px)', fontWeight: '800' }}>
-            {t.adminTitle}
+            {isSuperAdmin ? (lang === 'hi' ? '👑 Divya H K — सुपर एडमिन मुख्य पोर्टल' : '👑 Divya H K — Super Admin Control Center') : t.adminTitle}
           </h2>
           <p style={{ margin: 0, color: '#CBD5E1', fontSize: '15px' }}>
-            {t.adminSubtitle}
+            {isSuperAdmin
+              ? (lang === 'hi'
+                  ? 'पूर्ण सिस्टम नियंत्रण: सभी खातों, प्रोफ़ाइल, केयर प्लान, आवंटन, बिलिंग व सुरक्षा सेटिंग्स का प्रबंधन करें।'
+                  : 'Full system authority: edit every profile, role, care plan, allotment, fee billing & mail-verified password.')
+              : t.adminSubtitle}
           </p>
         </div>
 
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          {isSuperAdmin && (
+            <>
+              {onOpenOwnProfile && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playCardFlip();
+                    onOpenOwnProfile();
+                  }}
+                  className="elder-btn"
+                  style={{
+                    backgroundColor: '#FDE68A',
+                    color: '#170E2E',
+                    fontSize: '14px',
+                    padding: '10px 16px',
+                    minHeight: '44px'
+                  }}
+                >
+                  ✏️ {lang === 'hi' ? 'मेरी प्रोफ़ाइल भरें / संपादित करें' : 'Edit My Details (Divya H K)'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playCardFlip();
+                  setSecEmail(currentUser?.email || '');
+                  setSecError('');
+                  setSecStep('form');
+                  setShowSecurityModal(true);
+                }}
+                className="elder-btn"
+                style={{
+                  backgroundColor: '#A78BFA',
+                  color: '#170E2E',
+                  fontSize: '14px',
+                  padding: '10px 16px',
+                  minHeight: '44px'
+                }}
+              >
+                🔐 {lang === 'hi' ? 'ईमेल सत्यापन व पासवर्ड' : 'Mail Verify & Password'}
+              </button>
+            </>
+          )}
           <button
             onClick={() => {
               sound.playCardFlip();
@@ -1149,7 +1283,9 @@ export default function AdminDashboard({
 
                   return (
                     <tr key={u.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                      <td style={{ ...tdStyle, fontWeight: '800', color: 'var(--primary-purple)' }}>{u.id}</td>
+                      <td style={{ ...tdStyle, fontWeight: '800', color: 'var(--primary-purple)' }}>
+                        {u.id} {u.isSuperAdmin && <span style={{ color: '#B45309', fontSize: '11px' }}>👑 SUPER</span>}
+                      </td>
                       <td style={{ ...tdStyle, fontWeight: '600' }}>{u.name}</td>
                       <td style={tdStyle}>
                         <span style={{
@@ -1185,7 +1321,7 @@ export default function AdminDashboard({
                       </td>
                       <td style={tdStyle}>
                         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                          {onInspectProfile && (
+                          {onInspectProfile && (!u.isSuperAdmin || isSuperAdmin) && (
                             <button
                               type="button"
                               onClick={() => {
@@ -1203,26 +1339,28 @@ export default function AdminDashboard({
                                 cursor: 'pointer'
                               }}
                             >
-                              🪪 Profile
+                              🪪 {isSuperAdmin ? 'Edit All' : 'Profile'}
                             </button>
                           )}
-                          <button
-                            disabled={isSelf}
-                            onClick={() => handleToggleStatus(u.id)}
-                            style={{
-                              padding: '6px 12px',
-                              borderRadius: '8px',
-                              border: '1px solid #CBD5E1',
-                              backgroundColor: isSelf ? '#F1F5F9' : 'white',
-                              color: isSelf ? '#94A3B8' : 'var(--text-dark)',
-                              fontWeight: '700',
-                              fontSize: '12px',
-                              cursor: isSelf ? 'not-allowed' : 'pointer'
-                            }}
-                          >
-                            {isActive ? t.adminSuspend : t.adminActivate}
-                          </button>
-                          {!isSelf && (
+                          {!u.isSuperAdmin && (
+                            <button
+                              disabled={isSelf}
+                              onClick={() => handleToggleStatus(u.id)}
+                              style={{
+                                padding: '6px 12px',
+                                borderRadius: '8px',
+                                border: '1px solid #CBD5E1',
+                                backgroundColor: isSelf ? '#F1F5F9' : 'white',
+                                color: isSelf ? '#94A3B8' : 'var(--text-dark)',
+                                fontWeight: '700',
+                                fontSize: '12px',
+                                cursor: isSelf ? 'not-allowed' : 'pointer'
+                              }}
+                            >
+                              {isActive ? t.adminSuspend : t.adminActivate}
+                            </button>
+                          )}
+                          {!isSelf && !u.isSuperAdmin && (
                             <button
                               onClick={() => handleDeleteUser(u.id)}
                               style={{
@@ -1238,6 +1376,11 @@ export default function AdminDashboard({
                             >
                               {t.adminDeleteUser}
                             </button>
+                          )}
+                          {u.isSuperAdmin && !isSuperAdmin && (
+                            <span style={{ fontSize: '12px', fontWeight: '800', color: '#B45309' }}>
+                              🔒 Protected Owner
+                            </span>
                           )}
                         </div>
                       </td>
@@ -1421,6 +1564,20 @@ export default function AdminDashboard({
                 </div>
               )}
 
+              {newUserForm.role === 'admin' && !isSuperAdmin && (
+                <div style={{ backgroundColor: '#FFFBEB', border: '1.5px solid #F59E0B', borderRadius: '12px', padding: '12px' }}>
+                  <label style={{ ...labelStyle, color: '#92400E' }}>🛡️ Admin Permission Code *</label>
+                  <input
+                    type="password"
+                    required
+                    value={newUserForm.adminCode}
+                    onChange={(e) => setNewUserForm({ ...newUserForm, adminCode: e.target.value })}
+                    placeholder="Super Admin code required"
+                    style={fieldStyle}
+                  />
+                </div>
+              )}
+
               {createError && (
                 <div style={{ color: 'var(--alert-red)', fontWeight: '700', fontSize: '13px' }}>
                   ⚠️ {createError}
@@ -1445,6 +1602,140 @@ export default function AdminDashboard({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* SUPER ADMIN MAIL VERIFICATION & PASSWORD MODAL */}
+      {showSecurityModal && isSuperAdmin && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          backgroundColor: 'rgba(15, 10, 32, 0.72)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999,
+          padding: '20px',
+          backdropFilter: 'blur(4px)'
+        }}>
+          <div style={{
+            backgroundColor: 'white',
+            borderRadius: '24px',
+            maxWidth: '480px',
+            width: '100%',
+            padding: '28px',
+            border: '3px solid #E89C19',
+            boxShadow: '0 24px 60px rgba(0,0,0,0.4)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h3 style={{ margin: 0, color: 'var(--primary-purple)', fontSize: '20px' }}>
+                👑 {lang === 'hi' ? 'Divya H K — ईमेल सत्यापन व पासवर्ड' : 'Divya H K — Mail Verify & Password'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  clearPendingOtp();
+                  setShowSecurityModal(false);
+                }}
+                style={{ border: 'none', background: 'none', fontSize: '22px', cursor: 'pointer' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {secStep === 'form' ? (
+              <form onSubmit={handleSendSuperAdminOtp} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>
+                  {lang === 'hi'
+                    ? 'अपना ईमेल सत्यापित करके नया पासवर्ड बनाने के लिए अपनी Gmail / Mail ID दर्ज करें।'
+                    : 'Enter your Mail ID (Gmail) to receive a 6-digit verification code and set your Super Admin password.'}
+                </p>
+                <div>
+                  <label style={labelStyle}>{lang === 'hi' ? 'ईमेल आईडी (Gmail) *' : 'Mail ID (Gmail) *'}</label>
+                  <input
+                    type="email"
+                    required
+                    value={secEmail}
+                    onChange={(e) => setSecEmail(e.target.value)}
+                    placeholder="yourname@gmail.com"
+                    style={fieldStyle}
+                  />
+                </div>
+                {secError && <div style={{ color: 'var(--alert-red)', fontSize: '13px', fontWeight: '700' }}>⚠️ {secError}</div>}
+                <button
+                  type="submit"
+                  disabled={secSending}
+                  className="elder-btn"
+                  style={{ backgroundColor: '#4A2882', color: 'white', fontSize: '15px', minHeight: '44px' }}
+                >
+                  {secSending
+                    ? (lang === 'hi' ? 'कोड भेजा जा रहा है...' : 'Sending Code...')
+                    : (lang === 'hi' ? 'Gmail पर सत्यापन कोड भेजें ➡️' : 'Send Mail Verification Code ➡️')}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleSaveSuperAdminSecurity} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ backgroundColor: '#F5F2FA', borderRadius: '12px', padding: '12px', fontSize: '13px' }}>
+                  {lang === 'hi'
+                    ? `${secEmail} पर 6-अंकों का सत्यापन कोड भेजा गया है। कृपया अपना Gmail इनबॉक्स जांचें।`
+                    : `A 6-digit verification code has been sent to ${secEmail}. Please check your Gmail inbox.`}
+                </div>
+                <div>
+                  <label style={labelStyle}>{lang === 'hi' ? '6-अंकों का OTP कोड *' : '6-Digit Mail Verification Code *'}</label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={6}
+                    value={secOtp}
+                    onChange={(e) => setSecOtp(e.target.value.replace(/\D/g, ''))}
+                    placeholder="000000"
+                    style={{ ...fieldStyle, textAlign: 'center', fontSize: '20px', fontWeight: '800', letterSpacing: '6px' }}
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle}>{lang === 'hi' ? 'नया पासवर्ड *' : 'Create / New Password *'}</label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={secPassword}
+                    onChange={(e) => setSecPassword(e.target.value)}
+                    placeholder="min 6 characters"
+                    style={fieldStyle}
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle}>{lang === 'hi' ? 'पासवर्ड की पुष्टि करें *' : 'Confirm Password *'}</label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={secConfirm}
+                    onChange={(e) => setSecConfirm(e.target.value)}
+                    placeholder="re-enter password"
+                    style={fieldStyle}
+                  />
+                </div>
+                {secError && <div style={{ color: 'var(--alert-red)', fontSize: '13px', fontWeight: '700' }}>⚠️ {secError}</div>}
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setSecStep('form')}
+                    className="elder-btn"
+                    style={{ flex: 1, backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: '14px', minHeight: '42px' }}
+                  >
+                    ◀ Back
+                  </button>
+                  <button
+                    type="submit"
+                    className="elder-btn"
+                    style={{ flex: 1.5, backgroundColor: '#E89C19', color: '#170E2E', fontSize: '14px', minHeight: '42px' }}
+                  >
+                    ✓ {lang === 'hi' ? 'सत्यापित करें व सेव करें' : 'Verify & Save Password'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

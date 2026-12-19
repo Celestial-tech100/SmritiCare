@@ -86,8 +86,8 @@ export default function Header({
               </span>
               {currentUser && (
                 <span style={{
-                  backgroundColor: 'rgba(255,255,255,0.16)',
-                  color: '#FDE68A',
+                  backgroundColor: currentUser.isSuperAdmin ? '#E89C19' : 'rgba(255,255,255,0.16)',
+                  color: currentUser.isSuperAdmin ? '#170E2E' : '#FDE68A',
                   border: '1px solid rgba(253, 230, 138, 0.45)',
                   fontSize: '11px',
                   fontWeight: '800',
@@ -95,7 +95,9 @@ export default function Header({
                   borderRadius: '999px',
                   letterSpacing: '0.5px'
                 }}>
-                  {currentUser.id} • {currentUser.role.toUpperCase()}
+                  {currentUser.isSuperAdmin
+                    ? `👑 ${currentUser.id} • SUPER ADMIN`
+                    : `${currentUser.id} • ${currentUser.role.toUpperCase()}`}
                 </span>
               )}
             </div>
@@ -150,7 +152,9 @@ export default function Header({
             }}
             title={voiceEnabled ? t.boltiSmritiOn : t.boltiSmritiOff}
           >
-            {voiceEnabled ? '🔊 बोलती स्मृति' : '🔇 आवाज़ बंद'}
+            {voiceEnabled
+              ? (lang === 'hi' ? '🔊 बोलती स्मृति' : '🔊 Voice On')
+              : (lang === 'hi' ? '🔇 आवाज़ बंद' : '🔇 Voice Off')}
           </button>
 
           {/* Font Scaler Toggle */}
@@ -168,7 +172,11 @@ export default function Header({
             }}
             title={t.fontSize}
           >
-            {fontSize === 'normal' ? 'A (सामान्य)' : fontSize === 'large' ? 'A+ (बड़ा)' : 'A++ (विशाल)'}
+            {fontSize === 'normal'
+              ? (lang === 'hi' ? 'A (सामान्य)' : 'A (Normal)')
+              : fontSize === 'large'
+                ? (lang === 'hi' ? 'A+ (बड़ा)' : 'A+ (Large)')
+                : (lang === 'hi' ? 'A++ (विशाल)' : 'A++ (X-Large)')}
           </button>
 
           {/* Hindi / English Toggle */}

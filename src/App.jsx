@@ -37,7 +37,7 @@ function getScreenForRole(role) {
 }
 
 export default function App() {
-  const [lang, setLang] = useState('hi'); // Default Hindi for North Indian localized experience
+  const [lang, setLang] = useState('en'); // Default English; toggleable to Hindi anytime
   const [fontSize, setFontSize] = useState('normal'); // 'normal', 'large', 'xlarge'
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [currentUser, setCurrentUser] = useState(() => getSession());
@@ -340,6 +340,15 @@ export default function App() {
             t={t}
             lang={lang}
             currentUser={currentUser}
+            onUserUpdated={(updatedUser) => {
+              if (currentUser && updatedUser.id === currentUser.id) {
+                setCurrentUser(updatedUser);
+              }
+            }}
+            onOpenOwnProfile={() => {
+              setInspectedUser(null);
+              setCurrentScreen('profile');
+            }}
             onOpenCaregiverPreview={() => setCurrentScreen('caregiver')}
             onOpenPatientPreview={() => setCurrentScreen('dashboard')}
             onInspectProfile={(u) => {
@@ -355,6 +364,7 @@ export default function App() {
             key={(inspectedUser || currentUser)?.id || 'profile'}
             lang={lang}
             user={inspectedUser || currentUser}
+            viewerIsSuperAdmin={Boolean(currentUser?.isSuperAdmin)}
             onUserUpdated={(updatedUser) => {
               if (currentUser && updatedUser.id === currentUser.id) {
                 setCurrentUser(updatedUser);
