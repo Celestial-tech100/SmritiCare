@@ -1,15 +1,11 @@
-// Netlify Serverless Function for Gmail SMTP OTP delivery
-// Add GMAIL_APP_PASSWORD (secret) in Netlify Dashboard -> Site configuration -> Environment variables.
+// Netlify Serverless Function for Gmail SMTP OTP delivery (Hardened)
+// Secrets live strictly in Netlify Environment Variables (never exposed to clients or logs).
 
 import process from 'node:process';
 import nodemailer from 'nodemailer';
+import { checkRateLimit, getApiSecurityHeaders, getClientIpFromHeaders } from '../../server/security.mjs';
 
-const JSON_HEADERS = {
-  'Content-Type': 'application/json; charset=utf-8',
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type'
-};
+const JSON_HEADERS = getApiSecurityHeaders('POST, OPTIONS');
 
 export async function handler(event) {
   if (event.httpMethod === 'OPTIONS') {
@@ -24,28 +20,33 @@ export async function handler(event) {
     };
   }
 
-  const gmailUser = (process.env.GMAIL_USER || process.env.VITE_SENDER_EMAIL || '').trim();
+  // Per-IP rate limit: max 5 OTP emails per 15 minutes
+  const clientIp = getClientIpFromHeaders(event.headers);
+  const ipLimit = checkRateLimit('otp-ip', clientIp, 5, 15 * 60_000);
+  if (!ipLimit.allowed) {
+    return {
+      statusCode: 429,
+      headers: { ...JSON_HEADERS, 'Retry-After': String(ipLimit.retryAfterSec) },
+      body: JSON.stringify({
+        ok: false,
+        error: 'rate_limited',
+        message: 'Too many verification requests. Please wait a few minutes before retrying.'
+      })
+    };
+  }
+
+  const gmailUser = (process.env.GMAIL_USER || '').trim();
   const gmailPass = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '').trim();
 
-  if (!gmailUser || !gmailPass) {
+  // Never expose server email address, password length, or config details to callers
+  if (!gmailUser || !gmailPass || !/^[a-zA-Z]{16}$/.test(gmailPass)) {
     return {
       statusCode: 503,
       headers: JSON_HEADERS,
       body: JSON.stringify({
         ok: false,
-        error: 'smtp_not_configured',
-        message: 'Set GMAIL_APP_PASSWORD in Netlify Environment Variables for live Gmail delivery.'
-      })
-    };
-  }
-  if (!/^[a-zA-Z]{16}$/.test(gmailPass)) {
-    return {
-      statusCode: 400,
-      headers: JSON_HEADERS,
-      body: JSON.stringify({
-        ok: false,
-        error: 'invalid_app_password_format',
-        message: `GMAIL_APP_PASSWORD has ${gmailPass.length} characters. Paste the exact 16-letter Google App Password generated for ${gmailUser}.`
+        error: 'service_unavailable',
+        message: 'Email verification service is temporarily unavailable.'
       })
     };
   }
@@ -57,12 +58,12 @@ export async function handler(event) {
     return {
       statusCode: 400,
       headers: JSON_HEADERS,
-      body: JSON.stringify({ ok: false, error: 'invalid_json' })
+      body: JSON.stringify({ ok: false, error: 'invalid_request' })
     };
   }
 
   const toEmail = String(payload.email || '').trim().toLowerCase();
-  const toName = String(payload.name || 'User').trim();
+  const toName = String(payload.name || 'User').trim().slice(0, 80);
   const otpCode = String(payload.otp || '').trim();
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toEmail) || !/^\d{6}$/.test(otpCode)) {
@@ -70,6 +71,20 @@ export async function handler(event) {
       statusCode: 400,
       headers: JSON_HEADERS,
       body: JSON.stringify({ ok: false, error: 'invalid_input' })
+    };
+  }
+
+  // Per-email rate limit: max 3 OTP sends per 10 minutes
+  const emailLimit = checkRateLimit('otp-email', toEmail, 3, 10 * 60_000);
+  if (!emailLimit.allowed) {
+    return {
+      statusCode: 429,
+      headers: { ...JSON_HEADERS, 'Retry-After': String(emailLimit.retryAfterSec) },
+      body: JSON.stringify({
+        ok: false,
+        error: 'rate_limited',
+        message: 'Too many codes sent to this email. Please wait before requesting another code.'
+      })
     };
   }
 
@@ -105,17 +120,18 @@ export async function handler(event) {
     return {
       statusCode: 200,
       headers: JSON_HEADERS,
-      body: JSON.stringify({ ok: true, sentTo: toEmail })
+      body: JSON.stringify({ ok: true })
     };
   } catch (err) {
-    console.error('[SmritiCare Netlify OTP] Failed to send email:', err?.message || err);
+    // Log error only server-side; never leak SMTP details or credentials to clients
+    console.error('[SmritiCare OTP Error]:', err?.code || 'smtp_failure');
     return {
       statusCode: 502,
       headers: JSON_HEADERS,
       body: JSON.stringify({
         ok: false,
-        error: 'smtp_send_failed',
-        message: 'Gmail SMTP rejected the request. Check GMAIL_USER and GMAIL_APP_PASSWORD in Netlify settings.'
+        error: 'delivery_failed',
+        message: 'Could not send verification email right now. Please try again later.'
       })
     };
   }

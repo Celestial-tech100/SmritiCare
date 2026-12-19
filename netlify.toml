@@ -6,6 +6,8 @@
 [functions]
   node_bundler = "esbuild"
 
+# NOTE: Never put API keys (OpenAI/Claude), GMAIL_APP_PASSWORD, or MONGODB_URI in this file
+# or in any VITE_* variable. Store secrets strictly in Netlify Dashboard -> Environment variables.
 [build.environment]
   VITE_DEMO_ACCESS_CODE = "SIH2026"
   VITE_CAREGIVER_PIN = "1234"
@@ -26,10 +28,42 @@
   status = 404
   force = true
 
+# Block direct requests for hidden/server config files
+[[redirects]]
+  from = "/.env*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/server/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
 # Route OTP API requests to Netlify Serverless Function
 [[redirects]]
   from = "/api/send-otp"
   to = "/.netlify/functions/send-otp"
+  status = 200
+  force = true
+
+# Route Database & Server-Side Billing Quote API requests to Netlify Serverless Function
+[[redirects]]
+  from = "/api/db"
+  to = "/.netlify/functions/db"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/db/*"
+  to = "/.netlify/functions/db"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/billing/*"
+  to = "/.netlify/functions/db"
   status = 200
   force = true
 
@@ -45,3 +79,6 @@
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains; preload"
+    Permissions-Policy = "camera=(self), microphone=(self), geolocation=(self), payment=()"
+    X-XSS-Protection = "1; mode=block"

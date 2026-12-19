@@ -55,11 +55,7 @@ export async function sendRegistrationOtp({ email, name }) {
       if (resp.ok && data.ok) {
         return { ok: true, mode: 'live_api', email: cleanEmail, sender: SENDER_GMAIL };
       }
-      const fallbackMsg = !contentType.includes('application/json')
-        ? (resp.status >= 500
-            ? 'Local OTP server is not running on port 5050. Restart "npm run dev" (or run "npm run server").'
-            : 'OTP function (/api/send-otp) is not deployed yet. Push netlify.toml & netlify/functions/send-otp.mjs and redeploy on Netlify.')
-        : 'Could not send Gmail OTP. Verify GMAIL_APP_PASSWORD in .env (local) or Netlify Environment Variables.';
+      const fallbackMsg = 'Could not send verification email right now. Please try again later.';
       if (!(emailJsService && emailJsTemplate && emailJsKey)) {
         return {
           ok: false,
@@ -71,8 +67,8 @@ export async function sendRegistrationOtp({ email, name }) {
       if (!(emailJsService && emailJsTemplate && emailJsKey)) {
         return {
           ok: false,
-          error: 'server_unreachable',
-          message: 'OTP email server is unreachable. Start it with: npm run server'
+          error: 'service_unreachable',
+          message: 'Verification email service is temporarily unreachable. Please try again later.'
         };
       }
     }
@@ -109,8 +105,8 @@ export async function sendRegistrationOtp({ email, name }) {
 
   return {
     ok: false,
-    error: 'otp_service_not_configured',
-    message: 'Gmail OTP service is not configured. Start "npm run server" locally or set GMAIL_APP_PASSWORD on Netlify.'
+    error: 'service_unavailable',
+    message: 'Email verification service is temporarily unavailable. Please try again later.'
   };
 }
 

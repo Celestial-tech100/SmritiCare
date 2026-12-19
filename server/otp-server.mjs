@@ -5,6 +5,13 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import nodemailer from 'nodemailer';
+import {
+  calculateServerQuote,
+  checkRateLimit,
+  getApiSecurityHeaders,
+  getClientIpFromHeaders,
+  stripUsersCollection
+} from './security.mjs';
 
 function loadEnvFile(envPath) {
   if (!fs.existsSync(envPath)) return;
@@ -27,7 +34,6 @@ loadEnvFile(path.resolve(process.cwd(), '.env'));
 const PORT = Number(process.env.OTP_SERVER_PORT || 5050);
 const GMAIL_USER = (process.env.GMAIL_USER || process.env.VITE_SENDER_EMAIL || '').trim();
 const GMAIL_APP_PASSWORD = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '').trim();
-const ALLOWED_ORIGIN = process.env.OTP_ALLOWED_ORIGIN || '*';
 const DB_DIR = path.resolve(process.cwd(), 'server', 'data');
 const DB_FILE = path.join(DB_DIR, 'smriticare-db.json');
 const VALID_COLLECTIONS = new Set(['users', 'patientProgress', 'guidance', 'invoices', 'consultations']);
@@ -87,13 +93,9 @@ function writeServerDb(collections) {
   return payload;
 }
 
-function sendJson(res, statusCode, payload) {
-  res.writeHead(statusCode, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type'
-  });
+function sendJson(res, statusCode, payload, extraHeaders = {}) {
+  const baseHeaders = getApiSecurityHeaders('GET, POST, PUT, PATCH, OPTIONS');
+  res.writeHead(statusCode, { ...baseHeaders, ...extraHeaders });
   res.end(JSON.stringify(payload));
 }
 
@@ -135,12 +137,29 @@ const server = http.createServer(async (req, res) => {
   const pathname = (req.url || '').split('?')[0];
 
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, {
-      'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type'
-    });
+    res.writeHead(204, getApiSecurityHeaders('GET, POST, PUT, PATCH, OPTIONS'));
     res.end();
+    return;
+  }
+
+  const clientIp = getClientIpFromHeaders(req.headers, req.socket?.remoteAddress || 'local');
+  const generalLimit = checkRateLimit('local-api', clientIp, 120, 60_000);
+  if (!generalLimit.allowed) {
+    sendJson(res, 429, { ok: false, error: 'rate_limited', message: 'Too many requests.' }, { 'Retry-After': String(generalLimit.retryAfterSec) });
+    return;
+  }
+
+  // Authoritative server-side fee calculation endpoint
+  if (req.method === 'POST' && pathname === '/api/billing/quote') {
+    let payload;
+    try {
+      payload = await readJsonBody(req, 4096);
+    } catch {
+      sendJson(res, 400, { ok: false, error: 'invalid_request' });
+      return;
+    }
+    const quote = calculateServerQuote(payload);
+    sendJson(res, quote.ok ? 200 : 400, quote);
     return;
   }
 
@@ -168,7 +187,10 @@ const server = http.createServer(async (req, res) => {
       ok: true,
       exists: dbState.exists,
       updatedAt: dbState.updatedAt,
-      collections: dbState.collections
+      collections: {
+        ...dbState.collections,
+        users: stripUsersCollection(dbState.collections.users)
+      }
     });
     return;
   }
@@ -256,19 +278,16 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'POST' && pathname === '/api/send-otp') {
-    if (!GMAIL_USER || !GMAIL_APP_PASSWORD) {
-      sendJson(res, 503, {
-        ok: false,
-        error: 'smtp_not_configured',
-        message: 'Set GMAIL_USER and GMAIL_APP_PASSWORD in .env and restart the server.'
-      });
+    const otpLimit = checkRateLimit('local-otp-ip', clientIp, 5, 15 * 60_000);
+    if (!otpLimit.allowed) {
+      sendJson(res, 429, { ok: false, error: 'rate_limited', message: 'Too many OTP requests. Please wait.' }, { 'Retry-After': String(otpLimit.retryAfterSec) });
       return;
     }
-    if (!/^[a-zA-Z]{16}$/.test(GMAIL_APP_PASSWORD)) {
-      sendJson(res, 400, {
+    if (!GMAIL_USER || !GMAIL_APP_PASSWORD || !/^[a-zA-Z]{16}$/.test(GMAIL_APP_PASSWORD)) {
+      sendJson(res, 503, {
         ok: false,
-        error: 'invalid_app_password_format',
-        message: `GMAIL_APP_PASSWORD has ${GMAIL_APP_PASSWORD.length} characters. Paste the exact 16-letter Google App Password generated for ${GMAIL_USER}.`
+        error: 'service_unavailable',
+        message: 'Email verification service is temporarily unavailable.'
       });
       return;
     }
@@ -315,13 +334,13 @@ const server = http.createServer(async (req, res) => {
         `
       });
 
-      sendJson(res, 200, { ok: true, sentTo: toEmail });
+      sendJson(res, 200, { ok: true });
     } catch (err) {
-      console.error('[SmritiCare OTP Server] Failed to send email:', err?.message || err);
+      console.error('[SmritiCare OTP Server] Failed:', err?.code || 'smtp_failure');
       sendJson(res, 502, {
         ok: false,
-        error: 'smtp_send_failed',
-        message: 'Gmail SMTP rejected the request. Check GMAIL_USER and 16-digit GMAIL_APP_PASSWORD.'
+        error: 'delivery_failed',
+        message: 'Could not send verification email right now. Please try again later.'
       });
     }
     return;
