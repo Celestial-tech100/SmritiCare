@@ -13,8 +13,17 @@ export default function DoctorDashboard({
   onOpenBilling
 }) {
   const [users, setUsers] = useState(() => getUsers());
-  const patients = users.filter((u) => u.role === 'patient');
-  const caregivers = users.filter((u) => u.role === 'caregiver');
+  const allPatients = users.filter((u) => u.role === 'patient');
+  const allCaregivers = users.filter((u) => u.role === 'caregiver');
+  const isDoctorRole = currentUser?.role === 'doctor';
+  const appointedPatients = isDoctorRole
+    ? allPatients.filter((p) => p.consultingDoctorId === currentUser.id)
+    : allPatients;
+  const teamCaregivers = isDoctorRole
+    ? allCaregivers.filter((c) => c.supervisingDoctorId === currentUser.id)
+    : allCaregivers;
+  const patients = appointedPatients;
+  const caregivers = teamCaregivers;
   const [guidanceList, setGuidanceList] = useState(() => getGuidanceList());
   const [selectedPatientId, setSelectedPatientId] = useState(patients[0]?.id || 'SC-PAT-101');
   const [priority, setPriority] = useState('important');
@@ -33,7 +42,9 @@ export default function DoctorDashboard({
     const cgName = caregiverId ? updated.find((u) => u.id === caregiverId)?.name : null;
     setToast(
       cgName
-        ? (lang === 'hi' ? `${patientName} के लिए ${cgName} को देखभालकर्ता नियुक्त किया गया।` : `Appointed ${cgName} as caregiver for ${patientName}.`)
+        ? (lang === 'hi'
+            ? `${patientName} के लिए ${cgName} को देखभालकर्ता नियुक्त किया गया। पिछली सभी रिपोर्ट व विवरण स्वतः मिल गए हैं।`
+            : `Appointed ${cgName} for ${patientName}. All previous reports, history & photos carried over automatically.`)
         : (lang === 'hi' ? `${patientName} से देखभालकर्ता हटाया गया।` : `Unassigned caregiver from ${patientName}.`)
     );
     setTimeout(() => setToast(''), 3200);
@@ -142,6 +153,26 @@ export default function DoctorDashboard({
       )}
 
       {/* Patient Clinical Cards */}
+      {patients.length === 0 ? (
+        <div style={{
+          backgroundColor: 'white',
+          borderRadius: '22px',
+          padding: '32px',
+          textAlign: 'center',
+          border: '2px dashed #7DD3FC',
+          color: 'var(--text-muted)'
+        }}>
+          <div style={{ fontSize: '42px', marginBottom: '8px' }}>🩺</div>
+          <h3 style={{ margin: '0 0 6px', color: '#0369A1' }}>
+            {lang === 'hi' ? 'अभी आपको कोई रोगी नियुक्त नहीं किया गया है।' : 'No patients appointed to you yet.'}
+          </h3>
+          <p style={{ margin: 0, fontSize: '14px' }}>
+            {lang === 'hi'
+              ? 'कृपया एडमिन या सुपर एडमिन से "Doctors & Teams" पृष्ठ पर रोगी व देखभालकर्ता टीम आवंटित करने को कहें।'
+              : 'Ask an Admin or Super Admin to appoint patients and caregivers under you from the "Manage Doctors & Teams" page.'}
+          </p>
+        </div>
+      ) : null}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '20px' }}>
         {patients.map((pt) => {
           const prog = getPatientProgress(pt.id, pt.createdAt || null);
@@ -213,6 +244,13 @@ export default function DoctorDashboard({
                         </option>
                       ))}
                     </select>
+                    {caregivers.length === 0 && (
+                      <div style={{ fontSize: '11px', color: '#B45309', marginTop: '3px', fontWeight: '600' }}>
+                        {lang === 'hi'
+                          ? 'आपकी टीम में कोई देखभालकर्ता नहीं है — एडमिन से आवंटित कराएं।'
+                          : 'No caregivers in your team yet — ask Admin to assign caregivers under you.'}
+                      </div>
+                    )}
                   </div>
                   <div style={{ marginTop: '4px' }}>📞 <strong>{lang === 'hi' ? 'आपातकालीन' : 'Emergency'}:</strong> {pt.emergencyContactPhone}</div>
                 </div>

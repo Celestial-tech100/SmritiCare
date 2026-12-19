@@ -4,6 +4,7 @@ import {
   addGuidance,
   adminCreateUser,
   approveUser,
+  assignCaregiverToDoctor,
   assignDoctorToPatient,
   assignPatientToCaregiver,
   BLOOD_GROUPS,
@@ -118,8 +119,21 @@ export default function AdminDashboard({
     const docName = doctorId ? updated.find((u) => u.id === doctorId)?.name : null;
     notify(
       docName
-        ? (lang === 'hi' ? `${patientName} के लिए डॉ. ${docName} नियुक्त किए गए।` : `Appointed ${docName} to ${patientName}.`)
+        ? (lang === 'hi' ? `${patientName} के लिए ${docName} नियुक्त किए गए।` : `Appointed ${docName} to ${patientName}.`)
         : (lang === 'hi' ? `${patientName} से डॉक्टर हटाए गए।` : `Unassigned doctor from ${patientName}.`)
+    );
+  };
+
+  const handleAssignCaregiverToDoctor = (caregiverId, doctorId) => {
+    sound.playMatchSuccess();
+    const updated = assignCaregiverToDoctor(caregiverId, doctorId);
+    setUsers(updated);
+    const cgName = updated.find((u) => u.id === caregiverId)?.name || caregiverId;
+    const docName = doctorId ? updated.find((u) => u.id === doctorId)?.name : null;
+    notify(
+      docName
+        ? (lang === 'hi' ? `${cgName} को ${docName} की टीम में जोड़ा गया।` : `Assigned ${cgName} under ${docName}'s team.`)
+        : (lang === 'hi' ? `${cgName} को डॉक्टर की टीम से हटाया गया।` : `Unassigned ${cgName} from doctor team.`)
     );
   };
 
@@ -343,6 +357,7 @@ export default function AdminDashboard({
 
   const tabs = [
     { key: 'overview', icon: '📊', label: t.adminTabOverview },
+    { key: 'teams', icon: '🏥', label: lang === 'hi' ? 'डॉक्टर व टीम प्रबंधन' : 'Doctors & Teams' },
     ...(isSuperAdmin
       ? [{ key: 'approvals', icon: '⏳', label: lang === 'hi' ? `अनुमति अनुरोध (${pendingApprovals.length})` : `Approvals (${pendingApprovals.length})` }]
       : []),
@@ -454,6 +469,23 @@ export default function AdminDashboard({
             </>
           )}
           <button
+            type="button"
+            onClick={() => {
+              sound.playCardFlip();
+              setActiveTab('teams');
+            }}
+            className="elder-btn"
+            style={{
+              backgroundColor: '#38BDF8',
+              color: '#0F172A',
+              fontSize: '14px',
+              padding: '10px 18px',
+              minHeight: '44px'
+            }}
+          >
+            🏥 {lang === 'hi' ? 'डॉक्टर व टीम प्रबंधन' : 'Manage Doctors & Teams'}
+          </button>
+          <button
             onClick={() => {
               sound.playCardFlip();
               setCreateError('');
@@ -540,14 +572,27 @@ export default function AdminDashboard({
 
         <div style={kpiCardStyle('#2E7D32')}>
           <div style={kpiHeaderStyle}>
-            <span>{t.adminCaregiverLinks}</span>
+            <span>{lang === 'hi' ? 'देखभालकर्ता (Caregivers)' : 'Caregivers'}</span>
             <span style={{ fontSize: '22px' }}>🤝</span>
           </div>
           <div style={{ fontSize: '34px', fontWeight: '800', color: '#2E7D32' }}>
-            {caregivers.length} <span style={{ fontSize: '18px', color: 'var(--text-muted)', fontWeight: '600' }}>/ {admins.length} Admin</span>
+            {caregivers.length}
           </div>
           <div style={kpiSubStyle}>
             {caregivers.filter((c) => c.status === 'active').length} {lang === 'hi' ? 'सक्रिय देखभालकर्ता' : 'active caregivers'}
+          </div>
+        </div>
+
+        <div style={kpiCardStyle('#6D28D9')}>
+          <div style={kpiHeaderStyle}>
+            <span>{lang === 'hi' ? 'एडमिन (Admins)' : 'Admins'}</span>
+            <span style={{ fontSize: '22px' }}>🛡️</span>
+          </div>
+          <div style={{ fontSize: '34px', fontWeight: '800', color: '#6D28D9' }}>
+            {admins.length}
+          </div>
+          <div style={kpiSubStyle}>
+            {admins.filter((a) => a.status === 'active').length} {lang === 'hi' ? 'सक्रिय एडमिन' : 'active admins'}
           </div>
         </div>
 
@@ -1939,6 +1984,153 @@ export default function AdminDashboard({
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* DEDICATED PAGE: MANAGE DOCTORS, PATIENTS & CAREGIVER TEAMS */}
+      {activeTab === 'teams' && (
+        <div style={{
+          backgroundColor: 'white',
+          borderRadius: '24px',
+          padding: '28px',
+          boxShadow: 'var(--shadow-sm)',
+          border: '2px solid #BAE6FD',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '24px'
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div>
+              <span className="tag-badge" style={{ backgroundColor: '#E0F2FE', color: '#0369A1', marginBottom: '6px' }}>
+                🏥 {isSuperAdmin ? 'Super Admin Full Team Control' : 'Admin Doctor & Team Control'}
+              </span>
+              <h3 style={{ margin: '4px 0 0', fontSize: '22px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+                {lang === 'hi' ? 'डॉक्टर–रोगी एवं डॉक्टर–देखभालकर्ता टीम प्रबंधन' : 'Doctor ↔ Patient & Caregiver Team Management'}
+              </h3>
+              <p style={{ margin: '4px 0 0', fontSize: '14px', color: 'var(--text-muted)' }}>
+                {lang === 'hi'
+                  ? 'रोगी को डॉक्टर नियुक्त करें और प्रत्येक डॉक्टर को उनकी सहायक देखभालकर्ता टीम आवंटित करें। देखभालकर्ता बदलने पर नई देखभालकर्ता को पिछली सभी रिपोर्ट स्वतः मिल जाती हैं।'
+                  : 'Assign Doctors to Patients and Caregivers (assistants) under each Doctor. Reassigning a caregiver automatically carries over all previous patient reports, history & photos.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                sound.playCardFlip();
+                setActiveTab('overview');
+              }}
+              className="elder-btn"
+              style={{ backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: '14px', minHeight: '42px' }}
+            >
+              ◀ {lang === 'hi' ? 'डैशबोर्ड पर लौटें' : 'Back to Overview'}
+            </button>
+          </div>
+
+          {/* Section 1: Assign Caregivers under Doctors */}
+          <div style={{ backgroundColor: '#F8FAFC', borderRadius: '18px', padding: '20px', border: '1.5px solid #E2E8F0' }}>
+            <h4 style={{ margin: '0 0 12px', color: '#0369A1', fontSize: '17px' }}>
+              🤝 {lang === 'hi' ? '1. डॉक्टर की टीम में देखभालकर्ता नियुक्त करें' : '1. Assign Caregivers Under Doctors'}
+            </h4>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
+              {caregivers.map((cg) => (
+                <div key={cg.id} style={{ backgroundColor: 'white', padding: '14px', borderRadius: '14px', border: '1.5px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div>
+                    <strong style={{ color: 'var(--primary-purple)' }}>{cg.name}</strong>{' '}
+                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>({cg.id})</span>
+                  </div>
+                  <select
+                    value={cg.supervisingDoctorId || ''}
+                    onChange={(e) => handleAssignCaregiverToDoctor(cg.id, e.target.value)}
+                    style={{ width: '100%', padding: '9px 10px', borderRadius: '10px', border: '1.5px solid #7DD3FC', fontSize: '13px', fontWeight: '600', backgroundColor: 'white' }}
+                  >
+                    <option value="">-- {lang === 'hi' ? 'कोई डॉक्टर नहीं' : 'Unassigned to Doctor'} --</option>
+                    {doctors.map((doc) => (
+                      <option key={doc.id} value={doc.id} disabled={doc.status !== 'active'}>
+                        {doc.id} — {doc.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Section 2: Assign Doctors to Patients (Super Admin can also edit Caregiver directly) */}
+          <div style={{ backgroundColor: '#FAF5FF', borderRadius: '18px', padding: '20px', border: '1.5px solid #E9D5FF' }}>
+            <h4 style={{ margin: '0 0 12px', color: 'var(--primary-purple)', fontSize: '17px' }}>
+              🩺 {lang === 'hi' ? '2. रोगियों को डॉक्टर नियुक्त करें' : '2. Assign Doctors to Patients'}
+            </h4>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '12px' }}>
+              {patients.map((pt) => {
+                const currentCg = getCaregiverForPatient(pt.id, users);
+                return (
+                  <div key={pt.id} style={{ backgroundColor: 'white', padding: '14px', borderRadius: '14px', border: '1.5px solid #DDD6FE', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div>
+                      <strong style={{ color: 'var(--text-dark)' }}>{pt.name}</strong>{' '}
+                      <span style={{ fontSize: '12px', color: 'var(--primary-purple)', fontWeight: '700' }}>({pt.id})</span>
+                    </div>
+                    <label style={{ fontSize: '11px', fontWeight: '700', color: '#0369A1' }}>🩺 Consulting Doctor</label>
+                    <select
+                      value={pt.consultingDoctorId || ''}
+                      onChange={(e) => handleAssignDoctor(pt.id, e.target.value)}
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1.5px solid #7DD3FC', fontSize: '13px', fontWeight: '600' }}
+                    >
+                      <option value="">-- Unassigned --</option>
+                      {doctors.map((doc) => (
+                        <option key={doc.id} value={doc.id} disabled={doc.status !== 'active'}>{doc.id} — {doc.name}</option>
+                      ))}
+                    </select>
+                    {isSuperAdmin ? (
+                      <>
+                        <label style={{ fontSize: '11px', fontWeight: '700', color: '#15803D', marginTop: '2px' }}>👑 Super Admin Override — Caregiver</label>
+                        <select
+                          value={currentCg?.id || ''}
+                          onChange={(e) => handleAssignCaregiver(pt.id, e.target.value)}
+                          style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1.5px solid #86EFAC', fontSize: '13px', fontWeight: '600' }}
+                        >
+                          <option value="">-- Unassigned --</option>
+                          {caregivers.map((c) => (
+                            <option key={c.id} value={c.id} disabled={c.status !== 'active'}>{c.id} — {c.name}</option>
+                          ))}
+                        </select>
+                      </>
+                    ) : (
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                        🤝 Caregiver (set by Doctor): <strong>{currentCg ? currentCg.name : 'Unassigned'}</strong>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Section 3: Live Doctor Team Overview Cards */}
+          <div>
+            <h4 style={{ margin: '0 0 12px', color: 'var(--primary-purple)', fontSize: '17px' }}>
+              📋 {lang === 'hi' ? '3. प्रत्येक डॉक्टर की टीम सारांश' : '3. Doctor Team Overview'}
+            </h4>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
+              {doctors.map((doc) => {
+                const docPatients = patients.filter((p) => p.consultingDoctorId === doc.id);
+                const docCaregivers = caregivers.filter((c) => c.supervisingDoctorId === doc.id);
+                return (
+                  <div key={doc.id} style={{ backgroundColor: '#F8FAFC', borderRadius: '16px', padding: '18px', border: '2px solid #CBD5E1' }}>
+                    <div style={{ fontWeight: '800', fontSize: '16px', color: '#0369A1' }}>🩺 {doc.name} ({doc.id})</div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '10px' }}>{doc.specialty || 'Neuro-Geriatrics'}</div>
+                    <div style={{ fontSize: '13px', marginBottom: '6px' }}>
+                      <strong>Caregivers ({docCaregivers.length}):</strong>{' '}
+                      {docCaregivers.length > 0 ? docCaregivers.map((c) => c.name.split('(')[0].trim()).join(', ') : 'None assigned yet'}
+                    </div>
+                    <div style={{ fontSize: '13px' }}>
+                      <strong>Patients ({docPatients.length}):</strong>{' '}
+                      {docPatients.length > 0 ? docPatients.map((p) => `${p.id}: ${p.name.split('(')[0].trim()}`).join(', ') : 'None appointed yet'}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

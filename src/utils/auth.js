@@ -901,6 +901,18 @@ export function assignDoctorToPatient(patientId, doctorId) {
   return updated;
 }
 
+export function assignCaregiverToDoctor(caregiverId, doctorId) {
+  const users = getUsers();
+  const updated = users.map((u) => {
+    if (u.id === caregiverId && u.role === 'caregiver') {
+      return normalizeUser({ ...u, supervisingDoctorId: doctorId || '' });
+    }
+    return u;
+  });
+  writeStorage(USERS_STORAGE_KEY, updated, 'users');
+  return updated;
+}
+
 export function assignPatientToCaregiver(patientId, caregiverId) {
   const users = getUsers();
   const updated = users.map((u) => {
@@ -915,6 +927,14 @@ export function assignPatientToCaregiver(patientId, caregiverId) {
   });
 
   writeStorage(USERS_STORAGE_KEY, updated, 'users');
+
+  // Ensure clinical directives for this patient follow them to the newly reassigned caregiver
+  const currentGuidance = getGuidanceList();
+  const reassignedGuidance = currentGuidance.map((g) => (
+    g.patientId === patientId ? { ...g, caregiverId: caregiverId || '' } : g
+  ));
+  writeStorage(GUIDANCE_STORAGE_KEY, reassignedGuidance, 'guidance');
+
   return updated;
 }
 
