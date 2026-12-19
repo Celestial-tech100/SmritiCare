@@ -1,205 +1,412 @@
-import React, { useState } from 'react';
+import { useState, useEffect } from 'react';
+import Header from './components/Header';
+import HomePage from './components/HomePage';
+import AuthPage from './components/AuthPage';
+import PatientDashboard from './components/PatientDashboard';
+import DinCharya from './components/games/DinCharya';
+import TasveerPehchano from './components/games/TasveerPehchano';
+import SmritiMel from './components/games/SmritiMel';
+import LeftRightRecall from './components/games/LeftRightRecall';
+import RouteMapGame from './components/games/RouteMapGame';
+import CaregiverPin from './components/CaregiverPin';
+import CaregiverPortal from './components/CaregiverPortal';
+import AdminDashboard from './components/AdminDashboard';
+import DoctorDashboard from './components/DoctorDashboard';
+import ProfilePage from './components/ProfilePage';
+import BillingPortal from './components/BillingPortal';
+import SOSModal from './components/SOSModal';
+import { translations } from './utils/translations';
+import { speech } from './utils/speech';
+import { clearSession, getGuidanceList, getSession, getUsers } from './utils/auth';
+import { getConsultations, getInvoices } from './utils/billing';
+import { hydrateDatabase } from './utils/db';
+import {
+  GAMES_CATALOG,
+  getPatientProgress,
+  incrementPatientWater,
+  recordPatientGameWin,
+  setPatientMood,
+  togglePatientMedicine
+} from './utils/patientProgress';
 
-const CARD_SYMBOLS = ['🪔', '🥭', '🪷', '🛕', '🦚', '🐘', '🪕', '🛺'];
+function getScreenForRole(role) {
+  if (role === 'admin') return 'admin';
+  if (role === 'doctor') return 'doctor';
+  if (role === 'caregiver') return 'caregiver';
+  return 'dashboard';
+}
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState('dashboard'); // 'dashboard', 'game', 'caregiver', 'pin'
-  
-  // Patient Trackers
-  const [medsTaken, setMedsTaken] = useState(false);
-  const [highestRound, setHighestRound] = useState(1);
+  const [lang, setLang] = useState('hi'); // Default Hindi for North Indian localized experience
+  const [fontSize, setFontSize] = useState('normal'); // 'normal', 'large', 'xlarge'
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [currentUser, setCurrentUser] = useState(() => getSession());
+  const [currentScreen, setCurrentScreen] = useState(() => {
+    const existing = getSession();
+    return existing ? getScreenForRole(existing.role) : 'home';
+  });
+  const [authIntent, setAuthIntent] = useState({ mode: 'login', role: 'patient' });
+  const [isSOSOpen, setIsSOSOpen] = useState(false);
+  const [unlockBanner, setUnlockBanner] = useState('');
+  const [inspectedUser, setInspectedUser] = useState(null);
+  const [reportTargetPatientId, setReportTargetPatientId] = useState('SC-PAT-101');
+  const [dbSyncTick, setDbSyncTick] = useState(0);
 
-  // Caregiver PIN State
-  const [pinEntry, setPinEntry] = useState('');
-  const [pinError, setPinError] = useState(false);
+  const activePatientId = currentUser?.role === 'patient' ? currentUser.id : 'SC-PAT-101';
+  const activePatientUser =
+    currentUser?.role === 'patient'
+      ? (getUsers().find((u) => u.id === currentUser.id) || currentUser)
+      : (getUsers().find((u) => u.id === activePatientId) || null);
+  const [patientProgress, setPatientProgress] = useState(() => getPatientProgress(activePatientId));
 
-  // Game State
-  const [cards, setCards] = useState([]);
-  const [flipped, setFlipped] = useState([]);
-  const [solved, setSolved] = useState([]);
-  const [currentRound, setCurrentRound] = useState(1);
+  const t = translations[lang];
 
-  const startRound = (roundNumber) => {
-    const numPairs = Math.min(roundNumber + 1, CARD_SYMBOLS.length);
-    const symbolsForRound = CARD_SYMBOLS.slice(0, numPairs);
-    
-    const shuffled = [...symbolsForRound, ...symbolsForRound]
-      .sort(() => Math.random() - 0.5)
-      .map((symbol, id) => ({ id, symbol }));
+  // Hydrate persistent Database (Backend Server File DB + IndexedDB + LocalStorage) on startup
+  useEffect(() => {
+    let active = true;
+    getUsers();
+    getGuidanceList();
+    getInvoices();
+    getConsultations();
+    hydrateDatabase().then((res) => {
+      if (!active) return;
+      if (res?.hydrated) {
+        const refreshedSession = getSession();
+        setCurrentUser(refreshedSession);
+        const pid = refreshedSession?.role === 'patient' ? refreshedSession.id : 'SC-PAT-101';
+        setPatientProgress(getPatientProgress(pid));
+      }
+      setDbSyncTick((tick) => tick + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-    setCards(shuffled);
-    setFlipped([]);
-    setSolved([]);
-    setCurrentRound(roundNumber);
-    if (roundNumber > highestRound) setHighestRound(roundNumber);
-    setCurrentScreen('game');
+  // Sync Voice Engine
+  useEffect(() => {
+    speech.setEnabled(voiceEnabled);
+  }, [voiceEnabled]);
+
+  // Sync font size class to document body
+  useEffect(() => {
+    document.body.classList.remove('font-large', 'font-xlarge');
+    if (fontSize === 'large') document.body.classList.add('font-large');
+    if (fontSize === 'xlarge') document.body.classList.add('font-xlarge');
+  }, [fontSize]);
+
+  const handleToggleMed = (slot) => {
+    setPatientProgress(togglePatientMedicine(activePatientId, slot));
   };
 
-  const startGame = () => startRound(1);
+  const handleAddWater = () => {
+    setPatientProgress(incrementPatientWater(activePatientId));
+  };
 
-  const handleCardClick = (index) => {
-    if (flipped.length === 2 || flipped.includes(index) || solved.includes(index)) return;
-    
-    const newFlipped = [...flipped, index];
-    setFlipped(newFlipped);
+  const handleSelectMood = (mood) => {
+    setPatientProgress(setPatientMood(activePatientId, mood));
+  };
 
-    if (newFlipped.length === 2) {
-      const isMatch = cards[newFlipped[0]].symbol === cards[newFlipped[1]].symbol;
-      
-      setTimeout(() => {
-        if (isMatch) setSolved([...solved, newFlipped[0], newFlipped[1]]);
-        setFlipped([]);
-      }, 1000); 
+  const handleGameWin = (gameId, details = {}) => {
+    const { progress, unlockedNewGame } = recordPatientGameWin(activePatientId, gameId, details);
+    setPatientProgress(progress);
+    if (unlockedNewGame) {
+      const nextGame = GAMES_CATALOG.find((g) => g.id === unlockedNewGame);
+      if (nextGame) {
+        const msg = lang === 'hi'
+          ? `🎉 नया खेल खुल गया: ${nextGame.titleHi} (${nextGame.tierLabelHi})!`
+          : `🎉 New Tier Unlocked: ${nextGame.titleEn} (${nextGame.tierLabelEn})!`;
+        setUnlockBanner(msg);
+        setTimeout(() => setUnlockBanner(''), 5000);
+      }
     }
   };
 
-  const handlePinSubmit = () => {
-    if (pinEntry === '1234') {
-      setCurrentScreen('caregiver');
-      setPinEntry('');
-      setPinError(false);
-    } else {
-      setPinError(true);
-      setPinEntry('');
-    }
+  const handleOpenAuth = (mode = 'login', role = 'patient') => {
+    setAuthIntent({ mode, role });
+    setCurrentScreen('auth');
   };
+
+  const handleAuthSuccess = (user) => {
+    setCurrentUser(user);
+    const pid = user.role === 'patient' ? user.id : 'SC-PAT-101';
+    setPatientProgress(getPatientProgress(pid));
+    setUnlockBanner('');
+    setCurrentScreen(getScreenForRole(user.role));
+  };
+
+  const handleLogout = () => {
+    clearSession();
+    setCurrentUser(null);
+    setUnlockBanner('');
+    setCurrentScreen('home');
+  };
+
+  // Full-bleed dark-indigo Homepage and Auth views
+  if (currentScreen === 'home') {
+    return (
+      <>
+        <HomePage
+          lang={lang}
+          setLang={setLang}
+          t={t}
+          voiceEnabled={voiceEnabled}
+          setVoiceEnabled={setVoiceEnabled}
+          currentUser={currentUser}
+          onOpenAuth={handleOpenAuth}
+          onOpenPortal={() => setCurrentScreen(getScreenForRole(currentUser?.role))}
+          onOpenSOS={() => setIsSOSOpen(true)}
+        />
+        <SOSModal
+          isOpen={isSOSOpen}
+          onClose={() => setIsSOSOpen(false)}
+          t={t}
+          lang={lang}
+          patientUser={activePatientUser}
+        />
+      </>
+    );
+  }
+
+  if (currentScreen === 'auth') {
+    return (
+      <AuthPage
+        key={`${authIntent.mode}-${authIntent.role}`}
+        t={t}
+        lang={lang}
+        setLang={setLang}
+        initialMode={authIntent.mode}
+        initialRole={authIntent.role}
+        onAuthSuccess={handleAuthSuccess}
+        onBackHome={() => setCurrentScreen('home')}
+      />
+    );
+  }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: '100vh' }}>
-      
-      {/* Top App Bar */}
-      <header style={{ 
-        backgroundColor: 'var(--primary-purple)', color: 'white', padding: '24px 16px', 
-        textAlign: 'center', position: 'relative', boxShadow: '0 4px 12px rgba(0,0,0,0.15)', zIndex: 10
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: 'var(--bg-cream)' }}>
+      {/* Top Application Header */}
+      <Header
+        lang={lang}
+        setLang={setLang}
+        t={t}
+        fontSize={fontSize}
+        setFontSize={setFontSize}
+        voiceEnabled={voiceEnabled}
+        setVoiceEnabled={setVoiceEnabled}
+        currentScreen={currentScreen}
+        setCurrentScreen={setCurrentScreen}
+        currentUser={currentUser}
+        onGoHome={() => setCurrentScreen('home')}
+        onOpenProfile={() => {
+          setInspectedUser(null);
+          setCurrentScreen('profile');
+        }}
+        onOpenBilling={() => setCurrentScreen('billing')}
+        onLogout={handleLogout}
+        onOpenSOS={() => setIsSOSOpen(true)}
+      />
+
+      {unlockBanner && (
+        <div style={{
+          backgroundColor: '#1E123B',
+          color: '#FDE68A',
+          borderBottom: '3px solid #E89C19',
+          padding: '12px 20px',
+          textAlign: 'center',
+          fontWeight: '800',
+          fontSize: '17px'
+        }}>
+          {unlockBanner}
+        </div>
+      )}
+
+      {/* Main View Area */}
+      <main style={{
+        flex: 1,
+        padding: 'clamp(16px, 3.5vw, 36px)',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'center'
       }}>
-        {currentScreen === 'game' && (
-          <button 
-            onClick={() => setCurrentScreen('dashboard')}
-            style={{ position: 'absolute', left: '24px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--accent-gold)', fontSize: '18px', fontWeight: 'bold', cursor: 'pointer' }}
-          >
-            ◀ End Game
-          </button>
-        )}
-        
-        {/* Caregiver Portal Button */}
         {currentScreen === 'dashboard' && (
-          <button 
-            onClick={() => {
-              setPinEntry('');
-              setPinError(false);
-              setCurrentScreen('pin');
-            }}
-            style={{ position: 'absolute', right: '24px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'rgba(255,255,255,0.7)', fontSize: '24px', cursor: 'pointer' }}
-            title="Caregiver Portal"
-          >
-            ⚙️
-          </button>
+          <PatientDashboard
+            t={t}
+            lang={lang}
+            carePlan={activePatientUser?.carePlan || 'Smriti Basic'}
+            patientProgress={patientProgress}
+            onToggleMed={handleToggleMed}
+            onAddWater={handleAddWater}
+            onSelectMood={handleSelectMood}
+            onStartGame={(gameKey) => setCurrentScreen(gameKey)}
+            onOpenBilling={() => setCurrentScreen('billing')}
+          />
         )}
 
-        <h1 style={{ margin: 0, fontSize: 'clamp(26px, 4vw, 36px)', letterSpacing: '1px' }}>SmritiCare</h1>
-        <p style={{ margin: '8px 0 0 0', fontSize: 'clamp(18px, 2.5vw, 22px)', opacity: 0.9 }}>
-          {currentScreen === 'dashboard' ? 'Welcome back, Ji' : currentScreen === 'caregiver' ? 'Caregiver Dashboard' : currentScreen === 'pin' ? 'Security Access' : `Brain Training - Round ${currentRound}`}
-        </p>
-      </header>
+        {/* Game 1: Beginner (Easy) — Sequence Order */}
+        {currentScreen === 'dincharya' && (
+          <DinCharya
+            t={t}
+            lang={lang}
+            onEndGame={() => setCurrentScreen('dashboard')}
+            onWinGame={(details) => handleGameWin(1, details)}
+          />
+        )}
 
-      {/* Main Action Area */}
-      <main style={{ padding: '5%', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-        
-        {currentScreen === 'pin' ? (
-          /* CUSTOM PIN SCREEN */
-          <div style={{ textAlign: 'center', margin: '0 auto', padding: '40px', backgroundColor: 'white', borderRadius: '24px', maxWidth: '400px', width: '100%', boxShadow: '0 8px 24px rgba(0,0,0,0.1)' }}>
-            <h2 style={{ marginBottom: '10px', color: 'var(--primary-purple)' }}>Caregiver Access</h2>
-            <p style={{ color: pinError ? '#F44336' : '#666', marginBottom: '30px', fontWeight: pinError ? 'bold' : 'normal' }}>
-              {pinError ? 'Incorrect PIN. Try again.' : 'Enter 4-digit PIN (Hint: 1234)'}
-            </p>
-            <input 
-              type="password"
-              value={pinEntry}
-              onChange={(e) => setPinEntry(e.target.value)}
-              maxLength={4}
-              style={{ fontSize: '40px', letterSpacing: '15px', padding: '10px', width: '180px', textAlign: 'center', borderRadius: '12px', border: '2px solid var(--primary-purple)', marginBottom: '30px', outline: 'none' }}
-            />
-            <div style={{ display: 'flex', gap: '16px', justifyContent: 'center' }}>
-              <button onClick={() => setCurrentScreen('dashboard')} style={{ padding: '12px 24px', borderRadius: '12px', border: '2px solid #D0D0D0', backgroundColor: 'white', cursor: 'pointer', fontSize: '18px', fontWeight: 'bold', color: 'var(--text-dark)' }}>
-                Cancel
-              </button>
-              <button onClick={handlePinSubmit} style={{ padding: '12px 32px', borderRadius: '12px', border: 'none', backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontWeight: 'bold', cursor: 'pointer', fontSize: '18px', boxShadow: '0 4px 10px rgba(0,0,0,0.1)' }}>
-                Submit
-              </button>
-            </div>
-          </div>
-        ) : currentScreen === 'caregiver' ? (
-          /* CAREGIVER DASHBOARD */
-          <div style={{ maxWidth: '800px', margin: '0 auto', width: '100%' }}>
-            <h2 style={{ textAlign: 'center', marginBottom: '30px', color: 'var(--primary-purple)' }}>Daily Patient Summary</h2>
-            
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px' }}>
-              <div style={{ backgroundColor: 'white', padding: '30px', borderRadius: '16px', boxShadow: '0 4px 15px rgba(0,0,0,0.05)', textAlign: 'center', borderTop: `6px solid ${medsTaken ? 'var(--success-green)' : '#F44336'}` }}>
-                <h3 style={{ margin: '0 0 10px 0', color: '#666' }}>Morning Medicines</h3>
-                <div style={{ fontSize: '32px', fontWeight: 'bold', color: medsTaken ? 'var(--success-green)' : '#F44336' }}>
-                  {medsTaken ? '✅ Taken' : '❌ Pending'}
-                </div>
-              </div>
+        {/* Game 2: Intermediate (Normal) — Family Vault */}
+        {currentScreen === 'tasveer' && (
+          <TasveerPehchano
+            t={t}
+            lang={lang}
+            onEndGame={() => setCurrentScreen('dashboard')}
+            onWinGame={(details) => handleGameWin(2, details)}
+          />
+        )}
 
-              <div style={{ backgroundColor: 'white', padding: '30px', borderRadius: '16px', boxShadow: '0 4px 15px rgba(0,0,0,0.05)', textAlign: 'center', borderTop: '6px solid var(--accent-gold)' }}>
-                <h3 style={{ margin: '0 0 10px 0', color: '#666' }}>Cognitive Training</h3>
-                <div style={{ fontSize: '32px', fontWeight: 'bold', color: 'var(--text-dark)' }}>
-                  Reached Round {highestRound}
-                </div>
-              </div>
-            </div>
+        {/* Game 3: Advanced (Hard) — Tile Match */}
+        {currentScreen === 'smritimel' && (
+          <SmritiMel
+            t={t}
+            lang={lang}
+            highestRound={patientProgress.highestTileRound}
+            setHighestRound={() => {}}
+            onEndGame={() => setCurrentScreen('dashboard')}
+            onWinGame={(details) => handleGameWin(3, details)}
+          />
+        )}
 
-            <div style={{ marginTop: '40px', textAlign: 'center' }}>
-              <button onClick={() => setCurrentScreen('dashboard')} style={{ backgroundColor: 'var(--primary-purple)', color: 'white', padding: '15px 30px', borderRadius: '12px', border: 'none', fontSize: '18px', cursor: 'pointer', fontWeight: 'bold', boxShadow: '0 4px 10px rgba(0,0,0,0.15)' }}>
-                ◀ Return to Patient View
-              </button>
-            </div>
-          </div>
-        ) : currentScreen === 'dashboard' ? (
-          /* PATIENT DASHBOARD */
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '40px', width: '100%', maxWidth: '1000px', margin: '0 auto' }}>
-            <div onClick={() => setMedsTaken(!medsTaken)} style={{ backgroundColor: medsTaken ? 'var(--success-green)' : 'white', color: medsTaken ? 'white' : 'var(--text-dark)', padding: '40px 30px', borderRadius: '24px', cursor: 'pointer', textAlign: 'center', border: medsTaken ? 'none' : '2px solid #E0E0E0', boxShadow: '0 8px 24px rgba(0,0,0,0.08)', transition: 'all 0.3s ease', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '16px', minHeight: '240px' }}>
-              <div style={{ fontSize: 'clamp(50px, 6vw, 70px)', lineHeight: 1 }}>{medsTaken ? '✅' : '💊'}</div>
-              <h2 style={{ margin: 0, fontSize: 'clamp(26px, 3.5vw, 34px)' }}>{medsTaken ? 'Medicines Taken' : 'Morning Medicines'}</h2>
-              <p style={{ margin: 0, fontSize: 'clamp(18px, 2vw, 22px)', opacity: 0.8 }}>{medsTaken ? 'Great job staying healthy today!' : 'Tap here after taking your pills'}</p>
-            </div>
+        {/* Game 4: Expert — Left-Right Picture Thinking */}
+        {currentScreen === 'leftright' && (
+          <LeftRightRecall
+            t={t}
+            lang={lang}
+            onEndGame={() => setCurrentScreen('dashboard')}
+            onWinGame={(details) => handleGameWin(4, details)}
+          />
+        )}
 
-            <button onClick={startGame} style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', padding: '40px 30px', borderRadius: '24px', border: 'none', cursor: 'pointer', boxShadow: '0 8px 24px rgba(0,0,0,0.12)', transition: 'all 0.3s ease', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '16px', minHeight: '240px' }}>
-              <div style={{ fontSize: 'clamp(50px, 6vw, 70px)', lineHeight: 1 }}>🧩</div>
-              <h2 style={{ margin: 0, fontSize: 'clamp(28px, 4vw, 36px)', fontWeight: 'bold' }}>Play Memory Game</h2>
-              <p style={{ margin: 0, fontSize: 'clamp(18px, 2vw, 22px)', opacity: 0.9 }}>Daily brain training exercise</p>
-            </button>
-          </div>
-        ) : (
-          /* GAME SCREEN */
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', maxWidth: '1000px', margin: '0 auto' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '24px', width: '100%' }}>
-              {cards.map((card, index) => {
-                const isFlipped = flipped.includes(index) || solved.includes(index);
-                return (
-                  <div key={index} onClick={() => handleCardClick(index)} style={{ backgroundColor: isFlipped ? 'white' : 'var(--primary-purple)', border: '3px solid var(--primary-purple)', aspectRatio: '1 / 1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'clamp(40px, 6vw, 70px)', borderRadius: '20px', cursor: 'pointer', boxShadow: '0 6px 12px rgba(0,0,0,0.15)', transition: 'background-color 0.3s ease, transform 0.1s ease', transform: isFlipped ? 'scale(0.98)' : 'scale(1)' }}>
-                    {isFlipped ? card.symbol : '❓'}
-                  </div>
-                );
-              })}
-            </div>
-            
-            {solved.length === cards.length && (
-              <div style={{ marginTop: '40px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '24px' }}>
-                <div className="victory-animation" style={{ color: 'var(--success-green)', fontSize: 'clamp(32px, 6vw, 48px)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '2px' }}>
-                  🎉 Shabaash! 🎉
-                  <div style={{ fontSize: 'clamp(20px, 3vw, 28px)', color: 'var(--text-dark)', marginTop: '8px', textTransform: 'none', letterSpacing: 'normal' }}>Round {currentRound} Complete!</div>
-                </div>
-                
-                <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', justifyContent: 'center', marginTop: '16px' }}>
-                  <button onClick={() => setCurrentScreen('dashboard')} style={{ backgroundColor: 'white', color: 'var(--text-dark)', padding: '16px 32px', borderRadius: '12px', border: '2px solid #D0D0D0', fontSize: '20px', fontWeight: 'bold', cursor: 'pointer', boxShadow: '0 2px 5px rgba(0,0,0,0.05)' }}>🛑 End Game</button>
-                  <button onClick={() => startRound(currentRound + 1)} style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', padding: '16px 32px', borderRadius: '12px', border: 'none', fontSize: '20px', fontWeight: 'bold', cursor: 'pointer', boxShadow: '0 4px 15px rgba(255, 193, 7, 0.4)' }}>Play Next Round ➡️</button>
-                </div>
-              </div>
-            )}
-          </div>
+        {/* Game 5: Master — Route Map */}
+        {currentScreen === 'routemap' && (
+          <RouteMapGame
+            t={t}
+            lang={lang}
+            onEndGame={() => setCurrentScreen('dashboard')}
+            onWinGame={(details) => handleGameWin(5, details)}
+          />
+        )}
+
+        {currentScreen === 'pin' && (
+          <CaregiverPin
+            t={t}
+            lang={lang}
+            onCorrectPin={() => setCurrentScreen('caregiver')}
+            onCancel={() => setCurrentScreen('dashboard')}
+          />
+        )}
+
+        {currentScreen === 'caregiver' && (
+          <CaregiverPortal
+            key={`cg-${dbSyncTick}`}
+            t={t}
+            lang={lang}
+            currentUser={currentUser}
+            activePatientIdForSharedMode={currentUser?.role === 'patient' ? activePatientId : reportTargetPatientId}
+            onReturnToPatient={() => setCurrentScreen('dashboard')}
+            onOpenBilling={() => setCurrentScreen('billing')}
+          />
+        )}
+
+        {currentScreen === 'doctor' && (
+          <DoctorDashboard
+            key={`doc-${dbSyncTick}`}
+            lang={lang}
+            currentUser={currentUser}
+            onOpenClinicalReport={(pid) => {
+              setReportTargetPatientId(pid || 'SC-PAT-101');
+              setCurrentScreen('caregiver');
+            }}
+            onInspectProfile={(u) => {
+              setInspectedUser(u);
+              setCurrentScreen('profile');
+            }}
+            onOpenBilling={() => setCurrentScreen('billing')}
+          />
+        )}
+
+        {currentScreen === 'admin' && (
+          <AdminDashboard
+            key={`adm-${dbSyncTick}`}
+            t={t}
+            lang={lang}
+            currentUser={currentUser}
+            onOpenCaregiverPreview={() => setCurrentScreen('caregiver')}
+            onOpenPatientPreview={() => setCurrentScreen('dashboard')}
+            onInspectProfile={(u) => {
+              setInspectedUser(u);
+              setCurrentScreen('profile');
+            }}
+            onOpenBilling={() => setCurrentScreen('billing')}
+          />
+        )}
+
+        {currentScreen === 'profile' && (
+          <ProfilePage
+            key={(inspectedUser || currentUser)?.id || 'profile'}
+            lang={lang}
+            user={inspectedUser || currentUser}
+            onUserUpdated={(updatedUser) => {
+              if (currentUser && updatedUser.id === currentUser.id) {
+                setCurrentUser(updatedUser);
+              }
+              if (inspectedUser && updatedUser.id === inspectedUser.id) {
+                setInspectedUser(updatedUser);
+              }
+            }}
+            onBack={() => {
+              setInspectedUser(null);
+              setCurrentScreen(getScreenForRole(currentUser?.role));
+            }}
+          />
+        )}
+
+        {currentScreen === 'billing' && (
+          <BillingPortal
+            key={`bill-${dbSyncTick}`}
+            lang={lang}
+            currentUser={currentUser}
+            onUserUpdated={(updatedUser) => {
+              if (currentUser && updatedUser.id === currentUser.id) {
+                setCurrentUser(updatedUser);
+              }
+            }}
+            onBack={() => setCurrentScreen(getScreenForRole(currentUser?.role))}
+          />
         )}
       </main>
+
+      {/* Reassuring Footer */}
+      <footer style={{
+        textAlign: 'center',
+        padding: '20px 16px',
+        color: 'var(--text-muted)',
+        fontSize: '14px',
+        borderTop: '1px solid var(--border-soft)',
+        backgroundColor: 'white'
+      }}>
+        <div style={{ maxWidth: '1000px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+          <span>🪔 <strong>{t.appName}</strong> • {lang === 'hi' ? 'स्मार्ट इंडिया हैकाथॉन (SIH 2026) के लिए समर्पित' : 'Dedicated for Smart India Hackathon (SIH 2026)'}</span>
+          <span>{lang === 'hi' ? 'बुजुर्गों और देखभालकर्ताओं का सच्चा मित्र' : 'Empowering Elderly Care & Family Caregivers'}</span>
+        </div>
+      </footer>
+
+      {/* Emergency SOS Simulation Modal */}
+      <SOSModal
+        isOpen={isSOSOpen}
+        onClose={() => setIsSOSOpen(false)}
+        t={t}
+        lang={lang}
+      />
     </div>
   );
 }

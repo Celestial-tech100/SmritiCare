@@ -1,0 +1,1516 @@
+import { useState } from 'react';
+import {
+  addGuidance,
+  adminCreateUser,
+  assignPatientToCaregiver,
+  BLOOD_GROUPS,
+  deleteGuidance,
+  deleteUserById,
+  generateNextId,
+  getCaregiverForPatient,
+  getGuidanceList,
+  getUsers,
+  ROLE_META,
+  toggleUserStatus,
+  updateGuidanceStatus
+} from '../utils/auth';
+import { exportFullDatabaseJSON, getDatabaseStats } from '../utils/db';
+import { sound } from '../utils/audio';
+
+export default function AdminDashboard({
+  t,
+  lang,
+  currentUser,
+  onOpenCaregiverPreview,
+  onOpenPatientPreview,
+  onInspectProfile,
+  onOpenBilling
+}) {
+  const [users, setUsers] = useState(() => getUsers());
+  const [guidanceList, setGuidanceList] = useState(() => getGuidanceList());
+  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'allotments' | 'guidance' | 'directory'
+  const [roleFilter, setRoleFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [toastMsg, setToastMsg] = useState('');
+
+  // Create ID Modal state
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [newUserForm, setNewUserForm] = useState({
+    role: 'patient',
+    name: '',
+    email: '',
+    password: '',
+    customId: '',
+    age: '72',
+    bloodGroup: 'O+',
+    occupation: '',
+    phone: '+91 98000-00000',
+    emergencyContactName: '',
+    emergencyContactPhone: '',
+    city: 'Lucknow',
+    specialty: 'Family Caregiver',
+    licenseNo: 'NMC-UP-NEW',
+    consultationFee: '800',
+    department: 'Neuro-Geriatrics',
+    linkedPatientId: ''
+  });
+  const [createError, setCreateError] = useState('');
+
+  // Guidance Form state
+  const patients = users.filter((u) => u.role === 'patient');
+  const caregivers = users.filter((u) => u.role === 'caregiver');
+  const doctors = users.filter((u) => u.role === 'doctor');
+  const admins = users.filter((u) => u.role === 'admin');
+  const dbStats = getDatabaseStats();
+
+  const [guidanceForm, setGuidanceForm] = useState(() => ({
+    patientId: patients[0]?.id || 'SC-PAT-101',
+    focusArea: 'cognitive',
+    priority: 'important',
+    recommendedModule: 'Smriti Mel (Round 3)',
+    note: ''
+  }));
+
+  const unassignedPatients = patients.filter((p) => !getCaregiverForPatient(p.id, users));
+  const assignedPatientsCount = patients.length - unassignedPatients.length;
+  const pendingGuidanceCount = guidanceList.filter((g) => g.status === 'pending').length;
+
+  const notify = (msg) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(''), 3200);
+  };
+
+  const handleAssignCaregiver = (patientId, caregiverId) => {
+    sound.playMatchSuccess();
+    const updated = assignPatientToCaregiver(patientId, caregiverId);
+    setUsers(updated);
+    const patientName = updated.find((u) => u.id === patientId)?.name || patientId;
+    const cgName = caregiverId ? updated.find((u) => u.id === caregiverId)?.name : null;
+    notify(
+      cgName
+        ? (lang === 'hi' ? `${patientName} को ${cgName} को आवंटित किया गया।` : `Allotted ${patientName} to ${cgName}.`)
+        : (lang === 'hi' ? `${patientName} से देखभालकर्ता हटाया गया।` : `Unassigned caregiver from ${patientName}.`)
+    );
+  };
+
+  const handleToggleStatus = (userId) => {
+    if (currentUser && currentUser.id === userId) return;
+    sound.playCardFlip();
+    const updated = toggleUserStatus(userId);
+    setUsers(updated);
+  };
+
+  const handleDeleteUser = (userId) => {
+    if (currentUser && currentUser.id === userId) return;
+    sound.playGentleMiss();
+    const updated = deleteUserById(userId);
+    setUsers(updated);
+    notify(lang === 'hi' ? `आईडी ${userId} हटाया गया।` : `Removed ID ${userId}.`);
+  };
+
+  const handleCreateUserSubmit = (e) => {
+    e.preventDefault();
+    setCreateError('');
+    const res = adminCreateUser(newUserForm);
+    if (!res.ok) {
+      sound.playGentleMiss();
+      setCreateError(res.errorCode === 'duplicate' ? t.authErrDuplicate : t.authErrValidation);
+      return;
+    }
+    sound.playVictory();
+    setUsers(res.users);
+    setShowCreateModal(false);
+    setNewUserForm({
+      role: 'patient',
+      name: '',
+      email: '',
+      password: '',
+      customId: '',
+      age: '72',
+      bloodGroup: 'O+',
+      occupation: '',
+      phone: '+91 98000-00000',
+      emergencyContactName: '',
+      emergencyContactPhone: '',
+      city: 'Lucknow',
+      specialty: 'Family Caregiver',
+      licenseNo: 'NMC-UP-NEW',
+      consultationFee: '800',
+      department: 'Neuro-Geriatrics',
+      linkedPatientId: ''
+    });
+    notify(
+      lang === 'hi'
+        ? `नया आईडी ${res.createdUser.id} सफलतापूर्वक बनाया गया।`
+        : `Created new ID ${res.createdUser.id} successfully.`
+    );
+  };
+
+  const handlePublishGuidance = (e) => {
+    e.preventDefault();
+    if (!guidanceForm.note.trim()) return;
+    sound.playMatchSuccess();
+    const assignedCg = getCaregiverForPatient(guidanceForm.patientId, users);
+    const updated = addGuidance({
+      ...guidanceForm,
+      caregiverId: assignedCg?.id || '',
+      issuedBy: `${currentUser?.name || 'Admin'} (${currentUser?.id || 'SC-ADM-001'})`
+    });
+    setGuidanceList(updated);
+    setGuidanceForm((prev) => ({ ...prev, note: '' }));
+    notify(lang === 'hi' ? 'नैदानिक मार्गदर्शन सफलतापूर्वक जारी किया गया।' : 'Clinical guidance directive published.');
+  };
+
+  const handleGuidanceStatus = (id, status) => {
+    sound.playCardFlip();
+    setGuidanceList(updateGuidanceStatus(id, status));
+  };
+
+  const handleRemoveGuidance = (id) => {
+    sound.playGentleMiss();
+    setGuidanceList(deleteGuidance(id));
+  };
+
+  const filteredUsers = users.filter((u) => {
+    const matchesRole = roleFilter === 'all' || u.role === roleFilter;
+    const q = searchTerm.trim().toLowerCase();
+    const matchesSearch = !q ||
+      u.id.toLowerCase().includes(q) ||
+      u.name.toLowerCase().includes(q) ||
+      u.email.toLowerCase().includes(q);
+    return matchesRole && matchesSearch;
+  });
+
+  const tabs = [
+    { key: 'overview', icon: '📊', label: t.adminTabOverview },
+    { key: 'allotments', icon: '🔗', label: `${t.adminTabAllotments} (${patients.length})` },
+    { key: 'guidance', icon: '🩺', label: `${t.adminTabGuidance} (${guidanceList.length})` },
+    { key: 'directory', icon: '🪪', label: `${t.adminTabDirectory} (${users.length})` }
+  ];
+
+  return (
+    <div style={{ maxWidth: '1200px', margin: '0 auto', width: '100%', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+
+      {/* Toast Notification */}
+      {toastMsg && (
+        <div style={{
+          backgroundColor: '#1E123B',
+          color: '#FDE68A',
+          border: '1.5px solid #E89C19',
+          padding: '12px 20px',
+          borderRadius: '14px',
+          fontWeight: '700',
+          fontSize: '15px',
+          boxShadow: 'var(--shadow-md)',
+          textAlign: 'center'
+        }}>
+          ✅ {toastMsg}
+        </div>
+      )}
+
+      {/* Admin Command Banner */}
+      <div style={{
+        background: 'linear-gradient(135deg, #1A1038 0%, #341D6B 100%)',
+        color: 'white',
+        borderRadius: '24px',
+        padding: '26px 32px',
+        boxShadow: 'var(--shadow-md)',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: '16px',
+        border: '2px solid rgba(232, 156, 25, 0.45)'
+      }}>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+            <span className="tag-badge" style={{ backgroundColor: '#E89C19', color: '#170E2E' }}>
+              🛡️ {currentUser?.id || 'SC-ADM-001'} • ADMIN
+            </span>
+            <span className="tag-badge" style={{ backgroundColor: 'rgba(255,255,255,0.14)', color: '#E2E8F0' }}>
+              {patients.length} {lang === 'hi' ? 'रोगी' : 'Patients'} • {caregivers.length} {lang === 'hi' ? 'देखभालकर्ता' : 'Caregivers'} • {doctors.length} {lang === 'hi' ? 'डॉक्टर' : 'Doctors'}
+            </span>
+          </div>
+          <h2 style={{ margin: '4px 0', fontSize: 'clamp(22px, 3.2vw, 30px)', fontWeight: '800' }}>
+            {t.adminTitle}
+          </h2>
+          <p style={{ margin: 0, color: '#CBD5E1', fontSize: '15px' }}>
+            {t.adminSubtitle}
+          </p>
+        </div>
+
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <button
+            onClick={() => {
+              sound.playCardFlip();
+              setCreateError('');
+              setShowCreateModal(true);
+            }}
+            className="elder-btn"
+            style={{
+              backgroundColor: '#34D399',
+              color: '#064E3B',
+              fontSize: '14px',
+              padding: '10px 18px',
+              minHeight: '44px'
+            }}
+          >
+            {t.adminCreateUserBtn}
+          </button>
+          <button
+            onClick={() => {
+              sound.playCardFlip();
+              if (onOpenBilling) onOpenBilling();
+            }}
+            className="elder-btn"
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.14)',
+              color: 'white',
+              border: '1px solid rgba(255,255,255,0.3)',
+              fontSize: '14px',
+              padding: '10px 18px',
+              minHeight: '44px'
+            }}
+          >
+            💳 {lang === 'hi' ? 'शुल्क मंच' : 'Fees'}
+          </button>
+          <button
+            onClick={() => {
+              sound.playCardFlip();
+              onOpenCaregiverPreview();
+            }}
+            className="elder-btn"
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.14)',
+              color: 'white',
+              border: '1px solid rgba(255,255,255,0.3)',
+              fontSize: '14px',
+              padding: '10px 18px',
+              minHeight: '44px'
+            }}
+          >
+            📊 {t.caregiverPortal}
+          </button>
+          <button
+            onClick={() => {
+              sound.playCardFlip();
+              onOpenPatientPreview();
+            }}
+            className="elder-btn"
+            style={{
+              backgroundColor: '#E89C19',
+              color: '#170E2E',
+              fontSize: '14px',
+              padding: '10px 18px',
+              minHeight: '44px'
+            }}
+          >
+            🧓 {lang === 'hi' ? 'रोगी दृश्य' : 'Patient View'}
+          </button>
+        </div>
+      </div>
+
+      {/* 4 Live KPI Cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+        <div style={kpiCardStyle('#E89C19')}>
+          <div style={kpiHeaderStyle}>
+            <span>{t.adminActivePatients}</span>
+            <span style={{ fontSize: '22px' }}>🧓</span>
+          </div>
+          <div style={{ fontSize: '34px', fontWeight: '800', color: '#B45309' }}>
+            {patients.length}
+          </div>
+          <div style={kpiSubStyle}>
+            {assignedPatientsCount} {lang === 'hi' ? 'आवंटित' : 'allotted'} • {unassignedPatients.length} {lang === 'hi' ? 'प्रतीक्षारत' : 'unassigned'}
+          </div>
+        </div>
+
+        <div style={kpiCardStyle('#2E7D32')}>
+          <div style={kpiHeaderStyle}>
+            <span>{t.adminCaregiverLinks}</span>
+            <span style={{ fontSize: '22px' }}>🤝</span>
+          </div>
+          <div style={{ fontSize: '34px', fontWeight: '800', color: '#2E7D32' }}>
+            {caregivers.length} <span style={{ fontSize: '18px', color: 'var(--text-muted)', fontWeight: '600' }}>/ {admins.length} Admin</span>
+          </div>
+          <div style={kpiSubStyle}>
+            {caregivers.filter((c) => c.status === 'active').length} {lang === 'hi' ? 'सक्रिय देखभालकर्ता' : 'active caregivers'}
+          </div>
+        </div>
+
+        <div
+          onClick={() => {
+            sound.playCardFlip();
+            setActiveTab('allotments');
+          }}
+          style={{
+            ...kpiCardStyle(unassignedPatients.length > 0 ? '#D32F2F' : '#0288D1'),
+            cursor: 'pointer'
+          }}
+        >
+          <div style={kpiHeaderStyle}>
+            <span>{t.adminUnassignedAlert}</span>
+            <span style={{ fontSize: '22px' }}>{unassignedPatients.length > 0 ? '⚠️' : '✅'}</span>
+          </div>
+          <div style={{ fontSize: '34px', fontWeight: '800', color: unassignedPatients.length > 0 ? '#D32F2F' : '#0288D1' }}>
+            {unassignedPatients.length}
+          </div>
+          <div style={kpiSubStyle}>
+            {unassignedPatients.length > 0
+              ? (lang === 'hi' ? 'आवंटन के लिए क्लिक करें ➡️' : 'Click to allot caregiver ➡️')
+              : (lang === 'hi' ? 'सभी रोगी आवंटित हैं' : 'All patients have a caregiver')}
+          </div>
+        </div>
+
+        <div
+          onClick={() => {
+            sound.playCardFlip();
+            setActiveTab('guidance');
+          }}
+          style={{ ...kpiCardStyle('var(--primary-purple)'), cursor: 'pointer' }}
+        >
+          <div style={kpiHeaderStyle}>
+            <span>{t.adminTabGuidance}</span>
+            <span style={{ fontSize: '22px' }}>🩺</span>
+          </div>
+          <div style={{ fontSize: '34px', fontWeight: '800', color: 'var(--primary-purple)' }}>
+            {guidanceList.length}
+          </div>
+          <div style={kpiSubStyle}>
+            {pendingGuidanceCount} {lang === 'hi' ? 'देखभालकर्ता स्वीकृति बाकी' : 'pending acknowledgment'}
+          </div>
+        </div>
+      </div>
+
+      {/* Admin Workspace Sub-Navigation Tabs */}
+      <div style={{
+        display: 'flex',
+        gap: '10px',
+        flexWrap: 'wrap',
+        backgroundColor: 'white',
+        padding: '10px',
+        borderRadius: '18px',
+        boxShadow: 'var(--shadow-sm)',
+        border: '1px solid var(--border-soft)'
+      }}>
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              onClick={() => {
+                sound.playCardFlip();
+                setActiveTab(tab.key);
+              }}
+              style={{
+                flex: '1 1 180px',
+                padding: '12px 16px',
+                borderRadius: '12px',
+                border: 'none',
+                backgroundColor: isActive ? 'var(--primary-purple)' : '#F8FAFC',
+                color: isActive ? 'white' : 'var(--text-dark)',
+                fontWeight: '800',
+                fontSize: '14px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                transition: 'all 0.2s'
+              }}
+            >
+              <span>{tab.icon}</span>
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: OVERVIEW & TELEMETRY */}
+      {activeTab === 'overview' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))', gap: '22px' }}>
+            {/* Dark Indigo Graphical Telemetry Panel */}
+            <div style={{
+              backgroundColor: '#190F33',
+              color: 'white',
+              borderRadius: '24px',
+              padding: '26px',
+              boxShadow: 'var(--shadow-md)',
+              border: '1.5px solid rgba(139, 92, 246, 0.35)'
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', gap: '8px' }}>
+                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '800' }}>
+                  📈 {t.adminEngagementChart}
+                </h3>
+                <span style={{ color: '#34D399', fontWeight: '800', fontSize: '13px' }}>
+                  94% {lang === 'hi' ? 'अनुपालन' : 'Adherence'}
+                </span>
+              </div>
+
+              <div style={{ width: '100%', height: '190px' }}>
+                <svg viewBox="0 0 460 165" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
+                  <defs>
+                    <linearGradient id="adminGoldFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#FBBF24" stopOpacity="0.25" />
+                      <stop offset="100%" stopColor="#FBBF24" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+
+                  {[28, 66, 104, 140].map((y, i) => (
+                    <line
+                      key={i}
+                      x1="15"
+                      y1={y}
+                      x2="445"
+                      y2={y}
+                      stroke="rgba(148,163,184,0.22)"
+                      strokeWidth="1.5"
+                      strokeDasharray="6 6"
+                    />
+                  ))}
+
+                  <path
+                    d="M 28 124 C 95 110, 145 86, 232 76 C 315 66, 370 36, 434 26 L 434 140 L 28 140 Z"
+                    fill="url(#adminGoldFill)"
+                  />
+                  <path
+                    d="M 28 124 C 95 110, 145 86, 232 76 C 315 66, 370 36, 434 26"
+                    fill="none"
+                    stroke="#FBBF24"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M 28 134 C 95 125, 165 102, 232 96 C 305 90, 365 68, 434 56"
+                    fill="none"
+                    stroke="#A78BFA"
+                    strokeWidth="3"
+                    strokeDasharray="4 4"
+                    strokeLinecap="round"
+                  />
+
+                  <circle cx="232" cy="76" r="6" fill="#A78BFA" stroke="#190F33" strokeWidth="2" />
+                  <circle cx="434" cy="26" r="7" fill="#FBBF24" stroke="#190F33" strokeWidth="2" />
+
+                  {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d, i) => (
+                    <text key={d} x={28 + i * 67} y="158" fontSize="11" fill="#94A3B8" textAnchor="middle">
+                      {d}
+                    </text>
+                  ))}
+                </svg>
+              </div>
+              <div style={{ display: 'flex', gap: '18px', fontSize: '12px', color: '#CBD5E1', marginTop: '8px' }}>
+                <span>🟡 {lang === 'hi' ? 'संज्ञानात्मक सत्र' : 'Cognitive Sessions'}</span>
+                <span>🟣 {lang === 'hi' ? 'औसत सटीकता' : 'Mean Recall Accuracy'}</span>
+              </div>
+            </div>
+
+            {/* Security & Live Mapping Summary */}
+            <div style={{
+              backgroundColor: 'white',
+              borderRadius: '24px',
+              padding: '26px',
+              boxShadow: 'var(--shadow-sm)',
+              border: '1px solid var(--border-soft)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              gap: '16px'
+            }}>
+              <div>
+                <h3 style={{ margin: '0 0 14px', fontSize: '18px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+                  🔗 {lang === 'hi' ? 'रोगी–देखभालकर्ता त्वरित स्थिति' : 'Live Patient ↔ Caregiver Snapshot'}
+                </h3>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '16px' }}>
+                  {patients.map((p) => {
+                    const cg = getCaregiverForPatient(p.id, users);
+                    return (
+                      <div
+                        key={p.id}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          padding: '10px 14px',
+                          borderRadius: '12px',
+                          backgroundColor: cg ? '#F8FAFC' : '#FEF2F2',
+                          border: cg ? '1px solid #E2E8F0' : '1px solid #FECACA',
+                          fontSize: '13px',
+                          gap: '8px'
+                        }}
+                      >
+                        <div>
+                          <strong style={{ color: 'var(--primary-purple)' }}>{p.id}</strong> • {p.name}
+                        </div>
+                        <span style={{ fontWeight: '700', color: cg ? 'var(--success-green)' : 'var(--alert-red)', flexShrink: 0 }}>
+                          {cg ? `🤝 ${cg.id}` : `⚠️ ${t.adminUnassignedLabel}`}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <h4 style={{ margin: '0 0 8px', fontSize: '14px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span>🗄️ {lang === 'hi' ? 'डेटाबेस स्थिति' : 'Database'}: {dbStats.engine}</span>
+                  <span className="tag-badge" style={{
+                    backgroundColor: dbStats.serverConnected ? 'var(--success-green-light)' : '#FEF3C7',
+                    color: dbStats.serverConnected ? 'var(--success-green)' : '#92400E',
+                    fontSize: '11px'
+                  }}>
+                    {dbStats.serverConnected
+                      ? (lang === 'hi' ? '🟢 सर्वर DB सिंक सक्रिय' : '🟢 Server DB Synced')
+                      : (lang === 'hi' ? '🟡 ब्राउज़र स्थानीय DB' : '🟡 Local Browser DB')}
+                  </span>
+                </h4>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                  <span className="tag-badge" style={{ backgroundColor: '#EDE9FE', color: 'var(--primary-purple)' }}>
+                    Profiles: {dbStats.usersCount}
+                  </span>
+                  <span className="tag-badge" style={{ backgroundColor: 'var(--success-green-light)', color: 'var(--success-green)' }}>
+                    Reports: {dbStats.patientRecordsCount}
+                  </span>
+                  <span className="tag-badge" style={{ backgroundColor: 'var(--accent-gold-soft)', color: '#B45309' }}>
+                    Invoices: {dbStats.invoicesCount}
+                  </span>
+                  <span className="tag-badge" style={{ backgroundColor: '#E0F2FE', color: '#0369A1' }}>
+                    Consults: {dbStats.consultationsCount}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playCardFlip();
+                    const json = exportFullDatabaseJSON();
+                    const blob = new Blob([json], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `smriticare-db-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    notify(lang === 'hi' ? 'डेटाबेस बैकअप डाउनलोड हो गया।' : 'SmritiCareDB JSON backup downloaded.');
+                  }}
+                  style={{
+                    backgroundColor: '#F3F0F9',
+                    border: '1px solid #C4B5FD',
+                    color: 'var(--primary-purple)',
+                    borderRadius: '10px',
+                    padding: '7px 14px',
+                    fontSize: '12px',
+                    fontWeight: '800',
+                    cursor: 'pointer'
+                  }}
+                >
+                  ⬇️ {lang === 'hi' ? 'डेटाबेस बैकअप (JSON)' : 'Export SmritiCareDB (JSON)'}
+                </button>
+              </div>
+
+              <div>
+                <h4 style={{ margin: '0 0 8px', fontSize: '14px', color: 'var(--text-muted)' }}>
+                  🔐 {t.adminSecurityCard}
+                </h4>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <span className="tag-badge" style={{ backgroundColor: 'var(--success-green-light)', color: 'var(--success-green)' }}>
+                    ✓ .map Protected
+                  </span>
+                  <span className="tag-badge" style={{ backgroundColor: '#EDE9FE', color: 'var(--primary-purple)' }}>
+                    ✓ Bilingual HI/EN
+                  </span>
+                  <span className="tag-badge" style={{ backgroundColor: 'var(--accent-gold-soft)', color: '#B45309' }}>
+                    ✓ {admins.length} Admin • {doctors.length} Doc
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: PATIENT-CAREGIVER ALLOTMENTS */}
+      {activeTab === 'allotments' && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '24px', alignItems: 'start' }}>
+          {/* Left: Every Patient & Who Is Seeing Them */}
+          <div style={{
+            backgroundColor: 'white',
+            borderRadius: '24px',
+            padding: '26px',
+            boxShadow: 'var(--shadow-sm)',
+            border: '1px solid var(--border-soft)'
+          }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: '20px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+              🧓 {lang === 'hi' ? 'कौन सा रोगी किस देखभालकर्ता के पास है' : 'Patient Care Allotment'}
+            </h3>
+            <p style={{ margin: '0 0 18px', fontSize: '14px', color: 'var(--text-muted)' }}>
+              {lang === 'hi'
+                ? 'किसी भी रोगी के लिए देखभालकर्ता तुरंत बदलें या नया आवंटन करें।'
+                : 'Assign or reassign a caregiver to any patient in real time.'}
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {patients.map((patient) => {
+                const assignedCg = getCaregiverForPatient(patient.id, users);
+                return (
+                  <div
+                    key={patient.id}
+                    style={{
+                      padding: '18px',
+                      borderRadius: '18px',
+                      backgroundColor: assignedCg ? '#FAFAFA' : '#FFF5F5',
+                      border: assignedCg ? '2px solid #E5E7EB' : '2px solid #FCA5A5',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', flexWrap: 'wrap' }}>
+                      <div>
+                        <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--primary-purple)' }}>
+                          {patient.id} • {patient.city || 'North India'} ({patient.age || 72}y)
+                        </span>
+                        <div style={{ fontSize: '17px', fontWeight: '800', color: 'var(--text-dark)' }}>
+                          {patient.name}
+                        </div>
+                        <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                          {patient.condition || 'Cognitive Care'}
+                        </div>
+                      </div>
+
+                      <span style={{
+                        padding: '5px 12px',
+                        borderRadius: '999px',
+                        fontSize: '12px',
+                        fontWeight: '800',
+                        backgroundColor: assignedCg ? 'var(--success-green-light)' : 'var(--alert-red-soft)',
+                        color: assignedCg ? 'var(--success-green)' : 'var(--alert-red)'
+                      }}>
+                        {assignedCg ? `✓ ${assignedCg.name.split('(')[0].trim()}` : `⚠️ ${t.adminUnassignedLabel}`}
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      <label style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-muted)' }}>
+                        {t.adminAssignCaregiver}:
+                      </label>
+                      <select
+                        value={assignedCg?.id || ''}
+                        onChange={(e) => handleAssignCaregiver(patient.id, e.target.value)}
+                        style={{
+                          flex: 1,
+                          minWidth: '200px',
+                          padding: '10px 12px',
+                          borderRadius: '12px',
+                          border: '2px solid var(--primary-purple-light)',
+                          fontSize: '14px',
+                          fontWeight: '600',
+                          backgroundColor: 'white',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <option value="">-- {t.adminUnassignedLabel} --</option>
+                        {caregivers.map((cg) => (
+                          <option key={cg.id} value={cg.id} disabled={cg.status !== 'active'}>
+                            {cg.id} — {cg.name} {cg.status !== 'active' ? '(Suspended)' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Right: Caregiver Workload & Assigned Patients */}
+          <div style={{
+            backgroundColor: 'white',
+            borderRadius: '24px',
+            padding: '26px',
+            boxShadow: 'var(--shadow-sm)',
+            border: '1px solid var(--border-soft)'
+          }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: '20px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+              🤝 {t.adminCaregiverWorkload}
+            </h3>
+            <p style={{ margin: '0 0 18px', fontSize: '14px', color: 'var(--text-muted)' }}>
+              {lang === 'hi'
+                ? 'प्रत्येक देखभालकर्ता के पास कितने रोगी हैं और किसे देखना है।'
+                : 'Live caseload distribution across all registered caregivers.'}
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {caregivers.map((cg) => {
+                const assignedList = (cg.assignedPatientIds || [])
+                  .map((pid) => patients.find((p) => p.id === pid))
+                  .filter(Boolean);
+                const loadPercent = Math.min(100, assignedList.length * 33);
+
+                return (
+                  <div
+                    key={cg.id}
+                    style={{
+                      padding: '18px',
+                      borderRadius: '18px',
+                      backgroundColor: '#F8FAFC',
+                      border: '2px solid #E2E8F0'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px' }}>
+                      <div>
+                        <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--success-green)' }}>
+                          {cg.id} • {cg.specialty || 'Caregiver'}
+                        </span>
+                        <div style={{ fontSize: '17px', fontWeight: '800', color: 'var(--text-dark)' }}>
+                          {cg.name}
+                        </div>
+                      </div>
+                      <span className="tag-badge" style={{ backgroundColor: '#EDE9FE', color: 'var(--primary-purple)' }}>
+                        {assignedList.length} {t.adminPatientsAssignedCount}
+                      </span>
+                    </div>
+
+                    {/* Workload Bar */}
+                    <div style={{ height: '8px', backgroundColor: '#E2E8F0', borderRadius: '999px', overflow: 'hidden', marginBottom: '12px' }}>
+                      <div style={{
+                        width: `${loadPercent}%`,
+                        height: '100%',
+                        backgroundColor: assignedList.length >= 3 ? '#E89C19' : 'var(--success-green)',
+                        transition: 'width 0.3s'
+                      }} />
+                    </div>
+
+                    {/* Assigned Patient Chips */}
+                    {assignedList.length > 0 ? (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        {assignedList.map((pt) => (
+                          <div
+                            key={pt.id}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '8px',
+                              backgroundColor: 'white',
+                              border: '1px solid #CBD5E1',
+                              borderRadius: '999px',
+                              padding: '5px 12px',
+                              fontSize: '13px',
+                              fontWeight: '600'
+                            }}
+                          >
+                            <span>🧓 {pt.id}: {pt.name.split('(')[0].trim()}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleAssignCaregiver(pt.id, '')}
+                              title="Unassign"
+                              style={{
+                                border: 'none',
+                                background: 'none',
+                                color: 'var(--alert-red)',
+                                fontWeight: '800',
+                                cursor: 'pointer',
+                                padding: 0
+                              }}
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: '13px', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                        {lang === 'hi' ? 'अभी कोई रोगी आवंटित नहीं है।' : 'No patients allotted yet.'}
+                      </div>
+                    )}
+
+                    {/* Quick Allot Unassigned Patient */}
+                    {unassignedPatients.length > 0 && cg.status === 'active' && (
+                      <div style={{ marginTop: '12px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        {unassignedPatients.map((up) => (
+                          <button
+                            key={up.id}
+                            type="button"
+                            onClick={() => handleAssignCaregiver(up.id, cg.id)}
+                            style={{
+                              backgroundColor: 'var(--accent-gold-soft)',
+                              border: '1px solid var(--accent-gold)',
+                              color: '#92400E',
+                              borderRadius: '10px',
+                              padding: '6px 12px',
+                              fontSize: '12px',
+                              fontWeight: '800',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            + {lang === 'hi' ? `आवंटित करें: ${up.id}` : `Allot ${up.id}`}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: GUIDANCE & CARE DIRECTIVES */}
+      {activeTab === 'guidance' && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '24px', alignItems: 'start' }}>
+          {/* Issue Guidance Form */}
+          <div style={{
+            backgroundColor: 'white',
+            borderRadius: '24px',
+            padding: '28px',
+            boxShadow: 'var(--shadow-sm)',
+            border: '2px solid var(--primary-purple-light)'
+          }}>
+            <h3 style={{ margin: '0 0 16px', fontSize: '20px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+              🩺 {t.adminIssueGuidance}
+            </h3>
+
+            <form onSubmit={handlePublishGuidance} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div>
+                <label style={labelStyle}>{t.adminGuidanceTarget}</label>
+                <select
+                  value={guidanceForm.patientId}
+                  onChange={(e) => setGuidanceForm({ ...guidanceForm, patientId: e.target.value })}
+                  style={fieldStyle}
+                >
+                  {patients.map((p) => {
+                    const cg = getCaregiverForPatient(p.id, users);
+                    return (
+                      <option key={p.id} value={p.id}>
+                        {p.id} — {p.name} {cg ? `(Caregiver: ${cg.id})` : '(Unassigned)'}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={labelStyle}>{t.adminGuidanceFocus}</label>
+                  <select
+                    value={guidanceForm.focusArea}
+                    onChange={(e) => setGuidanceForm({ ...guidanceForm, focusArea: e.target.value })}
+                    style={fieldStyle}
+                  >
+                    <option value="cognitive">{lang === 'hi' ? 'संज्ञानात्मक अभ्यास' : 'Cognitive Therapy'}</option>
+                    <option value="medication">{lang === 'hi' ? 'दवा व जल-पान' : 'Medication & Hydration'}</option>
+                    <option value="sundowning">{lang === 'hi' ? 'संध्याकाल शांत देखभाल' : 'Sundowning / Mood'}</option>
+                    <option value="safety">{lang === 'hi' ? 'सुरक्षा व जीपीएस' : 'Safety & Geofence'}</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={labelStyle}>{t.adminGuidancePriority}</label>
+                  <select
+                    value={guidanceForm.priority}
+                    onChange={(e) => setGuidanceForm({ ...guidanceForm, priority: e.target.value })}
+                    style={fieldStyle}
+                  >
+                    <option value="routine">{lang === 'hi' ? 'सामान्य' : 'Routine'}</option>
+                    <option value="important">{lang === 'hi' ? 'महत्वपूर्ण' : 'Important'}</option>
+                    <option value="urgent">{lang === 'hi' ? 'अत्यावश्यक' : 'Urgent'}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label style={labelStyle}>{t.adminGuidanceModule}</label>
+                <select
+                  value={guidanceForm.recommendedModule}
+                  onChange={(e) => setGuidanceForm({ ...guidanceForm, recommendedModule: e.target.value })}
+                  style={fieldStyle}
+                >
+                  <option value="Smriti Mel (Round 3)">🧩 Smriti Mel (3D Tile Match)</option>
+                  <option value="Tasveer Pehchano">📸 Tasveer Pehchano (Family Vault)</option>
+                  <option value="Din-Charya Routine Sequencer">🌅 Din-Charya (Routine Sequencer)</option>
+                  <option value="Hydration + Evening Pill Check">💊 Meds + Jal-Paan Focus</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={labelStyle}>{t.adminGuidanceNote}</label>
+                <textarea
+                  required
+                  rows={4}
+                  value={guidanceForm.note}
+                  onChange={(e) => setGuidanceForm({ ...guidanceForm, note: e.target.value })}
+                  placeholder={lang === 'hi'
+                    ? 'उदा. शाम 5 बजे से पहले परिवार की तस्वीरों वाला अभ्यास करवाएं और 8 गिलास पानी सुनिश्चित करें...'
+                    : 'e.g. Guide 10 mins of Tasveer Pehchano before 5 PM and monitor afternoon medication adherence...'}
+                  style={{ ...fieldStyle, resize: 'vertical' }}
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="elder-btn"
+                style={{
+                  backgroundColor: 'var(--accent-gold)',
+                  color: 'var(--text-dark)',
+                  width: '100%',
+                  fontSize: '16px'
+                }}
+              >
+                📤 {t.adminGuidanceSubmit}
+              </button>
+            </form>
+          </div>
+
+          {/* Active Guidance Directives Feed */}
+          <div style={{
+            backgroundColor: 'white',
+            borderRadius: '24px',
+            padding: '28px',
+            boxShadow: 'var(--shadow-sm)',
+            border: '1px solid var(--border-soft)'
+          }}>
+            <h3 style={{ margin: '0 0 16px', fontSize: '20px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+              📋 {t.adminActiveDirectives}
+            </h3>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {guidanceList.map((g) => {
+                const pt = patients.find((p) => p.id === g.patientId);
+                const cg = users.find((u) => u.id === g.caregiverId) || getCaregiverForPatient(g.patientId, users);
+                const priorityStyle = g.priority === 'urgent'
+                  ? { bg: 'var(--alert-red-soft)', fg: 'var(--alert-red)' }
+                  : g.priority === 'important'
+                    ? { bg: 'var(--accent-gold-soft)', fg: '#B45309' }
+                    : { bg: '#EEF2FF', fg: '#4338CA' };
+
+                return (
+                  <div
+                    key={g.id}
+                    style={{
+                      padding: '18px',
+                      borderRadius: '18px',
+                      backgroundColor: '#FAFAFA',
+                      border: '1.5px solid #E5E7EB',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span className="tag-badge" style={{ backgroundColor: priorityStyle.bg, color: priorityStyle.fg }}>
+                          {g.priority}
+                        </span>
+                        <span style={{ fontSize: '13px', fontWeight: '800', color: 'var(--primary-purple)' }}>
+                          {g.patientId} {pt ? `(${pt.name.split('(')[0].trim()})` : ''}
+                        </span>
+                      </div>
+
+                      <span style={{
+                        fontSize: '12px',
+                        fontWeight: '800',
+                        color: g.status === 'completed' ? 'var(--success-green)' : g.status === 'acknowledged' ? '#0288D1' : '#B45309'
+                      }}>
+                        ● {g.status.toUpperCase()}
+                      </span>
+                    </div>
+
+                    <div style={{ fontSize: '14px', color: 'var(--text-dark)', lineHeight: 1.5 }}>
+                      {g.note}
+                    </div>
+
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
+                      <span>🧩 {g.recommendedModule}</span>
+                      <span>🤝 {cg ? `${cg.name.split('(')[0].trim()} (${cg.id})` : t.adminUnassignedLabel}</span>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', borderTop: '1px solid #EEE', paddingTop: '10px' }}>
+                      {g.status !== 'completed' && (
+                        <button
+                          type="button"
+                          onClick={() => handleGuidanceStatus(g.id, 'completed')}
+                          style={miniBtnStyle('#E8F5E9', '#2E7D32')}
+                        >
+                          ✓ {t.cgMarkDone}
+                        </button>
+                      )}
+                      {g.status === 'pending' && (
+                        <button
+                          type="button"
+                          onClick={() => handleGuidanceStatus(g.id, 'acknowledged')}
+                          style={miniBtnStyle('#E1F5FE', '#0288D1')}
+                        >
+                          {t.cgAcknowledge}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveGuidance(g.id)}
+                        style={miniBtnStyle('#FFEBEE', '#D32F2F')}
+                      >
+                        🗑️ {t.adminDeleteUser}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: MANAGE IDS & ACCOUNTS */}
+      {activeTab === 'directory' && (
+        <div style={{
+          backgroundColor: 'white',
+          borderRadius: '24px',
+          padding: '28px',
+          boxShadow: 'var(--shadow-sm)',
+          border: '1px solid var(--border-soft)'
+        }}>
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
+            marginBottom: '20px'
+          }}>
+            <h3 style={{ margin: 0, fontSize: '20px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+              🪪 {t.adminDirectoryTitle}
+            </h3>
+
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder={lang === 'hi' ? 'ID या नाम खोजें...' : 'Search ID, name or email...'}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '999px',
+                  border: '1.5px solid #CBD5E1',
+                  fontSize: '13px',
+                  outline: 'none'
+                }}
+              />
+
+              {[
+                { key: 'all', label: t.adminFilterAll },
+                { key: 'patient', label: t.authRolePatient },
+                { key: 'caregiver', label: t.authRoleCaregiver },
+                { key: 'doctor', label: t.authRoleDoctor },
+                { key: 'admin', label: t.authRoleAdmin }
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  onClick={() => {
+                    sound.playCardFlip();
+                    setRoleFilter(tab.key);
+                  }}
+                  style={{
+                    padding: '8px 14px',
+                    borderRadius: '999px',
+                    border: roleFilter === tab.key ? 'none' : '1px solid #CBD5E1',
+                    backgroundColor: roleFilter === tab.key ? 'var(--primary-purple)' : 'white',
+                    color: roleFilter === tab.key ? 'white' : 'var(--text-dark)',
+                    fontSize: '13px',
+                    fontWeight: '700',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' }}>
+              <thead>
+                <tr style={{ borderBottom: '2px solid #E2E8F0', color: 'var(--text-muted)' }}>
+                  <th style={thStyle}>ID</th>
+                  <th style={thStyle}>{lang === 'hi' ? 'नाम' : 'Name'}</th>
+                  <th style={thStyle}>{lang === 'hi' ? 'भूमिका' : 'Role'}</th>
+                  <th style={thStyle}>{lang === 'hi' ? 'ईमेल' : 'Email'}</th>
+                  <th style={thStyle}>{lang === 'hi' ? 'आवंटन / विवरण' : 'Allotment / Info'}</th>
+                  <th style={thStyle}>{lang === 'hi' ? 'स्थिति' : 'Status'}</th>
+                  <th style={thStyle}>{lang === 'hi' ? 'कार्रवाई' : 'Actions'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredUsers.map((u) => {
+                  const meta = ROLE_META[u.role] || ROLE_META.patient;
+                  const isSelf = currentUser && currentUser.id === u.id;
+                  const isActive = u.status === 'active';
+                  const seenBy = u.role === 'patient' ? getCaregiverForPatient(u.id, users) : null;
+
+                  return (
+                    <tr key={u.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                      <td style={{ ...tdStyle, fontWeight: '800', color: 'var(--primary-purple)' }}>{u.id}</td>
+                      <td style={{ ...tdStyle, fontWeight: '600' }}>{u.name}</td>
+                      <td style={tdStyle}>
+                        <span style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '4px 10px',
+                          borderRadius: '999px',
+                          backgroundColor: '#F3F0F9',
+                          color: 'var(--primary-purple)',
+                          fontWeight: '700',
+                          fontSize: '12px'
+                        }}>
+                          {meta.icon} {lang === 'hi' ? meta.labelHi : meta.labelEn}
+                        </span>
+                      </td>
+                      <td style={{ ...tdStyle, color: 'var(--text-muted)' }}>{u.email}</td>
+                      <td style={{ ...tdStyle, color: 'var(--text-muted)' }}>
+                        {u.role === 'patient'
+                          ? (seenBy ? `Seen by ${seenBy.id}` : t.adminUnassignedLabel)
+                          : u.role === 'caregiver'
+                            ? ((u.assignedPatientIds || []).length > 0 ? `Caring for: ${(u.assignedPatientIds || []).join(', ')}` : 'No patients')
+                            : (u.department || u.createdAt)}
+                      </td>
+                      <td style={tdStyle}>
+                        <span style={{
+                          color: isActive ? 'var(--success-green)' : 'var(--alert-red)',
+                          fontWeight: '800',
+                          fontSize: '13px'
+                        }}>
+                          {isActive ? `● ${t.adminActiveLabel}` : `● ${t.adminSuspendedLabel}`}
+                        </span>
+                      </td>
+                      <td style={tdStyle}>
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                          {onInspectProfile && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                sound.playCardFlip();
+                                onInspectProfile(u);
+                              }}
+                              style={{
+                                padding: '6px 10px',
+                                borderRadius: '8px',
+                                border: '1px solid #C4B5FD',
+                                backgroundColor: '#F5F2FA',
+                                color: 'var(--primary-purple)',
+                                fontWeight: '700',
+                                fontSize: '12px',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              🪪 Profile
+                            </button>
+                          )}
+                          <button
+                            disabled={isSelf}
+                            onClick={() => handleToggleStatus(u.id)}
+                            style={{
+                              padding: '6px 12px',
+                              borderRadius: '8px',
+                              border: '1px solid #CBD5E1',
+                              backgroundColor: isSelf ? '#F1F5F9' : 'white',
+                              color: isSelf ? '#94A3B8' : 'var(--text-dark)',
+                              fontWeight: '700',
+                              fontSize: '12px',
+                              cursor: isSelf ? 'not-allowed' : 'pointer'
+                            }}
+                          >
+                            {isActive ? t.adminSuspend : t.adminActivate}
+                          </button>
+                          {!isSelf && (
+                            <button
+                              onClick={() => handleDeleteUser(u.id)}
+                              style={{
+                                padding: '6px 10px',
+                                borderRadius: '8px',
+                                border: '1px solid #FECACA',
+                                backgroundColor: '#FEF2F2',
+                                color: '#DC2626',
+                                fontWeight: '700',
+                                fontSize: '12px',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              {t.adminDeleteUser}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* CREATE NEW ROLE ID MODAL */}
+      {showCreateModal && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          backgroundColor: 'rgba(0,0,0,0.65)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999,
+          padding: '20px'
+        }}>
+          <div style={{
+            backgroundColor: 'white',
+            borderRadius: '24px',
+            maxWidth: '520px',
+            width: '100%',
+            padding: '30px',
+            border: '3px solid var(--primary-purple)',
+            maxHeight: '90vh',
+            overflowY: 'auto'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
+              <h3 style={{ margin: 0, color: 'var(--primary-purple)', fontSize: '22px' }}>
+                {t.adminCreateUserBtn}
+              </h3>
+              <button
+                onClick={() => setShowCreateModal(false)}
+                style={{ border: 'none', background: 'none', fontSize: '22px', cursor: 'pointer' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateUserSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div>
+                <label style={labelStyle}>{t.authSelectRole}</label>
+                <select
+                  value={newUserForm.role}
+                  onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}
+                  style={fieldStyle}
+                >
+                  <option value="patient">{t.authRolePatient}</option>
+                  <option value="caregiver">{t.authRoleCaregiver}</option>
+                  <option value="doctor">{t.authRoleDoctor}</option>
+                  <option value="admin">{t.authRoleAdmin}</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={labelStyle}>{t.authNameLabel}</label>
+                <input
+                  type="text"
+                  required
+                  value={newUserForm.name}
+                  onChange={(e) => setNewUserForm({ ...newUserForm, name: e.target.value })}
+                  style={fieldStyle}
+                />
+              </div>
+
+              <div>
+                <label style={labelStyle}>{t.authEmailLabel}</label>
+                <input
+                  type="email"
+                  required
+                  value={newUserForm.email}
+                  onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
+                  style={fieldStyle}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={labelStyle}>ID ({generateNextId(newUserForm.role, users)})</label>
+                  <input
+                    type="text"
+                    value={newUserForm.customId}
+                    onChange={(e) => setNewUserForm({ ...newUserForm, customId: e.target.value })}
+                    placeholder={generateNextId(newUserForm.role, users)}
+                    style={fieldStyle}
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle}>{t.authPasswordLabel}</label>
+                  <input
+                    type="password"
+                    required
+                    value={newUserForm.password}
+                    onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
+                    placeholder="min 6 chars"
+                    style={fieldStyle}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={labelStyle}>Age</label>
+                  <input type="number" value={newUserForm.age} onChange={(e) => setNewUserForm({ ...newUserForm, age: e.target.value })} style={fieldStyle} />
+                </div>
+                <div>
+                  <label style={labelStyle}>Blood Group</label>
+                  <select value={newUserForm.bloodGroup} onChange={(e) => setNewUserForm({ ...newUserForm, bloodGroup: e.target.value })} style={fieldStyle}>
+                    {BLOOD_GROUPS.map((bg) => <option key={bg} value={bg}>{bg}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={labelStyle}>Occupation</label>
+                  <input type="text" value={newUserForm.occupation} onChange={(e) => setNewUserForm({ ...newUserForm, occupation: e.target.value })} style={fieldStyle} />
+                </div>
+                <div>
+                  <label style={labelStyle}>Contact Phone</label>
+                  <input type="text" value={newUserForm.phone} onChange={(e) => setNewUserForm({ ...newUserForm, phone: e.target.value })} style={fieldStyle} />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={labelStyle}>Emergency Contact Name</label>
+                  <input type="text" value={newUserForm.emergencyContactName} onChange={(e) => setNewUserForm({ ...newUserForm, emergencyContactName: e.target.value })} style={fieldStyle} />
+                </div>
+                <div>
+                  <label style={labelStyle}>Emergency Phone</label>
+                  <input type="text" value={newUserForm.emergencyContactPhone} onChange={(e) => setNewUserForm({ ...newUserForm, emergencyContactPhone: e.target.value })} style={fieldStyle} />
+                </div>
+              </div>
+
+              {newUserForm.role === 'patient' && (
+                <div>
+                  <label style={labelStyle}>City</label>
+                  <input
+                    type="text"
+                    value={newUserForm.city}
+                    onChange={(e) => setNewUserForm({ ...newUserForm, city: e.target.value })}
+                    style={fieldStyle}
+                  />
+                </div>
+              )}
+
+              {newUserForm.role === 'doctor' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div>
+                    <label style={labelStyle}>MCI / NMC Reg No.</label>
+                    <input type="text" value={newUserForm.licenseNo} onChange={(e) => setNewUserForm({ ...newUserForm, licenseNo: e.target.value })} style={fieldStyle} />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>Consultation Fee (₹)</label>
+                    <input type="number" value={newUserForm.consultationFee} onChange={(e) => setNewUserForm({ ...newUserForm, consultationFee: e.target.value })} style={fieldStyle} />
+                  </div>
+                </div>
+              )}
+
+              {newUserForm.role === 'caregiver' && (
+                <div>
+                  <label style={labelStyle}>{t.authLinkedPatientLabel} (Optional)</label>
+                  <select
+                    value={newUserForm.linkedPatientId}
+                    onChange={(e) => setNewUserForm({ ...newUserForm, linkedPatientId: e.target.value })}
+                    style={fieldStyle}
+                  >
+                    <option value="">-- Assign Later --</option>
+                    {patients.map((p) => (
+                      <option key={p.id} value={p.id}>{p.id} — {p.name}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {createError && (
+                <div style={{ color: 'var(--alert-red)', fontWeight: '700', fontSize: '13px' }}>
+                  ⚠️ {createError}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateModal(false)}
+                  className="elder-btn"
+                  style={{ flex: 1, backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: '15px' }}
+                >
+                  {t.cancel}
+                </button>
+                <button
+                  type="submit"
+                  className="elder-btn"
+                  style={{ flex: 1, backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: '15px' }}
+                >
+                  {t.submit}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const kpiCardStyle = (accent) => ({
+  backgroundColor: 'white',
+  padding: '20px',
+  borderRadius: '20px',
+  boxShadow: 'var(--shadow-sm)',
+  borderTop: `5px solid ${accent}`
+});
+
+const kpiHeaderStyle = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  fontSize: '13px',
+  fontWeight: '700',
+  color: 'var(--text-muted)',
+  marginBottom: '8px'
+};
+
+const kpiSubStyle = {
+  marginTop: '6px',
+  fontSize: '12px',
+  color: 'var(--text-muted)'
+};
+
+const labelStyle = {
+  display: 'block',
+  fontSize: '13px',
+  fontWeight: '700',
+  marginBottom: '5px',
+  color: 'var(--text-dark)'
+};
+
+const fieldStyle = {
+  width: '100%',
+  padding: '10px 12px',
+  borderRadius: '12px',
+  border: '1.5px solid #CBD5E1',
+  fontSize: '14px',
+  fontFamily: 'inherit'
+};
+
+const miniBtnStyle = (bg, color) => ({
+  padding: '6px 12px',
+  borderRadius: '8px',
+  border: 'none',
+  backgroundColor: bg,
+  color,
+  fontWeight: '700',
+  fontSize: '12px',
+  cursor: 'pointer'
+});
+
+const thStyle = {
+  padding: '12px 10px',
+  fontWeight: '800',
+  fontSize: '12px',
+  textTransform: 'uppercase'
+};
+
+const tdStyle = {
+  padding: '14px 10px'
+};
