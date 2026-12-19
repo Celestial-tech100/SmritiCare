@@ -1,20 +1,22 @@
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import Header from './components/Header';
 import HomePage from './components/HomePage';
 import AuthPage from './components/AuthPage';
 import PatientDashboard from './components/PatientDashboard';
-import DinCharya from './components/games/DinCharya';
-import TasveerPehchano from './components/games/TasveerPehchano';
-import SmritiMel from './components/games/SmritiMel';
-import LeftRightRecall from './components/games/LeftRightRecall';
-import RouteMapGame from './components/games/RouteMapGame';
-import CaregiverPin from './components/CaregiverPin';
-import CaregiverPortal from './components/CaregiverPortal';
-import AdminDashboard from './components/AdminDashboard';
-import DoctorDashboard from './components/DoctorDashboard';
-import ProfilePage from './components/ProfilePage';
-import BillingPortal from './components/BillingPortal';
 import SOSModal from './components/SOSModal';
+
+// Code-split heavy portals and cognitive games to shrink initial bundle size
+const DinCharya = lazy(() => import('./components/games/DinCharya'));
+const TasveerPehchano = lazy(() => import('./components/games/TasveerPehchano'));
+const SmritiMel = lazy(() => import('./components/games/SmritiMel'));
+const LeftRightRecall = lazy(() => import('./components/games/LeftRightRecall'));
+const RouteMapGame = lazy(() => import('./components/games/RouteMapGame'));
+const CaregiverPin = lazy(() => import('./components/CaregiverPin'));
+const CaregiverPortal = lazy(() => import('./components/CaregiverPortal'));
+const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
+const DoctorDashboard = lazy(() => import('./components/DoctorDashboard'));
+const ProfilePage = lazy(() => import('./components/ProfilePage'));
+const BillingPortal = lazy(() => import('./components/BillingPortal'));
 import { translations } from './utils/translations';
 import { speech } from './utils/speech';
 import { clearSession, getGuidanceList, getSession, getUsers } from './utils/auth';
@@ -22,6 +24,7 @@ import { getConsultations, getInvoices } from './utils/billing';
 import { hydrateDatabase } from './utils/db';
 import {
   GAMES_CATALOG,
+  getOverdueMedSlots,
   getPatientProgress,
   incrementPatientWater,
   recordPatientGameWin,
@@ -60,6 +63,18 @@ export default function App() {
   const [patientProgress, setPatientProgress] = useState(() => getPatientProgress(activePatientId));
 
   const t = translations[lang];
+
+  // Live top-bar notification badge count (Pending Approvals for Super Admin / Overdue Doses for Patient & Caregiver)
+  const pendingApprovalCount = currentUser?.isSuperAdmin
+    ? getUsers().filter((u) => u.status === 'pending_approval' && (u.role === 'admin' || u.role === 'doctor')).length
+    : 0;
+  const overdueDoseCount = (currentUser?.role === 'patient' || currentUser?.role === 'caregiver')
+    ? getOverdueMedSlots(patientProgress.meds, 30).length
+    : 0;
+  const notificationCount = currentUser?.isSuperAdmin ? pendingApprovalCount : overdueDoseCount;
+  const notificationLabel = currentUser?.isSuperAdmin
+    ? `${pendingApprovalCount} pending Admin/Doctor approval(s)`
+    : `${overdueDoseCount} overdue medicine dose(s)`;
 
   // Hydrate persistent Database (Backend Server File DB + IndexedDB + LocalStorage) on startup
   useEffect(() => {
@@ -205,6 +220,8 @@ export default function App() {
         onOpenBilling={() => setCurrentScreen('billing')}
         onLogout={handleLogout}
         onOpenSOS={() => setIsSOSOpen(true)}
+        notificationCount={notificationCount}
+        notificationLabel={notificationLabel}
       />
 
       {unlockBanner && (
@@ -230,11 +247,14 @@ export default function App() {
         justifyContent: 'center',
         alignItems: 'center'
       }}>
+        <Suspense fallback={<div style={{ padding: '40px', fontSize: '18px', fontWeight: '700', color: 'var(--primary-purple)' }}>Loading...</div>}>
         {currentScreen === 'dashboard' && (
           <PatientDashboard
             t={t}
             lang={lang}
+            patientId={activePatientId}
             carePlan={activePatientUser?.carePlan || 'Smriti Basic'}
+            patientJoinedDate={activePatientUser?.createdAt || null}
             patientProgress={patientProgress}
             onToggleMed={handleToggleMed}
             onAddWater={handleAddWater}
@@ -259,6 +279,7 @@ export default function App() {
           <TasveerPehchano
             t={t}
             lang={lang}
+            familyPhotos={patientProgress.familyPhotos || []}
             onEndGame={() => setCurrentScreen('dashboard')}
             onWinGame={(details) => handleGameWin(2, details)}
           />
@@ -383,6 +404,7 @@ export default function App() {
             onBack={() => setCurrentScreen(getScreenForRole(currentUser?.role))}
           />
         )}
+        </Suspense>
       </main>
 
       {/* Reassuring Footer */}

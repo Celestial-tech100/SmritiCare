@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { addGuidance, getCaregiverForPatient, getGuidanceList, getUsers } from '../utils/auth';
-import { getPatientProgress } from '../utils/patientProgress';
+import { addGuidance, assignPatientToCaregiver, getCaregiverForPatient, getGuidanceList, getUsers, toggleTreatmentCompleted } from '../utils/auth';
+import { computePatientOverallStats, getPatientProgress } from '../utils/patientProgress';
+import ProgressTrendChart from './ProgressTrendChart';
+import MedicineListCard from './MedicineListCard';
 import { sound } from '../utils/audio';
 
 export default function DoctorDashboard({
@@ -10,13 +12,46 @@ export default function DoctorDashboard({
   onInspectProfile,
   onOpenBilling
 }) {
-  const users = getUsers();
+  const [users, setUsers] = useState(() => getUsers());
   const patients = users.filter((u) => u.role === 'patient');
+  const caregivers = users.filter((u) => u.role === 'caregiver');
   const [guidanceList, setGuidanceList] = useState(() => getGuidanceList());
   const [selectedPatientId, setSelectedPatientId] = useState(patients[0]?.id || 'SC-PAT-101');
   const [priority, setPriority] = useState('important');
   const [note, setNote] = useState('');
   const [toast, setToast] = useState('');
+
+  const selectedPatient = patients.find((p) => p.id === selectedPatientId) || patients[0] || null;
+  const selectedProg = selectedPatient ? getPatientProgress(selectedPatient.id, selectedPatient.createdAt || null) : null;
+  const selectedStats = selectedProg ? computePatientOverallStats(selectedProg, selectedPatient.createdAt || null) : null;
+
+  const handleAssignCaregiver = (patientId, caregiverId) => {
+    sound.playMatchSuccess();
+    const updated = assignPatientToCaregiver(patientId, caregiverId);
+    setUsers(updated);
+    const patientName = updated.find((u) => u.id === patientId)?.name || patientId;
+    const cgName = caregiverId ? updated.find((u) => u.id === caregiverId)?.name : null;
+    setToast(
+      cgName
+        ? (lang === 'hi' ? `${patientName} के लिए ${cgName} को देखभालकर्ता नियुक्त किया गया।` : `Appointed ${cgName} as caregiver for ${patientName}.`)
+        : (lang === 'hi' ? `${patientName} से देखभालकर्ता हटाया गया।` : `Unassigned caregiver from ${patientName}.`)
+    );
+    setTimeout(() => setToast(''), 3200);
+  };
+
+  const handleToggleCompleted = (e, patientId) => {
+    e.stopPropagation();
+    sound.playMatchSuccess();
+    const updated = toggleTreatmentCompleted(patientId);
+    setUsers(updated);
+    const target = updated.find((u) => u.id === patientId);
+    setToast(
+      target?.treatmentCompleted
+        ? (lang === 'hi' ? `${target.name} का उपचार पूर्ण चिह्नित किया गया।` : `Marked ${target.name} as Treatment Completed.`)
+        : (lang === 'hi' ? `${target?.name || patientId} का उपचार पुनः सक्रिय किया गया।` : `Reopened treatment for ${target?.name || patientId}.`)
+    );
+    setTimeout(() => setToast(''), 3200);
+  };
 
   const handleIssueDirective = (e) => {
     e.preventDefault();
@@ -109,19 +144,23 @@ export default function DoctorDashboard({
       {/* Patient Clinical Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '20px' }}>
         {patients.map((pt) => {
-          const prog = getPatientProgress(pt.id);
+          const prog = getPatientProgress(pt.id, pt.createdAt || null);
+          const stats = computePatientOverallStats(prog, pt.createdAt || null);
           const cg = getCaregiverForPatient(pt.id, users);
           const medsCount = ['morning', 'afternoon', 'night'].filter((k) => prog.meds[k].taken).length;
+          const isSelected = pt.id === selectedPatientId;
 
           return (
             <div
               key={pt.id}
+              onClick={() => setSelectedPatientId(pt.id)}
               style={{
                 backgroundColor: 'white',
                 borderRadius: '22px',
                 padding: '24px',
                 boxShadow: 'var(--shadow-sm)',
-                border: '2px solid #E2E8F0',
+                border: isSelected ? '2.5px solid #0288D1' : '2px solid #E2E8F0',
+                cursor: 'pointer',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -146,17 +185,60 @@ export default function DoctorDashboard({
                 </p>
 
                 <div style={{ fontSize: '13px', lineHeight: 1.7, color: 'var(--text-dark)', backgroundColor: '#F8FAFC', padding: '12px', borderRadius: '12px' }}>
+                  <div>🪔 <strong>{lang === 'hi' ? 'स्मृतिकेयर सफ़र' : 'Tenure'}:</strong> {stats.daysWithSmritiCare} {stats.daysWithSmritiCare === 1 ? 'day' : 'days'} ({stats.improvementDelta >= 0 ? '+' : ''}{stats.improvementDelta}% pts)</div>
                   <div>🧠 <strong>{lang === 'hi' ? 'संज्ञानात्मक स्वास्थ्य' : 'Cognitive Health'}:</strong> {prog.cognitiveHealth}% (Tier {prog.unlockedLevel}/5)</div>
-                  <div>💊 <strong>{lang === 'hi' ? 'आज की दवाइयां' : 'Today’s Meds'}:</strong> {medsCount} / 3</div>
-                  <div>🤝 <strong>{lang === 'hi' ? 'देखभालकर्ता' : 'Caregiver'}:</strong> {cg ? `${cg.name.split('(')[0].trim()} (${cg.id})` : 'Unassigned'}</div>
-                  <div>📞 <strong>{lang === 'hi' ? 'आपातकालीन' : 'Emergency'}:</strong> {pt.emergencyContactPhone}</div>
+                  <div>💊 <strong>{lang === 'hi' ? 'दवा नियमितता' : 'Meds'}:</strong> {medsCount}/3 today • {stats.overallAdherencePercent}% overall • {stats.medicinesCount} listed</div>
+                  <div style={{ marginTop: '6px' }} onClick={(e) => e.stopPropagation()}>
+                    <label style={{ display: 'block', fontSize: '11px', fontWeight: '800', color: 'var(--primary-purple)', marginBottom: '3px' }}>
+                      🤝 {lang === 'hi' ? 'देखभालकर्ता नियुक्त करें:' : 'Appoint Caregiver:'}
+                    </label>
+                    <select
+                      value={cg?.id || ''}
+                      onChange={(e) => handleAssignCaregiver(pt.id, e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '7px 10px',
+                        borderRadius: '8px',
+                        border: '1.5px solid var(--primary-purple-light)',
+                        fontSize: '12px',
+                        fontWeight: '700',
+                        backgroundColor: 'white',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <option value="">-- {lang === 'hi' ? 'कोई देखभालकर्ता नहीं' : 'Unassigned'} --</option>
+                      {caregivers.map((c) => (
+                        <option key={c.id} value={c.id} disabled={c.status !== 'active'}>
+                          {c.id} — {c.name.split('(')[0].trim()} {c.status !== 'active' ? `(${c.status})` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div style={{ marginTop: '4px' }}>📞 <strong>{lang === 'hi' ? 'आपातकालीन' : 'Emergency'}:</strong> {pt.emergencyContactPhone}</div>
                 </div>
               </div>
 
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => handleToggleCompleted(e, pt.id)}
+                  style={{
+                    backgroundColor: pt.treatmentCompleted ? '#DCFCE7' : '#F0FDF4',
+                    color: '#166534',
+                    border: pt.treatmentCompleted ? '1px solid #86EFAC' : '1px solid #16A34A',
+                    borderRadius: '10px',
+                    padding: '10px 12px',
+                    fontWeight: '700',
+                    fontSize: '12px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {pt.treatmentCompleted ? (lang === 'hi' ? '↩ पुनः सक्रिय' : '↩ Reopen') : (lang === 'hi' ? '✅ उपचार पूर्ण' : '✅ Completed')}
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
                     sound.playCardFlip();
                     onOpenClinicalReport(pt.id);
                   }}
@@ -176,7 +258,8 @@ export default function DoctorDashboard({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.stopPropagation();
                     sound.playCardFlip();
                     onInspectProfile(pt);
                   }}
@@ -198,6 +281,20 @@ export default function DoctorDashboard({
           );
         })}
       </div>
+
+      {/* Selected Patient Trend Graph + Read-Only Medicine List */}
+      {selectedPatient && selectedStats && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <ProgressTrendChart stats={selectedStats} lang={lang} />
+          <MedicineListCard
+            patientId={selectedPatient.id}
+            patientName={selectedPatient.name}
+            medicines={selectedProg.medicines || []}
+            lang={lang}
+            editable={false}
+          />
+        </div>
+      )}
 
       {/* Doctor Clinical Prescription / Guidance Box */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))', gap: '22px' }}>

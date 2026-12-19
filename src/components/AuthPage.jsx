@@ -119,7 +119,13 @@ export default function AuthPage({
       if (!res.ok) {
         sound.playGentleMiss();
         if (res.errorCode === 'invalid_password') setErrorMsg(t.authErrPassword);
-        else if (res.errorCode === 'suspended') setErrorMsg(t.authErrSuspended);
+        else if (res.errorCode === 'pending_approval') {
+          setErrorMsg(
+            lang === 'hi'
+              ? '⏳ आपका खाता अभी सुपर एडमिन की पुष्टि की प्रतीक्षा में है। अनुमति मिलने पर आप लॉगिन कर पाएंगे।'
+              : '⏳ Your account is awaiting Super Admin confirmation. Once approved, you can sign in here.'
+          );
+        } else if (res.errorCode === 'suspended') setErrorMsg(t.authErrSuspended);
         else setErrorMsg(t.authErrNotFound);
         return;
       }
@@ -185,6 +191,16 @@ export default function AuthPage({
       return;
     }
     sound.playVictory();
+    if (res.pendingApproval) {
+      setRegStep('form');
+      setOtpInput('');
+      setErrorMsg(
+        lang === 'hi'
+          ? `✅ पंजीकरण प्राप्त हुआ! आपका आईडी ${res.user.id} है। सुपर एडमिन की पुष्टि के बाद आपको पूरा एक्सेस मिलेगा।`
+          : `✅ Registration submitted! Your ID is ${res.user.id}. Waiting for Super Admin confirmation before portal access is granted.`
+      );
+      return;
+    }
     speech.speak(
       lang === 'hi' ? `ईमेल सत्यापित और खाता बन गया। आपका आईडी ${res.user.id} है।` : `Email verified and account created. Your ID is ${res.user.id}.`,
       lang
