@@ -99,7 +99,7 @@
    Create a local `.env` file *(git-ignored — never commit it to GitHub)*:
    ```env
    VITE_DEMO_ACCESS_CODE=YOUR_DEMO_CODE
-   VITE_CAREGIVER_PIN=1234
+   VITE_CAREGIVER_PIN=00000023
    VITE_OTP_API_URL=/api/send-otp
 
    # Gmail SMTP OTP (server-side only)
