@@ -925,7 +925,9 @@ export default function AdminDashboard({
                     fontSize: '11px'
                   }}>
                     {dbStats.serverConnected
-                      ? (lang === 'hi' ? '🟢 सर्वर DB सिंक सक्रिय' : '🟢 Server DB Synced')
+                      ? (dbStats.serverEngine === 'mongodb'
+                          ? (lang === 'hi' ? '🟢 MongoDB Atlas जुड़ा हुआ है' : '🟢 MongoDB Atlas Connected')
+                          : (lang === 'hi' ? '🟢 सर्वर DB सिंक सक्रिय' : '🟢 Server DB Synced'))
                       : (lang === 'hi' ? '🟡 ब्राउज़र स्थानीय DB' : '🟡 Local Browser DB')}
                   </span>
                 </h4>

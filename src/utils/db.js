@@ -14,6 +14,7 @@ const STORAGE_KEYS = {
 };
 
 let serverDbStatus = 'checking'; // 'checking' | 'connected' | 'local_only'
+let serverDbEngine = 'local'; // 'mongodb' | 'file' | 'local'
 let hydrationPromise = null;
 
 function getApiBaseCandidates() {
@@ -44,6 +45,9 @@ async function requestDbApi(path, options = {}) {
       const data = await resp.json().catch(() => null);
       if (resp.ok && data?.ok) {
         serverDbStatus = 'connected';
+        if (data.engine === 'mongodb' || data.engine === 'file') {
+          serverDbEngine = data.engine;
+        }
         return data;
       }
     } catch {
@@ -253,9 +257,12 @@ export function getDatabaseStats() {
 
   return {
     engine: serverDbStatus === 'connected'
-      ? `Server File DB (smriticare-db.json) + ${browserEngine}`
+      ? (serverDbEngine === 'mongodb'
+          ? `MongoDB Atlas + ${browserEngine}`
+          : `Server File DB + ${browserEngine}`)
       : browserEngine,
     serverConnected: serverDbStatus === 'connected',
+    serverEngine: serverDbEngine,
     serverStatus: serverDbStatus,
     usersCount: Array.isArray(users) ? users.length : 0,
     patientRecordsCount: progressMap && typeof progressMap === 'object' ? Object.keys(progressMap).length : 0,

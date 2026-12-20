@@ -12,6 +12,13 @@ import {
   getClientIpFromHeaders,
   stripUsersCollection
 } from './security.mjs';
+import {
+  isMongoConfigured,
+  patchMongoPatientProgress,
+  readMongoState,
+  writeMongoCollection,
+  writeMongoState
+} from './mongo-adapter.mjs';
 
 function loadEnvFile(envPath) {
   if (!fs.existsSync(envPath)) return;
@@ -169,6 +176,7 @@ const server = http.createServer(async (req, res) => {
       ok: true,
       smtpConfigured: Boolean(GMAIL_USER && GMAIL_APP_PASSWORD),
       dbReady: true,
+      dbEngine: isMongoConfigured() ? 'mongodb' : 'file',
       dbExists: dbState.exists,
       dbStats: {
         usersCount: dbState.collections.users.length,
@@ -182,9 +190,28 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'GET' && pathname === '/api/db') {
+    if (isMongoConfigured()) {
+      try {
+        const mongoState = await readMongoState();
+        sendJson(res, 200, {
+          ok: true,
+          engine: 'mongodb',
+          exists: mongoState.exists,
+          updatedAt: mongoState.updatedAt,
+          collections: {
+            ...mongoState.collections,
+            users: stripUsersCollection(mongoState.collections.users)
+          }
+        });
+        return;
+      } catch (err) {
+        console.error('[SmritiCare MongoDB Read Error]:', err?.name || 'mongo_error');
+      }
+    }
     const dbState = readServerDb();
     sendJson(res, 200, {
       ok: true,
+      engine: 'file',
       exists: dbState.exists,
       updatedAt: dbState.updatedAt,
       collections: {
@@ -206,13 +233,22 @@ const server = http.createServer(async (req, res) => {
     const cols = payload?.collections || payload || {};
     const existing = readServerDb().collections;
     const saved = writeServerDb({
-      users: Array.isArray(cols.users) ? cols.users : existing.users,
+      users: stripUsersCollection(Array.isArray(cols.users) ? cols.users : existing.users),
       patientProgress: cols.patientProgress && typeof cols.patientProgress === 'object' ? cols.patientProgress : existing.patientProgress,
       guidance: Array.isArray(cols.guidance) ? cols.guidance : existing.guidance,
       invoices: Array.isArray(cols.invoices) ? cols.invoices : existing.invoices,
       consultations: Array.isArray(cols.consultations) ? cols.consultations : existing.consultations
     });
-    sendJson(res, 200, { ok: true, updatedAt: saved.updatedAt });
+    if (isMongoConfigured()) {
+      try {
+        await writeMongoState(saved.collections);
+        sendJson(res, 200, { ok: true, engine: 'mongodb', updatedAt: saved.updatedAt });
+        return;
+      } catch (err) {
+        console.error('[SmritiCare MongoDB Write Error]:', err?.name || 'mongo_error');
+      }
+    }
+    sendJson(res, 200, { ok: true, engine: 'file', updatedAt: saved.updatedAt });
     return;
   }
 
@@ -245,7 +281,16 @@ const server = http.createServer(async (req, res) => {
       current[colName] = nextValue;
     }
     const saved = writeServerDb(current);
-    sendJson(res, 200, { ok: true, updatedAt: saved.updatedAt });
+    if (isMongoConfigured()) {
+      try {
+        await writeMongoCollection(colName, nextValue);
+        sendJson(res, 200, { ok: true, engine: 'mongodb', updatedAt: saved.updatedAt });
+        return;
+      } catch (err) {
+        console.error('[SmritiCare MongoDB Collection Error]:', err?.name || 'mongo_error');
+      }
+    }
+    sendJson(res, 200, { ok: true, engine: 'file', updatedAt: saved.updatedAt });
     return;
   }
 
@@ -273,7 +318,16 @@ const server = http.createServer(async (req, res) => {
       [patientId]: progressData
     };
     const saved = writeServerDb(current);
-    sendJson(res, 200, { ok: true, updatedAt: saved.updatedAt });
+    if (isMongoConfigured()) {
+      try {
+        await patchMongoPatientProgress(patientId, progressData);
+        sendJson(res, 200, { ok: true, engine: 'mongodb', updatedAt: saved.updatedAt });
+        return;
+      } catch (err) {
+        console.error('[SmritiCare MongoDB Progress Error]:', err?.name || 'mongo_error');
+      }
+    }
+    sendJson(res, 200, { ok: true, engine: 'file', updatedAt: saved.updatedAt });
     return;
   }
 

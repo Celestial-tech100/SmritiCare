@@ -70,6 +70,7 @@ export async function handler(event) {
       const state = await readMongoState();
       return jsonResponse(200, {
         ok: true,
+        engine: 'mongodb',
         exists: state.exists,
         updatedAt: state.updatedAt,
         collections: {
