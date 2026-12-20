@@ -110,6 +110,16 @@ export default function App() {
     if (fontSize === 'xlarge') document.body.classList.add('font-xlarge');
   }, [fontSize]);
 
+  // Zero-rerender interactive cursor spotlight coordinates (--mx, --my)
+  useEffect(() => {
+    const handleMove = (e) => {
+      document.documentElement.style.setProperty('--mx', `${e.clientX}px`);
+      document.documentElement.style.setProperty('--my', `${e.clientY}px`);
+    };
+    window.addEventListener('pointermove', handleMove, { passive: true });
+    return () => window.removeEventListener('pointermove', handleMove);
+  }, []);
+
   const handleToggleMed = (slot) => {
     setPatientProgress(togglePatientMedicine(activePatientId, slot));
   };
@@ -199,7 +209,7 @@ export default function App() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: 'var(--bg-cream)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: 'transparent' }}>
       {/* Top Application Header */}
       <Header
         lang={lang}

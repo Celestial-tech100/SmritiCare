@@ -439,7 +439,7 @@ export default function AdminDashboard({
 
       {/* Admin Command Banner */}
       <div style={{
-        background: 'linear-gradient(135deg, #1A1038 0%, #341D6B 100%)',
+        background: 'linear-gradient(135deg, #3A1E7E 0%, #512DA8 100%)',
         color: 'white',
         borderRadius: '24px',
         padding: '26px 32px',
@@ -449,7 +449,7 @@ export default function AdminDashboard({
         alignItems: 'center',
         flexWrap: 'wrap',
         gap: '16px',
-        border: '2px solid rgba(232, 156, 25, 0.45)'
+        border: '2px solid rgba(251, 192, 45, 0.55)'
       }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
@@ -795,7 +795,7 @@ export default function AdminDashboard({
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))', gap: '22px' }}>
             {/* Dark Indigo Graphical Telemetry Panel */}
             <div style={{
-              backgroundColor: '#190F33',
+              backgroundColor: '#1A152E',
               color: 'white',
               borderRadius: '24px',
               padding: '26px',

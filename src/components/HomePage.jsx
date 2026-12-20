@@ -106,7 +106,7 @@ export default function HomePage({
     <div style={{
       minHeight: '100vh',
       width: '100%',
-      background: 'radial-gradient(circle at 85% 15%, rgba(94, 53, 177, 0.35) 0%, transparent 45%), radial-gradient(circle at 10% 85%, rgba(232, 156, 25, 0.14) 0%, transparent 42%), linear-gradient(160deg, #0E081C 0%, #190F33 55%, #120B24 100%)',
+      background: 'radial-gradient(560px circle at var(--mx) var(--my), rgba(251, 192, 45, 0.24), rgba(116, 80, 200, 0.30) 38%, rgba(81, 45, 168, 0.14) 64%, transparent 82%), linear-gradient(160deg, #161126 0%, #241942 55%, #130F21 100%)',
       color: '#F8FAFC',
       padding: '24px clamp(16px, 4vw, 48px) 60px',
       position: 'relative',

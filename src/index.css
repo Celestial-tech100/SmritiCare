@@ -1,26 +1,30 @@
 :root {
-  /* SmritiCare "Golden Memories & Tulsi" Palette */
-  --primary-purple: #4A2882;
-  --primary-purple-light: #6B3FA0;
-  --primary-purple-dark: #32185C;
-  --accent-gold: #E89C19;
-  --accent-gold-light: #FFCA28;
-  --accent-gold-soft: #FFF9E6;
+  /* SmritiCare "Royal Violet & Buttercup Gold" Palette */
+  --primary-purple: #512DA8;
+  --primary-purple-light: #7450C8;
+  --primary-purple-dark: #3A1E7E;
+  --accent-gold: #FBC02D;
+  --accent-gold-light: #FFD54F;
+  --accent-gold-soft: #FFF8DE;
+  --lilac-soft: #ECE6FA;
   --success-green: #2E7D32;
   --success-green-light: #E8F5E9;
-  --alert-red: #D32F2F;
+  --alert-red: #C62828;
   --alert-red-soft: #FFEBEE;
-  --bg-cream: #FDFBF7;
+  --bg-cream: #F8F7FC;
   --surface-card: #FFFFFF;
-  --text-dark: #1F1F1F;
-  --text-muted: #555555;
-  --border-soft: #E8E2D8;
-  --shadow-sm: 0 4px 12px rgba(74, 40, 130, 0.08);
-  --shadow-md: 0 8px 24px rgba(74, 40, 130, 0.12);
-  --shadow-lg: 0 16px 36px rgba(74, 40, 130, 0.16);
+  --text-dark: #1A152E;
+  --text-muted: #554D70;
+  --border-soft: #E2DDF0;
+  --shadow-sm: 0 3px 10px rgba(81, 45, 168, 0.08);
+  --shadow-md: 0 8px 22px rgba(81, 45, 168, 0.12);
+  --shadow-lg: 0 14px 32px rgba(81, 45, 168, 0.16);
 
   /* Accessibility Scaling */
   --font-base-scale: 1rem;
+  /* Interactive Cursor Spotlight Coords */
+  --mx: 50vw;
+  --my: 35vh;
 }
 
 body.font-large {
@@ -36,7 +40,7 @@ body.font-xlarge {
 }
 
 body {
-  background-color: var(--bg-cream);
+  background-color: #161126;
   color: var(--text-dark);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   font-size: var(--font-base-scale);
@@ -45,6 +49,21 @@ body {
   line-height: 1.5;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
+  position: relative;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(520px circle at var(--mx) var(--my), rgba(251, 192, 45, 0.22), rgba(116, 80, 200, 0.28) 38%, rgba(81, 45, 168, 0.16) 62%, transparent 80%),
+    radial-gradient(820px circle at calc(var(--mx) + 120px) calc(var(--my) - 90px), rgba(124, 77, 255, 0.16), transparent 65%),
+    linear-gradient(155deg, #161126 0%, #1F1836 52%, #130F21 100%);
+  transition: background 0.08s linear;
 }
 
 #root {

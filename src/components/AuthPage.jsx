@@ -77,7 +77,7 @@ export default function AuthPage({
     { key: 'patient', icon: '🧓', label: t.authRolePatient, color: '#E89C19' },
     { key: 'caregiver', icon: '🤝', label: t.authRoleCaregiver, color: '#2E7D32' },
     { key: 'doctor', icon: '🩺', label: t.authRoleDoctor, color: '#0288D1' },
-    { key: 'admin', icon: '🛡️', label: t.authRoleAdmin, color: '#4A2882' }
+    { key: 'admin', icon: '🛡️', label: t.authRoleAdmin, color: '#512DA8' }
   ];
 
   const handleUnlockDemoIds = (e) => {
@@ -906,7 +906,7 @@ export default function AuthPage({
                 type="submit"
                 disabled={isSendingOtp}
                 className="elder-btn"
-                style={{ backgroundColor: '#E89C19', color: '#170E2E', width: '100%', fontSize: '16px' }}
+                style={{ backgroundColor: '#FBC02D', color: '#1A152E', width: '100%', fontSize: '16px' }}
               >
                 {superStep === 'form'
                   ? (isSendingOtp ? (lang === 'hi' ? 'कोड भेजा जा रहा है...' : 'Sending Code...') : (lang === 'hi' ? 'Gmail पर OTP कोड भेजें ➡️' : 'Send Mail Verification Code ➡️'))
@@ -965,7 +965,7 @@ export default function AuthPage({
                     setErrorMsg('');
                   }}
                   style={{
-                    backgroundColor: '#4A2882',
+                    backgroundColor: '#512DA8',
                     color: 'white',
                     border: 'none',
                     borderRadius: '10px',

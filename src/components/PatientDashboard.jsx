@@ -2,22 +2,33 @@ import { useState } from 'react';
 import { sound } from '../utils/audio';
 import { speech } from '../utils/speech';
 import { GAMES_CATALOG, computePatientOverallStats, getOverdueMedSlots } from '../utils/patientProgress';
+import { getCarePlanMeta, hasPlanAccess } from '../utils/billing';
 import TenureImprovementCard from './TenureImprovementCard';
 import MedicineListCard from './MedicineListCard';
 import LiveGpsCard from './LiveGpsCard';
 
+function getRequiredPlanTierForGame(gameId) {
+  if (gameId >= 5) return 'clinic'; // Game 5 requires Complete (clinic) plan
+  if (gameId >= 3) return 'pro'; // Games 3 & 4 require Pro plan (or higher)
+  return 'basic';
+}
+
 export default function PatientDashboard({
   t,
   lang,
+  carePlan = 'Smriti Basic',
   patientId,
   patientJoinedDate,
   patientProgress,
   onToggleMed,
   onAddWater,
   onSelectMood,
-  onStartGame
+  onStartGame,
+  onOpenBilling
 }) {
   const [lockMessage, setLockMessage] = useState('');
+  const [lockNeedsUpgrade, setLockNeedsUpgrade] = useState(false);
+  const currentPlanMeta = getCarePlanMeta(carePlan);
   const overallStats = computePatientOverallStats(patientProgress, patientJoinedDate);
   const overdueSlots = getOverdueMedSlots(patientProgress.meds, 30);
   const medicines = Array.isArray(patientProgress.medicines) ? patientProgress.medicines : [];
@@ -65,9 +76,33 @@ export default function PatientDashboard({
     speech.speak(`${moodLabel}. ${t.moodSaved}`, lang);
   };
 
+  const getGameAccess = (game) => {
+    const reqTier = getRequiredPlanTierForGame(game.id);
+    const planAllowed = hasPlanAccess(carePlan, reqTier);
+    const levelUnlocked = game.id <= unlockedLevel;
+    const requiredPlanLabel = reqTier === 'clinic' ? 'Neuro-Clinic Complete' : 'Family Care Pro';
+    return {
+      planAllowed,
+      levelUnlocked,
+      isUnlocked: planAllowed && levelUnlocked,
+      reqTier,
+      requiredPlanLabel
+    };
+  };
+
   const handleGameCardClick = (game) => {
-    const isUnlocked = game.id <= unlockedLevel;
-    if (!isUnlocked) {
+    const { planAllowed, levelUnlocked, requiredPlanLabel } = getGameAccess(game);
+    if (!planAllowed) {
+      sound.playGentleMiss();
+      const msg = lang === 'hi'
+        ? `🔒 "${game.titleHi}" खेलने के लिए "${requiredPlanLabel}" प्लान सब्सक्राइब करें।`
+        : `🔒 Upgrade to "${requiredPlanLabel}" plan to unlock "${game.titleEn}".`;
+      setLockMessage(msg);
+      setLockNeedsUpgrade(true);
+      speech.speak(msg, lang);
+      return;
+    }
+    if (!levelUnlocked) {
       sound.playGentleMiss();
       const prevGame = GAMES_CATALOG.find((g) => g.id === game.id - 1);
       const prevTitle = prevGame ? (lang === 'hi' ? prevGame.titleHi : prevGame.titleEn) : `Game ${game.id - 1}`;
@@ -79,10 +114,12 @@ export default function PatientDashboard({
             ? `🔒 पहले "${prevTitle}" जीतकर अपना स्वास्थ्य स्कोर बढ़ाएं, फिर यह खेल खुलेगा!`
             : `🔒 Win "${prevTitle}" to boost your Cognitive Health and unlock this game!`);
       setLockMessage(msg);
+      setLockNeedsUpgrade(false);
       speech.speak(msg, lang);
       return;
     }
     setLockMessage('');
+    setLockNeedsUpgrade(false);
     sound.playCardFlip();
     onStartGame(game.key);
   };
@@ -439,20 +476,21 @@ export default function PatientDashboard({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '8px' }}>
           <h2 style={{
             fontSize: 'clamp(26px, 4vw, 34px)',
-            color: 'var(--primary-purple)',
+            color: '#FFFFFF',
             margin: 0,
-            fontWeight: '800'
+            fontWeight: '800',
+            textShadow: '0 2px 12px rgba(0,0,0,0.35)'
           }}>
             🧠 {t.cognitiveHubTitle}
           </h2>
           <span style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontWeight: 'bold', padding: '6px 14px', borderRadius: '20px', fontSize: '14px' }}>
-            {unlockedLevel} / 5 {lang === 'hi' ? 'अनलॉक स्तर' : 'Levels Unlocked'}
+            {GAMES_CATALOG.filter((g) => getGameAccess(g).isUnlocked).length} / 5 {lang === 'hi' ? 'उपलब्ध' : 'Unlocked'} • {lang === 'hi' ? currentPlanMeta.nameHi : currentPlanMeta.nameEn}
           </span>
         </div>
-        <p style={{ fontSize: '17px', color: 'var(--text-muted)', margin: 0 }}>
+        <p style={{ fontSize: '17px', color: '#E2DCF2', margin: 0 }}>
           {lang === 'hi'
-            ? 'खेल 1 से शुरू करें — जैसे-जैसे आप जीतते हैं और आपका स्वास्थ्य बढ़ता है, अगले स्तर के खेल खुलते जाएंगे!'
-            : 'Start at Beginner (Game 1) — as you win and boost your Cognitive Health, higher difficulty tiers unlock!'}
+            ? 'खेल 1 से शुरू करें — आपका स्तर और आपका केयर प्लान दोनों तय करते हैं कि कौन से खेल खुलेंगे।'
+            : 'Start at Beginner (Game 1) — games unlock based on both your level progress and your active care plan.'}
         </p>
       </div>
 
@@ -465,16 +503,42 @@ export default function PatientDashboard({
           borderRadius: '16px',
           fontWeight: '700',
           fontSize: '16px',
-          textAlign: 'center'
+          textAlign: 'center',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '12px',
+          flexWrap: 'wrap'
         }}>
-          {lockMessage}
+          <span>{lockMessage}</span>
+          {lockNeedsUpgrade && onOpenBilling && (
+            <button
+              type="button"
+              onClick={() => {
+                sound.playCardFlip();
+                onOpenBilling();
+              }}
+              style={{
+                padding: '8px 16px',
+                borderRadius: '10px',
+                border: 'none',
+                backgroundColor: 'var(--primary-purple)',
+                color: 'white',
+                fontWeight: '800',
+                fontSize: '13px',
+                cursor: 'pointer'
+              }}
+            >
+              💳 {lang === 'hi' ? 'प्लान अपग्रेड करें' : 'Upgrade Plan'}
+            </button>
+          )}
         </div>
       )}
 
       {/* All 5 Game Cards Grid (Beginner -> Intermediate -> Advanced -> Expert -> Master) */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '22px' }}>
         {GAMES_CATALOG.map((game) => {
-          const isUnlocked = game.id <= unlockedLevel;
+          const { planAllowed, levelUnlocked, isUnlocked, requiredPlanLabel } = getGameAccess(game);
           const wins = winsByGame[game.id] || 0;
           const prevGame = GAMES_CATALOG.find((g) => g.id === game.id - 1);
 
@@ -486,29 +550,36 @@ export default function PatientDashboard({
                 backgroundColor: isUnlocked ? 'white' : '#F3F4F6',
                 borderRadius: '24px',
                 padding: '28px 24px',
-                border: isUnlocked ? `3px solid ${game.color}` : '2px dashed #CBD5E1',
+                border: isUnlocked ? `3px solid ${game.color}` : !planAllowed ? '2px dashed #F59E0B' : '2px dashed #CBD5E1',
                 boxShadow: isUnlocked ? 'var(--shadow-md)' : 'none',
-                cursor: isUnlocked ? 'pointer' : 'not-allowed',
+                cursor: isUnlocked ? 'pointer' : 'pointer',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
                 minHeight: '250px',
-                opacity: isUnlocked ? 1 : 0.78,
+                opacity: isUnlocked ? 1 : 0.86,
                 position: 'relative',
                 transition: 'all 0.25s'
               }}
             >
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', gap: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', gap: '8px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '44px', filter: isUnlocked ? 'none' : 'grayscale(80%)' }}>
                     {isUnlocked ? game.icon : '🔒'}
                   </span>
-                  <span className="tag-badge" style={{
-                    backgroundColor: isUnlocked ? game.color : '#64748B',
-                    color: 'white'
-                  }}>
-                    {lang === 'hi' ? game.tierLabelHi : game.tierLabelEn}
-                  </span>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    {!planAllowed && (
+                      <span className="tag-badge" style={{ backgroundColor: '#FEF3C7', color: '#92400E', border: '1px solid #F59E0B', fontSize: '11px' }}>
+                        👑 {game.id === 5 ? 'Complete Plan' : 'Pro Plan'}
+                      </span>
+                    )}
+                    <span className="tag-badge" style={{
+                      backgroundColor: isUnlocked ? game.color : '#64748B',
+                      color: 'white'
+                    }}>
+                      {lang === 'hi' ? game.tierLabelHi : game.tierLabelEn}
+                    </span>
+                  </div>
                 </div>
 
                 <h3 style={{ margin: '0 0 8px', fontSize: '22px', color: isUnlocked ? 'var(--text-dark)' : '#475569', fontWeight: '800' }}>
@@ -517,13 +588,17 @@ export default function PatientDashboard({
                 <p style={{ margin: 0, fontSize: '16px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
                   {isUnlocked
                     ? (lang === 'hi' ? game.descHi : game.descEn)
-                    : game.id === 4
+                    : !planAllowed
                       ? (lang === 'hi'
-                          ? `खेल 4 को खोलने के लिए "${prevGame?.titleHi}" में कम से कम स्तर 5 (Level 5) तक पूरा करें।`
-                          : `Complete at least till Level 5 of "${prevGame?.titleEn}" to unlock Game 4.`)
-                      : (lang === 'hi'
-                          ? `खोलने के लिए "${prevGame?.titleHi}" जीतें।`
-                          : `Complete "${prevGame?.titleEn}" to unlock this stage.`)}
+                          ? `इस खेल को खोलने के लिए "${requiredPlanLabel}" प्लान आवश्यक है${!levelUnlocked && game.id === 4 ? ' और गेम 3 स्तर 5 पूरा करें।' : '।'}`
+                          : `Requires "${requiredPlanLabel}" plan to unlock${!levelUnlocked && game.id === 4 ? ' (plus complete Game 3 Level 5).' : '.'}`)
+                      : game.id === 4
+                        ? (lang === 'hi'
+                            ? `खेल 4 को खोलने के लिए "${prevGame?.titleHi}" में कम से कम स्तर 5 (Level 5) तक पूरा करें।`
+                            : `Complete at least till Level 5 of "${prevGame?.titleEn}" to unlock Game 4.`)
+                        : (lang === 'hi'
+                            ? `खोलने के लिए "${prevGame?.titleHi}" जीतें।`
+                            : `Complete "${prevGame?.titleEn}" to unlock this stage.`)}
                 </p>
               </div>
 
@@ -535,16 +610,18 @@ export default function PatientDashboard({
                 borderTop: '1px solid #E5E7EB',
                 paddingTop: '14px'
               }}>
-                <span style={{ fontSize: '14px', fontWeight: '800', color: isUnlocked ? 'var(--success-green)' : '#64748B' }}>
+                <span style={{ fontSize: '14px', fontWeight: '800', color: isUnlocked ? 'var(--success-green)' : !planAllowed ? '#B45309' : '#64748B' }}>
                   {isUnlocked
                     ? `🏆 ${wins} ${lang === 'hi' ? 'जीत' : wins === 1 ? 'Win' : 'Wins'}`
-                    : game.id === 4
-                      ? (lang === 'hi'
-                          ? `लॉक (${winsByGame[3] > 0 ? highestTileRound : 0}/5 स्तर)`
-                          : `Locked (Lv ${winsByGame[3] > 0 ? highestTileRound : 0}/5)`)
-                      : (lang === 'hi' ? 'लॉक किया गया' : 'Locked')}
+                    : !planAllowed
+                      ? (lang === 'hi' ? 'अपग्रेड करें' : `Upgrade to ${game.id === 5 ? 'Complete' : 'Pro'}`)
+                      : game.id === 4
+                        ? (lang === 'hi'
+                            ? `लॉक (${winsByGame[3] > 0 ? highestTileRound : 0}/5 स्तर)`
+                            : `Locked (Lv ${winsByGame[3] > 0 ? highestTileRound : 0}/5)`)
+                        : (lang === 'hi' ? 'लॉक किया गया' : 'Locked')}
                 </span>
-                <span style={{ fontSize: '16px', fontWeight: '800', color: isUnlocked ? game.color : '#64748B' }}>
+                <span style={{ fontSize: '16px', fontWeight: '800', color: isUnlocked ? game.color : !planAllowed ? '#B45309' : '#64748B' }}>
                   {isUnlocked
                     ? (lang === 'hi' ? 'खेलें ➡️' : 'Play ➡️')
                     : '🔒'}

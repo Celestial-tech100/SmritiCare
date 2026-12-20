@@ -124,8 +124,8 @@ export default function ProgressTrendChart({ stats, lang = 'en', compact = false
         <svg viewBox={`0 0 ${viewW} ${viewH}`} style={{ width: '100%', minWidth: '420px', height: 'auto', display: 'block' }}>
           <defs>
             <linearGradient id="scHealthGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#4A2882" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#4A2882" stopOpacity="0.02" />
+              <stop offset="0%" stopColor="#512DA8" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#512DA8" stopOpacity="0.02" />
             </linearGradient>
           </defs>
 
@@ -163,7 +163,7 @@ export default function ProgressTrendChart({ stats, lang = 'en', compact = false
             const barH = Math.max(4, (Math.max(0, Math.min(100, p.adherencePercent || 0)) / 100) * chartH);
             const barY = padT + chartH - barH;
             const isFull = (p.adherencePercent || 0) >= 100;
-            const fillColor = isFull ? '#2E7D32' : '#E89C19';
+            const fillColor = isFull ? '#2E7D32' : '#FBC02D';
             return (
               <g key={p.date}>
                 <rect
@@ -198,7 +198,7 @@ export default function ProgressTrendChart({ stats, lang = 'en', compact = false
             <path
               d={polylinePath}
               fill="none"
-              stroke="#4A2882"
+              stroke="#512DA8"
               strokeWidth="3.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -208,14 +208,14 @@ export default function ProgressTrendChart({ stats, lang = 'en', compact = false
           {/* Data Point Dots + Score Labels */}
           {lineCoords.map((pt, idx) => (
             <g key={points[idx].date}>
-              <circle cx={pt.x} cy={pt.y} r="6" fill="white" stroke="#4A2882" strokeWidth="3" />
+              <circle cx={pt.x} cy={pt.y} r="6" fill="white" stroke="#512DA8" strokeWidth="3" />
               <text
                 x={pt.x}
                 y={Math.max(12, pt.y - 10)}
                 textAnchor="middle"
                 fontSize="11"
                 fontWeight="800"
-                fill="#4A2882"
+                fill="#512DA8"
               >
                 {pt.val}%
               </text>

@@ -45,7 +45,7 @@ export default function Header({
 
   return (
     <header style={{
-      background: 'linear-gradient(135deg, var(--primary-purple) 0%, #35185A 100%)',
+      background: 'linear-gradient(135deg, #512DA8 0%, #3A1E7E 100%)',
       color: 'white',
       padding: '16px 24px',
       boxShadow: '0 4px 20px rgba(0,0,0,0.2)',

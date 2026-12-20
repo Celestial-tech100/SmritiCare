@@ -32,12 +32,12 @@ export default function TenureImprovementCard({ stats, lang, patientName, compac
 
   return (
     <div style={{
-      background: 'linear-gradient(135deg, #2D1657 0%, #4A2882 60%, #5F36A3 100%)',
+      background: 'linear-gradient(135deg, #3A1E7E 0%, #512DA8 65%, #7450C8 100%)',
       color: 'white',
       borderRadius: compact ? '20px' : '24px',
       padding: compact ? '18px 22px' : '26px 32px',
       boxShadow: 'var(--shadow-md)',
-      border: '2px solid rgba(232, 156, 25, 0.55)',
+      border: '2px solid rgba(251, 192, 45, 0.65)',
       display: 'flex',
       flexDirection: 'column',
       gap: compact ? '12px' : '16px'
