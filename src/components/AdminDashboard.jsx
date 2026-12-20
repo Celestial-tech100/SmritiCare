@@ -21,8 +21,7 @@ import {
   setSuperAdminSetupUnlocked,
   toggleTreatmentCompleted,
   toggleUserStatus,
-  updateGuidanceStatus,
-  verifyAdminRegisterCode
+  updateGuidanceStatus
 } from '../utils/auth';
 import { clearPendingOtp, sendRegistrationOtp, verifyRegistrationOtp } from '../utils/emailOtp';
 import { exportFullDatabaseJSON, getDatabaseStats } from '../utils/db';
@@ -254,12 +253,12 @@ export default function AdminDashboard({
   const handleCreateUserSubmit = async (e) => {
     e.preventDefault();
     setCreateError('');
-    if (newUserForm.role === 'admin' && !isSuperAdmin && !(await verifyAdminRegisterCode(newUserForm.adminCode))) {
+    if ((newUserForm.role === 'admin' || newUserForm.role === 'superadmin') && !isSuperAdmin) {
       sound.playGentleMiss();
       setCreateError(
         lang === 'hi'
-          ? 'नया एडमिन बनाने के लिए सुपर एडमिन अनुमति कोड आवश्यक है।'
-          : 'Admin Permission Code is required to create another Admin.'
+          ? 'केवल सुपर एडमिन ही नया एडमिन या सुपर एडमिन खाता बना सकता है।'
+          : 'Only Super Admin can create Admin or Super Admin accounts.'
       );
       return;
     }
@@ -1734,7 +1733,7 @@ export default function AdminDashboard({
                   <option value="patient">{t.authRolePatient}</option>
                   <option value="caregiver">{t.authRoleCaregiver}</option>
                   <option value="doctor">{t.authRoleDoctor}</option>
-                  <option value="admin">{t.authRoleAdmin}</option>
+                  {isSuperAdmin && <option value="admin">{t.authRoleAdmin}</option>}
                 </select>
               </div>
 
