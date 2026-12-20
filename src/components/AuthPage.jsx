@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   activateOrUpdateSuperAdminCredentials,
   BLOOD_GROUPS,
@@ -12,6 +12,7 @@ import {
   verifyAdminRegisterCode,
   verifyDemoAccessCode
 } from '../utils/auth';
+import { hydrateDatabase } from '../utils/db';
 import {
   clearPendingOtp,
   SENDER_GMAIL,
@@ -60,6 +61,16 @@ export default function AuthPage({
   const [resendNotice, setResendNotice] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
+  const [dbTick, setDbTick] = useState(0);
+  useEffect(() => {
+    let active = true;
+    hydrateDatabase().then(() => {
+      if (active) setDbTick((n) => n + 1);
+    });
+    return () => { active = false; };
+  }, []);
+  // eslint-disable-next-line no-unused-vars
+  const _dbTick = dbTick;
   const superAdminStatus = getSuperAdminStatus();
 
   const roles = [
@@ -918,7 +929,7 @@ export default function AuthPage({
             </form>
           ) : (
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            {mode === 'login' && role === 'admin' && !superAdminStatus.isActivated && (
+            {mode === 'login' && role === 'admin' && superAdminStatus.setupUnlocked && (
               <div style={{
                 backgroundColor: '#FFFBEB',
                 border: '2px solid #F59E0B',

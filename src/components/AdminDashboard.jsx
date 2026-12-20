@@ -8,14 +8,17 @@ import {
   assignDoctorToPatient,
   assignPatientToCaregiver,
   BLOOD_GROUPS,
+  createSuperAdminAccount,
   deleteGuidance,
   deleteUserById,
   generateNextId,
   getCaregiverForPatient,
   getGuidanceList,
+  getSuperAdminStatus,
   getUsers,
   rejectPendingUser,
   ROLE_META,
+  setSuperAdminSetupUnlocked,
   toggleTreatmentCompleted,
   toggleUserStatus,
   updateGuidanceStatus,
@@ -49,6 +52,10 @@ export default function AdminDashboard({
   const [searchTerm, setSearchTerm] = useState('');
   const [toastMsg, setToastMsg] = useState('');
   const [reportPatientId, setReportPatientId] = useState(null);
+  const [setupUnlocked, setSetupUnlocked] = useState(() => getSuperAdminStatus().setupUnlocked);
+  const [showNewSuperModal, setShowNewSuperModal] = useState(false);
+  const [newSuperForm, setNewSuperForm] = useState({ name: '', email: '', password: '', phone: '', age: '', bloodGroup: '', occupation: '' });
+  const [newSuperError, setNewSuperError] = useState('');
 
   // Super Admin Mail Verification & Password Modal state
   const [showSecurityModal, setShowSecurityModal] = useState(false);
@@ -147,6 +154,48 @@ export default function AdminDashboard({
       cgName
         ? (lang === 'hi' ? `${patientName} को ${cgName} को आवंटित किया गया।` : `Allotted ${patientName} to ${cgName}.`)
         : (lang === 'hi' ? `${patientName} से देखभालकर्ता हटाया गया।` : `Unassigned caregiver from ${patientName}.`)
+    );
+  };
+
+  const handleToggleSetupUnlock = () => {
+    if (!isSuperAdmin) return;
+    sound.playCardFlip();
+    const nextVal = !setupUnlocked;
+    const updatedSa = setSuperAdminSetupUnlocked(nextVal);
+    setSetupUnlocked(nextVal);
+    setUsers(getUsers());
+    if (updatedSa && onUserUpdated && currentUser?.id === updatedSa.id) {
+      onUserUpdated(updatedSa);
+    }
+    notify(
+      nextVal
+        ? (lang === 'hi'
+            ? '🔓 लॉगिन पेज पर सुपर एडमिन सेटअप विकल्प अस्थायी रूप से खोला गया।'
+            : '🔓 Super Admin setup option temporarily unlocked on the login page.')
+        : (lang === 'hi'
+            ? '🔒 लॉगिन पेज से सुपर एडमिन सेटअप विकल्प स्थायी रूप से छुपा दिया गया।'
+            : '🔒 Super Admin setup option is now permanently hidden on the login page across all devices.')
+    );
+  };
+
+  const handleCreateNewSuperAdmin = async (e) => {
+    e.preventDefault();
+    if (!isSuperAdmin) return;
+    setNewSuperError('');
+    const res = await createSuperAdminAccount(newSuperForm);
+    if (!res.ok) {
+      sound.playGentleMiss();
+      setNewSuperError(res.errorCode === 'duplicate' ? t.authErrDuplicate : t.authErrValidation);
+      return;
+    }
+    sound.playVictory();
+    setUsers(res.users);
+    setShowNewSuperModal(false);
+    setNewSuperForm({ name: '', email: '', password: '', phone: '', age: '', bloodGroup: '', occupation: '' });
+    notify(
+      lang === 'hi'
+        ? `👑 नया सुपर एडमिन खाता ${res.user.id} (${res.user.name}) सफलतापूर्वक बनाया गया।`
+        : `👑 Created new Super Admin ${res.user.id} (${res.user.name}).`
     );
   };
 
@@ -465,6 +514,41 @@ export default function AdminDashboard({
                 }}
               >
                 🔐 {lang === 'hi' ? 'ईमेल सत्यापन व पासवर्ड' : 'Mail Verify & Password'}
+              </button>
+              <button
+                type="button"
+                onClick={handleToggleSetupUnlock}
+                className="elder-btn"
+                style={{
+                  backgroundColor: setupUnlocked ? '#FCA5A5' : '#1E293B',
+                  color: setupUnlocked ? '#7F1D1D' : '#E2E8F0',
+                  border: '1px solid rgba(255,255,255,0.28)',
+                  fontSize: '13px',
+                  padding: '10px 14px',
+                  minHeight: '44px'
+                }}
+              >
+                {setupUnlocked
+                  ? (lang === 'hi' ? '🔓 लॉगिन सेटअप खुला (बंद करें)' : '🔓 Setup Unlocked (Lock It)')
+                  : (lang === 'hi' ? '🔒 लॉगिन सेटअप बंद' : '🔒 Unlock Login Setup')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playCardFlip();
+                  setNewSuperError('');
+                  setShowNewSuperModal(true);
+                }}
+                className="elder-btn"
+                style={{
+                  backgroundColor: '#F59E0B',
+                  color: '#170E2E',
+                  fontSize: '13px',
+                  padding: '10px 14px',
+                  minHeight: '44px'
+                }}
+              >
+                👑 {lang === 'hi' ? 'नया सुपर एडमिन बनाएं' : 'Create Super Admin'}
               </button>
             </>
           )}
@@ -2378,6 +2462,70 @@ export default function AdminDashboard({
           </div>
         );
       })()}
+      {/* SUPER ADMIN ONLY: CREATE ANOTHER SUPER ADMIN MODAL */}
+      {isSuperAdmin && showNewSuperModal && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          backgroundColor: 'rgba(15, 10, 32, 0.75)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999,
+          padding: '20px'
+        }}>
+          <div style={{
+            backgroundColor: 'white',
+            borderRadius: '24px',
+            maxWidth: '480px',
+            width: '100%',
+            padding: '28px',
+            border: '3px solid #F59E0B',
+            boxShadow: 'var(--shadow-lg)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <h3 style={{ margin: 0, color: 'var(--primary-purple)', fontSize: '20px', fontWeight: '800' }}>
+                👑 {lang === 'hi' ? 'नया सुपर एडमिन खाता बनाएं' : 'Create Another Super Admin'}
+              </h3>
+              <button type="button" onClick={() => setShowNewSuperModal(false)} style={{ background: 'none', border: 'none', fontSize: '22px', cursor: 'pointer' }}>✕</button>
+            </div>
+            <p style={{ margin: '0 0 14px', fontSize: '13px', color: 'var(--text-muted)' }}>
+              {lang === 'hi'
+                ? 'केवल वर्तमान सुपर एडमिन (Divya H K) ही नया सुपर एडमिन बना सकता है।'
+                : 'Exclusive owner action — creates a full-privilege Super Admin ID directly.'}
+            </p>
+            <form onSubmit={handleCreateNewSuperAdmin} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div>
+                <label style={labelStyle}>Full Name *</label>
+                <input required type="text" value={newSuperForm.name} onChange={(e) => setNewSuperForm((p) => ({ ...p, name: e.target.value }))} style={fieldStyle} />
+              </div>
+              <div>
+                <label style={labelStyle}>Email Address *</label>
+                <input required type="email" value={newSuperForm.email} onChange={(e) => setNewSuperForm((p) => ({ ...p, email: e.target.value }))} style={fieldStyle} />
+              </div>
+              <div>
+                <label style={labelStyle}>Password (min 6 chars) *</label>
+                <input required minLength={6} type="password" value={newSuperForm.password} onChange={(e) => setNewSuperForm((p) => ({ ...p, password: e.target.value }))} style={fieldStyle} />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={labelStyle}>Phone</label>
+                  <input type="text" value={newSuperForm.phone} onChange={(e) => setNewSuperForm((p) => ({ ...p, phone: e.target.value }))} style={fieldStyle} />
+                </div>
+                <div>
+                  <label style={labelStyle}>Age</label>
+                  <input type="number" value={newSuperForm.age} onChange={(e) => setNewSuperForm((p) => ({ ...p, age: e.target.value }))} style={fieldStyle} />
+                </div>
+              </div>
+              {newSuperError && <div style={{ color: 'var(--alert-red)', fontWeight: '700', fontSize: '13px' }}>⚠️ {newSuperError}</div>}
+              <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
+                <button type="button" onClick={() => setShowNewSuperModal(false)} className="elder-btn" style={{ flex: 1, backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: '14px' }}>{t.cancel}</button>
+                <button type="submit" className="elder-btn" style={{ flex: 1.5, backgroundColor: '#F59E0B', color: '#170E2E', fontSize: '14px' }}>👑 Create Super Admin</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

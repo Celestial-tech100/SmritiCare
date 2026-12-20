@@ -50,10 +50,11 @@ export const DEFAULT_SUPER_ADMIN = {
   name: 'Divya H K',
   nameHi: 'दिव्या एच के',
   nameEn: 'Divya H K',
-  email: '',
+  email: 'div.creative100@gmail.com',
   passwordHash: null,
   isDemo: false,
   isSuperAdmin: true,
+  superAdminSetupUnlocked: false, // ALWAYS hidden on login page unless Super Admin explicitly unlocks it
   role: 'admin',
   age: '',
   gender: 'Female',
@@ -67,7 +68,7 @@ export const DEFAULT_SUPER_ADMIN = {
   department: 'Executive Super Admin Command',
   facilityName: 'SmritiCare Platform Root',
   status: 'active',
-  emailVerified: false,
+  emailVerified: true,
   createdAt: '2026-12-19'
 };
 
@@ -491,18 +492,86 @@ export async function verifyAdminRegisterCode(enteredCode) {
   return verifySaltedPasswordHash(normalized, expectedHash);
 }
 
-/** Inspect whether Divya H K's protected Super Admin account has verified email + password set. */
+/** Inspect Divya H K's protected Super Admin status & whether login-page setup is explicitly unlocked. */
 export function getSuperAdminStatus() {
   const users = getUsers();
   const sa = users.find((u) => u.id === SUPER_ADMIN_ID || u.isSuperAdmin) || DEFAULT_SUPER_ADMIN;
   return {
     id: sa.id,
     name: sa.name,
-    email: sa.email || '',
+    email: sa.email || 'div.creative100@gmail.com',
     emailVerified: Boolean(sa.emailVerified),
     isActivated: Boolean(sa.passwordHash && sa.emailVerified && sa.email),
+    setupUnlocked: Boolean(sa.superAdminSetupUnlocked),
     user: sanitizeUser(sa)
   };
+}
+
+/** Owner-only toggle: show or hide the Super Admin setup option on the public login page. */
+export function setSuperAdminSetupUnlocked(unlocked) {
+  const users = getUsers();
+  const updated = users.map((u) => {
+    if (u.id === SUPER_ADMIN_ID) {
+      return normalizeUser({ ...u, superAdminSetupUnlocked: Boolean(unlocked) });
+    }
+    return u;
+  });
+  writeStorage(USERS_STORAGE_KEY, updated, 'users');
+  const sa = updated.find((u) => u.id === SUPER_ADMIN_ID);
+  const currentSession = readStorage(SESSION_STORAGE_KEY, null);
+  if (currentSession && currentSession.id === SUPER_ADMIN_ID && sa) {
+    writeStorage(SESSION_STORAGE_KEY, sanitizeUser(sa));
+  }
+  return sa ? sanitizeUser(sa) : null;
+}
+
+/** Owner-only action: create an additional Super Admin account from inside the Super Admin portal. */
+export async function createSuperAdminAccount({ name, email, password, phone = '', age = '', bloodGroup = '', occupation = '' }) {
+  const cleanName = (name || '').trim();
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const cleanPass = password || '';
+  if (!cleanName || !cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || cleanPass.length < 6) {
+    return { ok: false, errorCode: 'validation' };
+  }
+  const users = getUsers();
+  if (users.some((u) => (u.email || '').toLowerCase() === cleanEmail)) {
+    return { ok: false, errorCode: 'duplicate' };
+  }
+  let maxNum = 1;
+  for (const u of users) {
+    const match = String(u.id || '').match(/^SC-SUPER-(\d+)$/);
+    if (match) maxNum = Math.max(maxNum, parseInt(match[1], 10));
+  }
+  const newId = `SC-SUPER-${String(maxNum + 1).padStart(3, '0')}`;
+  const passwordHash = await createSaltedPasswordHash(cleanPass);
+  const newSuperAdmin = normalizeUser({
+    id: newId,
+    name: cleanName,
+    nameEn: cleanName,
+    email: cleanEmail,
+    passwordHash,
+    isDemo: false,
+    isSuperAdmin: true,
+    superAdminSetupUnlocked: false,
+    role: 'admin',
+    age: age ? Number(age) : '',
+    gender: 'Prefer not to say',
+    occupation: (occupation || 'Co-Super Admin').trim(),
+    phone: (phone || '').trim(),
+    emergencyContactName: '',
+    emergencyContactPhone: '',
+    bloodGroup: (bloodGroup || '').trim(),
+    city: '',
+    address: '',
+    department: 'Executive Super Admin Command',
+    facilityName: 'SmritiCare Platform Root',
+    status: 'active',
+    emailVerified: true,
+    createdAt: new Date().toISOString().slice(0, 10)
+  });
+  const updated = [...users, newSuperAdmin];
+  writeStorage(USERS_STORAGE_KEY, updated, 'users');
+  return { ok: true, user: sanitizeUser(newSuperAdmin), users: updated };
 }
 
 /**
@@ -542,6 +611,7 @@ export async function activateOrUpdateSuperAdminCredentials({ email, password, a
         email: cleanEmail,
         passwordHash,
         emailVerified: true,
+        superAdminSetupUnlocked: false, // Automatically lock & hide setup box on login page
         status: 'active'
       });
       return updatedRecord;
