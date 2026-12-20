@@ -74,12 +74,24 @@ export default function Header({
           title={t.appName}
         >
           <div style={{
-            fontSize: '38px',
-            lineHeight: 1,
-            filter: 'drop-shadow(0 0 10px rgba(255,193,7,0.6))',
-            animation: 'goldenGlow 3s infinite'
+            width: '48px',
+            height: '48px',
+            borderRadius: '14px',
+            backgroundColor: '#FFFFFF',
+            border: '2px solid #FBC02D',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            overflow: 'hidden',
+            padding: '3px',
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.22)',
+            flexShrink: 0
           }}>
-            🪔
+            <img
+              src="/smriticare-icon.png"
+              alt="SmritiCare Logo"
+              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+            />
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>

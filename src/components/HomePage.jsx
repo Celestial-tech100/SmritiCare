@@ -106,7 +106,7 @@ export default function HomePage({
     <div style={{
       minHeight: '100vh',
       width: '100%',
-      background: 'radial-gradient(560px circle at var(--mx) var(--my), rgba(251, 192, 45, 0.24), rgba(116, 80, 200, 0.30) 38%, rgba(81, 45, 168, 0.14) 64%, transparent 82%), linear-gradient(160deg, #161126 0%, #241942 55%, #130F21 100%)',
+      background: 'radial-gradient(620px circle at var(--mx) var(--my), rgba(251, 192, 45, 0.25), rgba(116, 80, 200, 0.26) 40%, rgba(81, 45, 168, 0.14) 66%, transparent 84%), linear-gradient(160deg, #3A1E7E 0%, #512DA8 52%, #2F1866 100%)',
       color: '#F8FAFC',
       padding: '24px clamp(16px, 4vw, 48px) 60px',
       position: 'relative',
@@ -132,20 +132,24 @@ export default function HomePage({
           {/* Brand Emblem */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
             <div style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '50%',
-              border: '2.5px solid #E89C19',
-              backgroundColor: 'rgba(94, 53, 177, 0.35)',
-              color: '#FBBF24',
+              width: '48px',
+              height: '48px',
+              borderRadius: '14px',
+              border: '2px solid #FBC02D',
+              backgroundColor: '#FFFFFF',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: '20px',
-              fontWeight: '800',
-              boxShadow: '0 0 16px rgba(232, 156, 25, 0.3)'
+              overflow: 'hidden',
+              padding: '3px',
+              boxShadow: '0 0 16px rgba(251, 192, 45, 0.35)',
+              flexShrink: 0
             }}>
-              S
+              <img
+                src="/smriticare-icon.png"
+                alt="SmritiCare Logo"
+                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+              />
             </div>
             <div>
               <div style={{ fontSize: '20px', fontWeight: '800', letterSpacing: '0.4px', color: 'white' }}>

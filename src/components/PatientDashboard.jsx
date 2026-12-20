@@ -476,10 +476,9 @@ export default function PatientDashboard({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '8px' }}>
           <h2 style={{
             fontSize: 'clamp(26px, 4vw, 34px)',
-            color: '#FFFFFF',
+            color: 'var(--primary-purple)',
             margin: 0,
-            fontWeight: '800',
-            textShadow: '0 2px 12px rgba(0,0,0,0.35)'
+            fontWeight: '800'
           }}>
             🧠 {t.cognitiveHubTitle}
           </h2>
@@ -487,7 +486,7 @@ export default function PatientDashboard({
             {GAMES_CATALOG.filter((g) => getGameAccess(g).isUnlocked).length} / 5 {lang === 'hi' ? 'उपलब्ध' : 'Unlocked'} • {lang === 'hi' ? currentPlanMeta.nameHi : currentPlanMeta.nameEn}
           </span>
         </div>
-        <p style={{ fontSize: '17px', color: '#E2DCF2', margin: 0 }}>
+        <p style={{ fontSize: '17px', color: 'var(--text-muted)', margin: 0 }}>
           {lang === 'hi'
             ? 'खेल 1 से शुरू करें — आपका स्तर और आपका केयर प्लान दोनों तय करते हैं कि कौन से खेल खुलेंगे।'
             : 'Start at Beginner (Game 1) — games unlock based on both your level progress and your active care plan.'}
