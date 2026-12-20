@@ -8,6 +8,8 @@ import {
   updatePatientLiveLocation
 } from '../utils/patientProgress';
 import { sound } from '../utils/audio';
+import { buildSafeZoneBreachMsg } from '../utils/alerts';
+import AlertShareBar from './AlertShareBar';
 
 const DEFAULT_INDIA_CENTER = [28.6139, 77.209];
 
@@ -378,7 +380,7 @@ export default function LiveGpsCard({
       gap: '12px'
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-        <h3 style={{ margin: 0, fontSize: '19px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+        <h3 style={{ margin: 0, fontSize: 'calc(19px * var(--font-scale))', color: 'var(--primary-purple)', fontWeight: '800' }}>
           📡 {lang === 'hi' ? 'लाइव GPS व 3 सुरक्षित स्थान (घर, अस्पताल, मंदिर)' : 'Live GPS & Safe Zones (Home, Hospital, Temple)'}
         </h3>
         <span className="tag-badge" style={{
@@ -415,7 +417,7 @@ export default function LiveGpsCard({
                 backgroundColor: isSelected ? meta.color : 'white',
                 color: isSelected ? 'white' : meta.color,
                 fontWeight: '800',
-                fontSize: '13px',
+                fontSize: 'calc(13px * var(--font-scale))',
                 cursor: 'pointer'
               }}
             >
@@ -437,7 +439,7 @@ export default function LiveGpsCard({
             backgroundColor: tracking ? '#DC2626' : '#0288D1',
             color: 'white',
             fontWeight: '700',
-            fontSize: '13px',
+            fontSize: 'calc(13px * var(--font-scale))',
             cursor: 'pointer'
           }}
         >
@@ -456,7 +458,7 @@ export default function LiveGpsCard({
                 backgroundColor: '#F8FAFC',
                 color: activeMeta.color,
                 fontWeight: '700',
-                fontSize: '13px',
+                fontSize: 'calc(13px * var(--font-scale))',
                 cursor: 'pointer'
               }}
             >
@@ -466,7 +468,7 @@ export default function LiveGpsCard({
             <select
               value={activeRadius}
               onChange={(e) => handleRadiusChange(e.target.value)}
-              style={{ padding: '8px 10px', borderRadius: '10px', border: '1.5px solid #CBD5E1', fontSize: '13px', fontWeight: '700' }}
+              style={{ padding: '8px 10px', borderRadius: '10px', border: '1.5px solid #CBD5E1', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700' }}
             >
               <option value={200}>Radius: 200m</option>
               <option value={500}>Radius: 500m</option>
@@ -488,12 +490,12 @@ export default function LiveGpsCard({
             placeholder={lang === 'hi'
               ? `${activeMeta.labelHi} का पता खोजें (या नक्शे पर क्लिक/ड्रैग करें)`
               : `Search ${activeMeta.labelEn} address (or click/drag pin on map)`}
-            style={{ flex: '1 1 240px', padding: '9px 12px', borderRadius: '10px', border: '1.5px solid #7DD3FC', fontSize: '13px' }}
+            style={{ flex: '1 1 240px', padding: '9px 12px', borderRadius: '10px', border: '1.5px solid #7DD3FC', fontSize: 'calc(13px * var(--font-scale))' }}
           />
           <button
             type="submit"
             disabled={searchingAddress}
-            style={{ padding: '9px 14px', borderRadius: '10px', border: 'none', backgroundColor: activeMeta.color, color: 'white', fontWeight: '700', fontSize: '13px', cursor: searchingAddress ? 'wait' : 'pointer' }}
+            style={{ padding: '9px 14px', borderRadius: '10px', border: 'none', backgroundColor: activeMeta.color, color: 'white', fontWeight: '700', fontSize: 'calc(13px * var(--font-scale))', cursor: searchingAddress ? 'wait' : 'pointer' }}
           >
             {searchingAddress ? (lang === 'hi' ? 'खोज रहे हैं...' : 'Searching...') : (lang === 'hi' ? '🔍 खोजें' : '🔍 Find Area')}
           </button>
@@ -501,13 +503,13 @@ export default function LiveGpsCard({
       )}
 
       {!canSetHome && (
-        <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+        <div style={{ fontSize: 'calc(12px * var(--font-scale))', color: 'var(--text-muted)' }}>
           🩺 {lang === 'hi' ? 'घर, अस्पताल व मंदिर के सुरक्षित घेरे डॉक्टर द्वारा सेट किए जाते हैं।' : 'Home, Hospital & Temple Safe Zones are set by the Consulting Doctor.'}
         </div>
       )}
 
-      {statusMsg && <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--success-green)' }}>✅ {statusMsg}</div>}
-      {gpsError && <div style={{ fontSize: '13px', fontWeight: '700', color: '#B91C1C' }}>⚠️ {gpsError}</div>}
+      {statusMsg && <div style={{ fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', color: 'var(--success-green)' }}>✅ {statusMsg}</div>}
+      {gpsError && <div style={{ fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', color: '#B91C1C' }}>⚠️ {gpsError}</div>}
 
       {/* Interactive Leaflet Map */}
       <div
@@ -535,7 +537,7 @@ export default function LiveGpsCard({
           flexWrap: 'wrap',
           gap: '10px'
         }}>
-          <div style={{ fontSize: '13px', fontWeight: '700', color: '#92400E' }}>
+          <div style={{ fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', color: '#92400E' }}>
             📌 {lang === 'hi'
               ? `${activeMeta.icon} ${activeMeta.labelHi} का पिन चुना गया — सेव करने के लिए पुष्टि करें।`
               : `${activeMeta.icon} ${activeMeta.labelEn} pin placed — confirm to save.`}
@@ -544,7 +546,7 @@ export default function LiveGpsCard({
             <button
               type="button"
               onClick={() => setPendingPin(null)}
-              style={{ padding: '7px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', backgroundColor: 'white', fontWeight: '700', fontSize: '12px', cursor: 'pointer' }}
+              style={{ padding: '7px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', backgroundColor: 'white', fontWeight: '700', fontSize: 'calc(12px * var(--font-scale))', cursor: 'pointer' }}
             >
               {lang === 'hi' ? 'रद्द करें' : 'Cancel'}
             </button>
@@ -552,7 +554,7 @@ export default function LiveGpsCard({
               type="button"
               disabled={savingConfirm}
               onClick={handleConfirmPendingPin}
-              style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', backgroundColor: '#16A34A', color: 'white', fontWeight: '800', fontSize: '13px', cursor: savingConfirm ? 'wait' : 'pointer' }}
+              style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', backgroundColor: '#16A34A', color: 'white', fontWeight: '800', fontSize: 'calc(13px * var(--font-scale))', cursor: savingConfirm ? 'wait' : 'pointer' }}
             >
               {savingConfirm
                 ? (lang === 'hi' ? 'सेव हो रहा है...' : 'Saving...')
@@ -562,8 +564,37 @@ export default function LiveGpsCard({
         </div>
       )}
 
+      {/* Instant Safe-Zone Breach Alert Bar (WhatsApp / SMS) */}
+      {isOutsideAll && (
+        <div style={{
+          backgroundColor: '#FEF2F2',
+          border: '2px solid #DC2626',
+          borderRadius: '14px',
+          padding: '12px 16px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '8px'
+        }}>
+          <div style={{ fontSize: 'calc(13px * var(--font-scale))', fontWeight: '800', color: '#991B1B' }}>
+            🚨 {lang === 'hi'
+              ? 'रोगी सुरक्षित क्षेत्रों से बाहर हैं — तुरंत परिवार को अलर्ट भेजें:'
+              : 'Patient is outside all safe zones — send an instant alert:'}
+          </div>
+          <AlertShareBar
+            message={buildSafeZoneBreachMsg({
+              patientName: patientId,
+              distanceLabel: evaluation.nearestDistanceMeters ? formatDistance(evaluation.nearestDistanceMeters) : '',
+              mapsUrl: hasLive ? `https://maps.google.com/?q=${safeLoc.lastLat},${safeLoc.lastLng}` : '',
+              lang
+            })}
+            lang={lang}
+            compact
+          />
+        </div>
+      )}
+
       {/* Saved 3 Zones Summary Strip */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px', fontSize: '12px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px', fontSize: 'calc(12px * var(--font-scale))' }}>
         {SAFE_ZONES_META.map((meta) => {
           const z = zonesMap[meta.key];
           const saved = z && typeof z.lat === 'number' && typeof z.lng === 'number';
@@ -592,7 +623,7 @@ export default function LiveGpsCard({
               backgroundColor: 'var(--accent-gold)',
               color: '#170E2E',
               fontWeight: '800',
-              fontSize: '12px',
+              fontSize: 'calc(12px * var(--font-scale))',
               textDecoration: 'none'
             }}
           >

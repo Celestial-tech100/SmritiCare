@@ -41,7 +41,15 @@ function getScreenForRole(role) {
 
 export default function App() {
   const [lang, setLang] = useState('en'); // Default English; toggleable to Hindi anytime
-  const [fontSize, setFontSize] = useState('normal'); // 'normal', 'large', 'xlarge'
+  const [fontSize, setFontSize] = useState(() => {
+    try {
+      const saved = localStorage.getItem('smriticare_font_size');
+      if (saved === 'large' || saved === 'xlarge' || saved === 'normal') return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return 'normal';
+  }); // 'normal', 'large', 'xlarge'
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [currentUser, setCurrentUser] = useState(() => getSession());
   const [currentScreen, setCurrentScreen] = useState(() => {
@@ -103,11 +111,23 @@ export default function App() {
     speech.setEnabled(voiceEnabled);
   }, [voiceEnabled]);
 
-  // Sync font size class to document body
+  // Sync font size class to document root & body and persist preference
   useEffect(() => {
+    document.documentElement.classList.remove('font-large', 'font-xlarge');
     document.body.classList.remove('font-large', 'font-xlarge');
-    if (fontSize === 'large') document.body.classList.add('font-large');
-    if (fontSize === 'xlarge') document.body.classList.add('font-xlarge');
+    if (fontSize === 'large') {
+      document.documentElement.classList.add('font-large');
+      document.body.classList.add('font-large');
+    }
+    if (fontSize === 'xlarge') {
+      document.documentElement.classList.add('font-xlarge');
+      document.body.classList.add('font-xlarge');
+    }
+    try {
+      localStorage.setItem('smriticare_font_size', fontSize);
+    } catch {
+      // ignore storage errors
+    }
   }, [fontSize]);
 
   // Zero-rerender interactive cursor spotlight coordinates (--mx, --my)
@@ -242,7 +262,7 @@ export default function App() {
           padding: '12px 20px',
           textAlign: 'center',
           fontWeight: '800',
-          fontSize: '17px'
+          fontSize: 'calc(17px * var(--font-scale))'
         }}>
           {unlockBanner}
         </div>
@@ -257,7 +277,7 @@ export default function App() {
         justifyContent: 'center',
         alignItems: 'center'
       }}>
-        <Suspense fallback={<div style={{ padding: '40px', fontSize: '18px', fontWeight: '700', color: 'var(--primary-purple)' }}>Loading...</div>}>
+        <Suspense fallback={<div style={{ padding: '40px', fontSize: 'calc(18px * var(--font-scale))', fontWeight: '700', color: 'var(--primary-purple)' }}>Loading...</div>}>
         {currentScreen === 'dashboard' && (
           <PatientDashboard
             t={t}
@@ -432,12 +452,12 @@ export default function App() {
         textAlign: 'center',
         padding: '20px 16px',
         color: 'var(--text-muted)',
-        fontSize: '14px',
+        fontSize: 'calc(14px * var(--font-scale))',
         borderTop: '1px solid var(--border-soft)',
         backgroundColor: 'white'
       }}>
         <div style={{ maxWidth: '1000px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-          <span>🪔 <strong>{t.appName}</strong> • {lang === 'hi' ? 'स्मार्ट इंडिया हैकाथॉन (SIH 2026) के लिए समर्पित' : 'Dedicated for Smart India Hackathon (SIH 2026)'}</span>
+          <span>🪔 <strong>{t.appName}</strong> • © 2026 <strong>Divya H Kishore</strong> • {lang === 'hi' ? 'सर्वाधिकार सुरक्षित' : 'All Rights Reserved'}</span>
           <span>{lang === 'hi' ? 'बुजुर्गों और देखभालकर्ताओं का सच्चा मित्र' : 'Empowering Elderly Care & Family Caregivers'}</span>
         </div>
       </footer>
@@ -449,6 +469,8 @@ export default function App() {
         t={t}
         lang={lang}
         patientLocation={patientProgress.location}
+        patientName={currentUser?.name?.split('(')[0].trim() || 'Patient'}
+        emergencyPhone={currentUser?.emergencyContactPhone || ''}
       />
     </div>
   );

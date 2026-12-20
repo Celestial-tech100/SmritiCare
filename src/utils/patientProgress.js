@@ -130,6 +130,7 @@ function createDefaultPatientState(joinedDateFallback = null) {
     waterGlasses: 2,
     selectedMood: 'calm',
     sessions: [],
+    behaviorLogs: [],
     doctorRemarks: { text: '', author: '', updatedAt: null },
     location: {
       homeLat: null,
@@ -314,6 +315,7 @@ export function getPatientProgress(patientId = 'SC-PAT-101', joinedDateFallback 
     medicines: Array.isArray(saved.medicines) ? saved.medicines : [],
     waterGlasses: activeWater,
     sessions: Array.isArray(saved.sessions) ? saved.sessions : [],
+    behaviorLogs: Array.isArray(saved.behaviorLogs) ? saved.behaviorLogs : [],
     doctorRemarks: saved.doctorRemarks && typeof saved.doctorRemarks === 'object'
       ? { text: saved.doctorRemarks.text || '', author: saved.doctorRemarks.author || '', updatedAt: saved.doctorRemarks.updatedAt || null }
       : { text: '', author: '', updatedAt: null },
@@ -889,4 +891,76 @@ export function computePatientOverallStats(patientIdOrProgress, joinedDateFallba
     allMedHistoryDays: [...allMedHistoryDays].reverse(),
     trendPoints
   };
+}
+
+// ===== Sundowning & Behavior Log (Trigger -> Behavior -> What Helped + Sleep & Meal Quality) =====
+
+export const SLEEP_OPTIONS = [
+  { key: 'good', icon: '😴', labelEn: 'Good Sleep', labelHi: 'अच्छी नींद', color: '#166534', bg: '#DCFCE7' },
+  { key: 'fair', icon: '😐', labelEn: 'Disturbed', labelHi: 'टूटी नींद', color: '#92400E', bg: '#FEF3C7' },
+  { key: 'poor', icon: '😣', labelEn: 'Poor / Awake', labelHi: 'कम / अनिद्रा', color: '#991B1B', bg: '#FEE2E2' }
+];
+
+export const MEAL_OPTIONS = [
+  { key: 'good', icon: '🍽️', labelEn: 'Full Meal', labelHi: 'पूरा भोजन', color: '#166534', bg: '#DCFCE7' },
+  { key: 'partial', icon: '🥣', labelEn: 'Partial', labelHi: 'आधा भोजन', color: '#92400E', bg: '#FEF3C7' },
+  { key: 'skipped', icon: '🚫', labelEn: 'Skipped', labelHi: 'भोजन छोड़ा', color: '#991B1B', bg: '#FEE2E2' }
+];
+
+export const TIME_OF_DAY_OPTIONS = [
+  { key: 'morning', icon: '🌅', labelEn: 'Morning', labelHi: 'सुबह' },
+  { key: 'afternoon', icon: '☀️', labelEn: 'Afternoon', labelHi: 'दोपहर' },
+  { key: 'evening_sundowning', icon: '🌇', labelEn: 'Evening (Sundowning)', labelHi: 'शाम (सनडाउनिंग)' },
+  { key: 'night', icon: '🌙', labelEn: 'Night', labelHi: 'रात' }
+];
+
+export const BEHAVIOR_TRIGGER_PRESETS = [
+  { key: 'evening_dark', labelEn: 'Evening darkness', labelHi: 'शाम का अंधेरा' },
+  { key: 'noise_crowd', labelEn: 'Noise / crowd', labelHi: 'शोर / भीड़' },
+  { key: 'missed_nap', labelEn: 'Tired / missed nap', labelHi: 'थकान / नींद की कमी' },
+  { key: 'routine_change', labelEn: 'Routine change', labelHi: 'दिनचर्या में बदलाव' },
+  { key: 'pain', labelEn: 'Pain / discomfort', labelHi: 'दर्द / असुविधा' },
+  { key: 'confusion', labelEn: 'Forgetting place/time', labelHi: 'जगह/समय भूलना' }
+];
+
+export function addBehaviorLog(patientId, entry) {
+  const all = readAllProgress();
+  const current = all[patientId] || getPatientProgress(patientId);
+  const now = new Date();
+  const timeOfDay = entry.timeOfDay || 'evening_sundowning';
+  const newLog = {
+    id: `BH-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    date: normalizeIsoDate(entry.date) || getTodayIso(),
+    time: entry.time || now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    timeOfDay,
+    isSundowning: Boolean(entry.isSundowning ?? timeOfDay === 'evening_sundowning'),
+    trigger: String(entry.trigger || '').trim(),
+    behavior: String(entry.behavior || '').trim(),
+    whatHelped: String(entry.whatHelped || '').trim(),
+    sleepQuality: entry.sleepQuality || 'fair',
+    mealQuality: entry.mealQuality || 'good',
+    severity: entry.severity || 'mild',
+    loggedBy: String(entry.loggedBy || 'Caregiver').trim(),
+    createdAt: now.toISOString()
+  };
+  const existing = Array.isArray(current.behaviorLogs) ? current.behaviorLogs : [];
+  all[patientId] = {
+    ...current,
+    behaviorLogs: [newLog, ...existing].slice(0, 200)
+  };
+  writeAllProgress(all, patientId);
+  return all[patientId];
+}
+
+export function deleteBehaviorLog(patientId, logId) {
+  const all = readAllProgress();
+  const current = all[patientId];
+  if (!current) return null;
+  const existing = Array.isArray(current.behaviorLogs) ? current.behaviorLogs : [];
+  all[patientId] = {
+    ...current,
+    behaviorLogs: existing.filter((item) => item.id !== logId)
+  };
+  writeAllProgress(all, patientId);
+  return all[patientId];
 }

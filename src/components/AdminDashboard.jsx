@@ -429,7 +429,7 @@ export default function AdminDashboard({
           padding: '12px 20px',
           borderRadius: '14px',
           fontWeight: '700',
-          fontSize: '15px',
+          fontSize: 'calc(15px * var(--font-scale))',
           boxShadow: 'var(--shadow-md)',
           textAlign: 'center'
         }}>
@@ -460,10 +460,10 @@ export default function AdminDashboard({
               {patients.length} {lang === 'hi' ? 'रोगी' : 'Patients'} • {caregivers.length} {lang === 'hi' ? 'देखभालकर्ता' : 'Caregivers'} • {doctors.length} {lang === 'hi' ? 'डॉक्टर' : 'Doctors'}
             </span>
           </div>
-          <h2 style={{ margin: '4px 0', fontSize: 'clamp(22px, 3.2vw, 30px)', fontWeight: '800' }}>
+          <h2 style={{ margin: '4px 0', fontSize: 'calc(clamp(22px, 3.2vw, 30px) * var(--font-scale))', fontWeight: '800' }}>
             {isSuperAdmin ? (lang === 'hi' ? '👑 Divya H K — सुपर एडमिन मुख्य पोर्टल' : '👑 Divya H K — Super Admin Control Center') : t.adminTitle}
           </h2>
-          <p style={{ margin: 0, color: '#CBD5E1', fontSize: '15px' }}>
+          <p style={{ margin: 0, color: '#CBD5E1', fontSize: 'calc(15px * var(--font-scale))' }}>
             {isSuperAdmin
               ? (lang === 'hi'
                   ? 'पूर्ण सिस्टम नियंत्रण: सभी खातों, प्रोफ़ाइल, केयर प्लान, आवंटन, बिलिंग व सुरक्षा सेटिंग्स का प्रबंधन करें।'
@@ -486,7 +486,7 @@ export default function AdminDashboard({
                   style={{
                     backgroundColor: '#FDE68A',
                     color: '#170E2E',
-                    fontSize: '14px',
+                    fontSize: 'calc(14px * var(--font-scale))',
                     padding: '10px 16px',
                     minHeight: '44px'
                   }}
@@ -507,7 +507,7 @@ export default function AdminDashboard({
                 style={{
                   backgroundColor: '#A78BFA',
                   color: '#170E2E',
-                  fontSize: '14px',
+                  fontSize: 'calc(14px * var(--font-scale))',
                   padding: '10px 16px',
                   minHeight: '44px'
                 }}
@@ -522,7 +522,7 @@ export default function AdminDashboard({
                   backgroundColor: setupUnlocked ? '#FCA5A5' : '#1E293B',
                   color: setupUnlocked ? '#7F1D1D' : '#E2E8F0',
                   border: '1px solid rgba(255,255,255,0.28)',
-                  fontSize: '13px',
+                  fontSize: 'calc(13px * var(--font-scale))',
                   padding: '10px 14px',
                   minHeight: '44px'
                 }}
@@ -542,7 +542,7 @@ export default function AdminDashboard({
                 style={{
                   backgroundColor: '#F59E0B',
                   color: '#170E2E',
-                  fontSize: '13px',
+                  fontSize: 'calc(13px * var(--font-scale))',
                   padding: '10px 14px',
                   minHeight: '44px'
                 }}
@@ -561,7 +561,7 @@ export default function AdminDashboard({
             style={{
               backgroundColor: '#38BDF8',
               color: '#0F172A',
-              fontSize: '14px',
+              fontSize: 'calc(14px * var(--font-scale))',
               padding: '10px 18px',
               minHeight: '44px'
             }}
@@ -578,7 +578,7 @@ export default function AdminDashboard({
             style={{
               backgroundColor: '#34D399',
               color: '#064E3B',
-              fontSize: '14px',
+              fontSize: 'calc(14px * var(--font-scale))',
               padding: '10px 18px',
               minHeight: '44px'
             }}
@@ -595,7 +595,7 @@ export default function AdminDashboard({
               backgroundColor: 'rgba(255,255,255,0.14)',
               color: 'white',
               border: '1px solid rgba(255,255,255,0.3)',
-              fontSize: '14px',
+              fontSize: 'calc(14px * var(--font-scale))',
               padding: '10px 18px',
               minHeight: '44px'
             }}
@@ -612,7 +612,7 @@ export default function AdminDashboard({
               backgroundColor: 'rgba(255,255,255,0.14)',
               color: 'white',
               border: '1px solid rgba(255,255,255,0.3)',
-              fontSize: '14px',
+              fontSize: 'calc(14px * var(--font-scale))',
               padding: '10px 18px',
               minHeight: '44px'
             }}
@@ -628,7 +628,7 @@ export default function AdminDashboard({
             style={{
               backgroundColor: '#E89C19',
               color: '#170E2E',
-              fontSize: '14px',
+              fontSize: 'calc(14px * var(--font-scale))',
               padding: '10px 18px',
               minHeight: '44px'
             }}
@@ -643,9 +643,9 @@ export default function AdminDashboard({
         <div style={kpiCardStyle('#E89C19')}>
           <div style={kpiHeaderStyle}>
             <span>{t.adminActivePatients}</span>
-            <span style={{ fontSize: '22px' }}>🧓</span>
+            <span style={{ fontSize: 'calc(22px * var(--font-scale))' }}>🧓</span>
           </div>
-          <div style={{ fontSize: '34px', fontWeight: '800', color: '#B45309' }}>
+          <div style={{ fontSize: 'calc(34px * var(--font-scale))', fontWeight: '800', color: '#B45309' }}>
             {patients.length}
           </div>
           <div style={kpiSubStyle}>
@@ -656,9 +656,9 @@ export default function AdminDashboard({
         <div style={kpiCardStyle('#2E7D32')}>
           <div style={kpiHeaderStyle}>
             <span>{lang === 'hi' ? 'देखभालकर्ता (Caregivers)' : 'Caregivers'}</span>
-            <span style={{ fontSize: '22px' }}>🤝</span>
+            <span style={{ fontSize: 'calc(22px * var(--font-scale))' }}>🤝</span>
           </div>
-          <div style={{ fontSize: '34px', fontWeight: '800', color: '#2E7D32' }}>
+          <div style={{ fontSize: 'calc(34px * var(--font-scale))', fontWeight: '800', color: '#2E7D32' }}>
             {caregivers.length}
           </div>
           <div style={kpiSubStyle}>
@@ -669,9 +669,9 @@ export default function AdminDashboard({
         <div style={kpiCardStyle('#6D28D9')}>
           <div style={kpiHeaderStyle}>
             <span>{lang === 'hi' ? 'एडमिन (Admins)' : 'Admins'}</span>
-            <span style={{ fontSize: '22px' }}>🛡️</span>
+            <span style={{ fontSize: 'calc(22px * var(--font-scale))' }}>🛡️</span>
           </div>
-          <div style={{ fontSize: '34px', fontWeight: '800', color: '#6D28D9' }}>
+          <div style={{ fontSize: 'calc(34px * var(--font-scale))', fontWeight: '800', color: '#6D28D9' }}>
             {admins.length}
           </div>
           <div style={kpiSubStyle}>
@@ -691,9 +691,9 @@ export default function AdminDashboard({
         >
           <div style={kpiHeaderStyle}>
             <span>{t.adminUnassignedAlert}</span>
-            <span style={{ fontSize: '22px' }}>{unassignedPatients.length > 0 ? '⚠️' : '✅'}</span>
+            <span style={{ fontSize: 'calc(22px * var(--font-scale))' }}>{unassignedPatients.length > 0 ? '⚠️' : '✅'}</span>
           </div>
-          <div style={{ fontSize: '34px', fontWeight: '800', color: unassignedPatients.length > 0 ? '#D32F2F' : '#0288D1' }}>
+          <div style={{ fontSize: 'calc(34px * var(--font-scale))', fontWeight: '800', color: unassignedPatients.length > 0 ? '#D32F2F' : '#0288D1' }}>
             {unassignedPatients.length}
           </div>
           <div style={kpiSubStyle}>
@@ -713,9 +713,9 @@ export default function AdminDashboard({
         >
           <div style={kpiHeaderStyle}>
             <span>{lang === 'hi' ? 'उपचार पूर्ण रोगी' : 'Treatment Completed'}</span>
-            <span style={{ fontSize: '22px' }}>✅</span>
+            <span style={{ fontSize: 'calc(22px * var(--font-scale))' }}>✅</span>
           </div>
-          <div style={{ fontSize: '34px', fontWeight: '800', color: '#15803D' }}>
+          <div style={{ fontSize: 'calc(34px * var(--font-scale))', fontWeight: '800', color: '#15803D' }}>
             {completedPatientsCount}
           </div>
           <div style={kpiSubStyle}>
@@ -734,9 +734,9 @@ export default function AdminDashboard({
         >
           <div style={kpiHeaderStyle}>
             <span>{t.adminTabGuidance}</span>
-            <span style={{ fontSize: '22px' }}>🩺</span>
+            <span style={{ fontSize: 'calc(22px * var(--font-scale))' }}>🩺</span>
           </div>
-          <div style={{ fontSize: '34px', fontWeight: '800', color: 'var(--primary-purple)' }}>
+          <div style={{ fontSize: 'calc(34px * var(--font-scale))', fontWeight: '800', color: 'var(--primary-purple)' }}>
             {guidanceList.length}
           </div>
           <div style={kpiSubStyle}>
@@ -773,7 +773,7 @@ export default function AdminDashboard({
                 backgroundColor: isActive ? 'var(--primary-purple)' : '#F8FAFC',
                 color: isActive ? 'white' : 'var(--text-dark)',
                 fontWeight: '800',
-                fontSize: '14px',
+                fontSize: 'calc(14px * var(--font-scale))',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -803,10 +803,10 @@ export default function AdminDashboard({
               border: '1.5px solid rgba(139, 92, 246, 0.35)'
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', gap: '8px' }}>
-                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '800' }}>
+                <h3 style={{ margin: 0, fontSize: 'calc(18px * var(--font-scale))', fontWeight: '800' }}>
                   📈 {t.adminEngagementChart}
                 </h3>
-                <span style={{ color: '#34D399', fontWeight: '800', fontSize: '13px' }}>
+                <span style={{ color: '#34D399', fontWeight: '800', fontSize: 'calc(13px * var(--font-scale))' }}>
                   94% {lang === 'hi' ? 'अनुपालन' : 'Adherence'}
                 </span>
               </div>
@@ -863,7 +863,7 @@ export default function AdminDashboard({
                   ))}
                 </svg>
               </div>
-              <div style={{ display: 'flex', gap: '18px', fontSize: '12px', color: '#CBD5E1', marginTop: '8px' }}>
+              <div style={{ display: 'flex', gap: '18px', fontSize: 'calc(12px * var(--font-scale))', color: '#CBD5E1', marginTop: '8px' }}>
                 <span>🟡 {lang === 'hi' ? 'संज्ञानात्मक सत्र' : 'Cognitive Sessions'}</span>
                 <span>🟣 {lang === 'hi' ? 'औसत सटीकता' : 'Mean Recall Accuracy'}</span>
               </div>
@@ -882,7 +882,7 @@ export default function AdminDashboard({
               gap: '16px'
             }}>
               <div>
-                <h3 style={{ margin: '0 0 14px', fontSize: '18px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+                <h3 style={{ margin: '0 0 14px', fontSize: 'calc(18px * var(--font-scale))', color: 'var(--primary-purple)', fontWeight: '800' }}>
                   🔗 {lang === 'hi' ? 'रोगी–देखभालकर्ता त्वरित स्थिति' : 'Live Patient ↔ Caregiver Snapshot'}
                 </h3>
 
@@ -900,7 +900,7 @@ export default function AdminDashboard({
                           borderRadius: '12px',
                           backgroundColor: cg ? '#F8FAFC' : '#FEF2F2',
                           border: cg ? '1px solid #E2E8F0' : '1px solid #FECACA',
-                          fontSize: '13px',
+                          fontSize: 'calc(13px * var(--font-scale))',
                           gap: '8px'
                         }}
                       >
@@ -917,12 +917,12 @@ export default function AdminDashboard({
               </div>
 
               <div>
-                <h4 style={{ margin: '0 0 8px', fontSize: '14px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <h4 style={{ margin: '0 0 8px', fontSize: 'calc(14px * var(--font-scale))', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   <span>🗄️ {lang === 'hi' ? 'डेटाबेस स्थिति' : 'Database'}: {dbStats.engine}</span>
                   <span className="tag-badge" style={{
                     backgroundColor: dbStats.serverConnected ? 'var(--success-green-light)' : '#FEF3C7',
                     color: dbStats.serverConnected ? 'var(--success-green)' : '#92400E',
-                    fontSize: '11px'
+                    fontSize: 'calc(11px * var(--font-scale))'
                   }}>
                     {dbStats.serverConnected
                       ? (dbStats.serverEngine === 'mongodb'
@@ -965,7 +965,7 @@ export default function AdminDashboard({
                     color: 'var(--primary-purple)',
                     borderRadius: '10px',
                     padding: '7px 14px',
-                    fontSize: '12px',
+                    fontSize: 'calc(12px * var(--font-scale))',
                     fontWeight: '800',
                     cursor: 'pointer'
                   }}
@@ -975,7 +975,7 @@ export default function AdminDashboard({
               </div>
 
               <div>
-                <h4 style={{ margin: '0 0 8px', fontSize: '14px', color: 'var(--text-muted)' }}>
+                <h4 style={{ margin: '0 0 8px', fontSize: 'calc(14px * var(--font-scale))', color: 'var(--text-muted)' }}>
                   🔐 {t.adminSecurityCard}
                 </h4>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -1006,10 +1006,10 @@ export default function AdminDashboard({
             boxShadow: 'var(--shadow-sm)',
             border: '1px solid var(--border-soft)'
           }}>
-            <h3 style={{ margin: '0 0 6px', fontSize: '20px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: 'calc(20px * var(--font-scale))', color: 'var(--primary-purple)', fontWeight: '800' }}>
               🧓 {lang === 'hi' ? 'कौन सा रोगी किस देखभालकर्ता के पास है' : 'Patient Care Allotment'}
             </h3>
-            <p style={{ margin: '0 0 18px', fontSize: '14px', color: 'var(--text-muted)' }}>
+            <p style={{ margin: '0 0 18px', fontSize: 'calc(14px * var(--font-scale))', color: 'var(--text-muted)' }}>
               {lang === 'hi'
                 ? 'किसी भी रोगी के लिए देखभालकर्ता तुरंत बदलें या नया आवंटन करें।'
                 : 'Assign or reassign a caregiver to any patient in real time.'}
@@ -1033,13 +1033,13 @@ export default function AdminDashboard({
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', flexWrap: 'wrap' }}>
                       <div>
-                        <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--primary-purple)' }}>
+                        <span style={{ fontSize: 'calc(12px * var(--font-scale))', fontWeight: '800', color: 'var(--primary-purple)' }}>
                           {patient.id} • {patient.city || 'North India'} ({patient.age || 72}y)
                         </span>
-                        <div style={{ fontSize: '17px', fontWeight: '800', color: 'var(--text-dark)' }}>
+                        <div style={{ fontSize: 'calc(17px * var(--font-scale))', fontWeight: '800', color: 'var(--text-dark)' }}>
                           {patient.name}
                         </div>
-                        <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                        <div style={{ fontSize: 'calc(13px * var(--font-scale))', color: 'var(--text-muted)' }}>
                           {patient.condition || 'Cognitive Care'}
                         </div>
                       </div>
@@ -1047,7 +1047,7 @@ export default function AdminDashboard({
                       <span style={{
                         padding: '5px 12px',
                         borderRadius: '999px',
-                        fontSize: '12px',
+                        fontSize: 'calc(12px * var(--font-scale))',
                         fontWeight: '800',
                         backgroundColor: assignedCg ? 'var(--success-green-light)' : 'var(--alert-red-soft)',
                         color: assignedCg ? 'var(--success-green)' : 'var(--alert-red)'
@@ -1057,7 +1057,7 @@ export default function AdminDashboard({
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                      <label style={{ fontSize: '13px', fontWeight: '700', color: '#0369A1' }}>
+                      <label style={{ fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', color: '#0369A1' }}>
                         🩺 {lang === 'hi' ? 'डॉक्टर नियुक्त करें:' : 'Appoint Doctor:'}
                       </label>
                       <select
@@ -1069,7 +1069,7 @@ export default function AdminDashboard({
                           padding: '10px 12px',
                           borderRadius: '12px',
                           border: '2px solid #7DD3FC',
-                          fontSize: '14px',
+                          fontSize: 'calc(14px * var(--font-scale))',
                           fontWeight: '600',
                           backgroundColor: 'white',
                           cursor: 'pointer'
@@ -1083,7 +1083,7 @@ export default function AdminDashboard({
                         ))}
                       </select>
                     </div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    <div style={{ fontSize: 'calc(12px * var(--font-scale))', color: 'var(--text-muted)' }}>
                       🤝 <strong>{lang === 'hi' ? 'देखभालकर्ता (डॉक्टर द्वारा नियुक्त):' : 'Caregiver (appointed by Doctor):'}</strong>{' '}
                       {assignedCg ? `${assignedCg.name} (${assignedCg.id})` : (lang === 'hi' ? 'अभी डॉक्टर द्वारा नियुक्त नहीं' : 'Not yet appointed by Doctor')}
                     </div>
@@ -1101,10 +1101,10 @@ export default function AdminDashboard({
             boxShadow: 'var(--shadow-sm)',
             border: '1px solid var(--border-soft)'
           }}>
-            <h3 style={{ margin: '0 0 6px', fontSize: '20px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: 'calc(20px * var(--font-scale))', color: 'var(--primary-purple)', fontWeight: '800' }}>
               🤝 {t.adminCaregiverWorkload}
             </h3>
-            <p style={{ margin: '0 0 18px', fontSize: '14px', color: 'var(--text-muted)' }}>
+            <p style={{ margin: '0 0 18px', fontSize: 'calc(14px * var(--font-scale))', color: 'var(--text-muted)' }}>
               {lang === 'hi'
                 ? 'प्रत्येक देखभालकर्ता के पास कितने रोगी हैं और किसे देखना है।'
                 : 'Live caseload distribution across all registered caregivers.'}
@@ -1129,10 +1129,10 @@ export default function AdminDashboard({
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px' }}>
                       <div>
-                        <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--success-green)' }}>
+                        <span style={{ fontSize: 'calc(12px * var(--font-scale))', fontWeight: '800', color: 'var(--success-green)' }}>
                           {cg.id} • {cg.specialty || 'Caregiver'}
                         </span>
-                        <div style={{ fontSize: '17px', fontWeight: '800', color: 'var(--text-dark)' }}>
+                        <div style={{ fontSize: 'calc(17px * var(--font-scale))', fontWeight: '800', color: 'var(--text-dark)' }}>
                           {cg.name}
                         </div>
                       </div>
@@ -1165,7 +1165,7 @@ export default function AdminDashboard({
                               border: '1px solid #CBD5E1',
                               borderRadius: '999px',
                               padding: '5px 12px',
-                              fontSize: '13px',
+                              fontSize: 'calc(13px * var(--font-scale))',
                               fontWeight: '600'
                             }}
                           >
@@ -1189,7 +1189,7 @@ export default function AdminDashboard({
                         ))}
                       </div>
                     ) : (
-                      <div style={{ fontSize: '13px', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                      <div style={{ fontSize: 'calc(13px * var(--font-scale))', color: 'var(--text-muted)', fontStyle: 'italic' }}>
                         {lang === 'hi' ? 'अभी कोई रोगी आवंटित नहीं है।' : 'No patients allotted yet.'}
                       </div>
                     )}
@@ -1208,7 +1208,7 @@ export default function AdminDashboard({
                               color: '#92400E',
                               borderRadius: '10px',
                               padding: '6px 12px',
-                              fontSize: '12px',
+                              fontSize: 'calc(12px * var(--font-scale))',
                               fontWeight: '800',
                               cursor: 'pointer'
                             }}
@@ -1237,7 +1237,7 @@ export default function AdminDashboard({
             boxShadow: 'var(--shadow-sm)',
             border: '2px solid var(--primary-purple-light)'
           }}>
-            <h3 style={{ margin: '0 0 16px', fontSize: '20px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+            <h3 style={{ margin: '0 0 16px', fontSize: 'calc(20px * var(--font-scale))', color: 'var(--primary-purple)', fontWeight: '800' }}>
               🩺 {t.adminIssueGuidance}
             </h3>
 
@@ -1324,7 +1324,7 @@ export default function AdminDashboard({
                   backgroundColor: 'var(--accent-gold)',
                   color: 'var(--text-dark)',
                   width: '100%',
-                  fontSize: '16px'
+                  fontSize: 'calc(16px * var(--font-scale))'
                 }}
               >
                 📤 {t.adminGuidanceSubmit}
@@ -1340,7 +1340,7 @@ export default function AdminDashboard({
             boxShadow: 'var(--shadow-sm)',
             border: '1px solid var(--border-soft)'
           }}>
-            <h3 style={{ margin: '0 0 16px', fontSize: '20px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+            <h3 style={{ margin: '0 0 16px', fontSize: 'calc(20px * var(--font-scale))', color: 'var(--primary-purple)', fontWeight: '800' }}>
               📋 {t.adminActiveDirectives}
             </h3>
 
@@ -1372,13 +1372,13 @@ export default function AdminDashboard({
                         <span className="tag-badge" style={{ backgroundColor: priorityStyle.bg, color: priorityStyle.fg }}>
                           {g.priority}
                         </span>
-                        <span style={{ fontSize: '13px', fontWeight: '800', color: 'var(--primary-purple)' }}>
+                        <span style={{ fontSize: 'calc(13px * var(--font-scale))', fontWeight: '800', color: 'var(--primary-purple)' }}>
                           {g.patientId} {pt ? `(${pt.name.split('(')[0].trim()})` : ''}
                         </span>
                       </div>
 
                       <span style={{
-                        fontSize: '12px',
+                        fontSize: 'calc(12px * var(--font-scale))',
                         fontWeight: '800',
                         color: g.status === 'completed' ? 'var(--success-green)' : g.status === 'acknowledged' ? '#0288D1' : '#B45309'
                       }}>
@@ -1386,11 +1386,11 @@ export default function AdminDashboard({
                       </span>
                     </div>
 
-                    <div style={{ fontSize: '14px', color: 'var(--text-dark)', lineHeight: 1.5 }}>
+                    <div style={{ fontSize: 'calc(14px * var(--font-scale))', color: 'var(--text-dark)', lineHeight: 1.5 }}>
                       {g.note}
                     </div>
 
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
+                    <div style={{ fontSize: 'calc(12px * var(--font-scale))', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
                       <span>🧩 {g.recommendedModule}</span>
                       <span>🤝 {cg ? `${cg.name.split('(')[0].trim()} (${cg.id})` : t.adminUnassignedLabel}</span>
                     </div>
@@ -1447,7 +1447,7 @@ export default function AdminDashboard({
             gap: '12px',
             marginBottom: '20px'
           }}>
-            <h3 style={{ margin: 0, fontSize: '20px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+            <h3 style={{ margin: 0, fontSize: 'calc(20px * var(--font-scale))', color: 'var(--primary-purple)', fontWeight: '800' }}>
               🪪 {t.adminDirectoryTitle}
             </h3>
 
@@ -1461,7 +1461,7 @@ export default function AdminDashboard({
                   padding: '8px 14px',
                   borderRadius: '999px',
                   border: '1.5px solid #CBD5E1',
-                  fontSize: '13px',
+                  fontSize: 'calc(13px * var(--font-scale))',
                   outline: 'none'
                 }}
               />
@@ -1486,7 +1486,7 @@ export default function AdminDashboard({
                     border: roleFilter === tab.key ? 'none' : '1px solid #CBD5E1',
                     backgroundColor: roleFilter === tab.key ? 'var(--primary-purple)' : 'white',
                     color: roleFilter === tab.key ? 'white' : 'var(--text-dark)',
-                    fontSize: '13px',
+                    fontSize: 'calc(13px * var(--font-scale))',
                     fontWeight: '700',
                     cursor: 'pointer'
                   }}
@@ -1498,7 +1498,7 @@ export default function AdminDashboard({
           </div>
 
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 'calc(14px * var(--font-scale))' }}>
               <thead>
                 <tr style={{ borderBottom: '2px solid #E2E8F0', color: 'var(--text-muted)' }}>
                   <th style={thStyle}>ID</th>
@@ -1522,7 +1522,7 @@ export default function AdminDashboard({
                   return (
                     <tr key={u.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
                       <td style={{ ...tdStyle, fontWeight: '800', color: 'var(--primary-purple)' }}>
-                        {u.id} {u.isSuperAdmin && <span style={{ color: '#B45309', fontSize: '11px' }}>👑 SUPER</span>}
+                        {u.id} {u.isSuperAdmin && <span style={{ color: '#B45309', fontSize: 'calc(11px * var(--font-scale))' }}>👑 SUPER</span>}
                       </td>
                       <td style={{ ...tdStyle, fontWeight: '600' }}>{u.name}</td>
                       <td style={tdStyle}>
@@ -1535,7 +1535,7 @@ export default function AdminDashboard({
                           backgroundColor: '#F3F0F9',
                           color: 'var(--primary-purple)',
                           fontWeight: '700',
-                          fontSize: '12px'
+                          fontSize: 'calc(12px * var(--font-scale))'
                         }}>
                           {meta.icon} {lang === 'hi' ? meta.labelHi : meta.labelEn}
                         </span>
@@ -1553,7 +1553,7 @@ export default function AdminDashboard({
                           <span style={{
                             color: isPending ? '#B45309' : isActive ? 'var(--success-green)' : 'var(--alert-red)',
                             fontWeight: '800',
-                            fontSize: '13px'
+                            fontSize: 'calc(13px * var(--font-scale))'
                           }}>
                             {isPending
                               ? (lang === 'hi' ? '⏳ पुष्टि प्रतीक्षित' : '⏳ Pending Approval')
@@ -1570,7 +1570,7 @@ export default function AdminDashboard({
                                 backgroundColor: '#DCFCE7',
                                 color: '#166534',
                                 fontWeight: '800',
-                                fontSize: '11px'
+                                fontSize: 'calc(11px * var(--font-scale))'
                               }}
                             >
                               ✅ {lang === 'hi' ? 'उपचार पूर्ण' : 'Completed'}
@@ -1591,7 +1591,7 @@ export default function AdminDashboard({
                                 backgroundColor: u.treatmentCompleted ? '#DCFCE7' : '#F0FDF4',
                                 color: '#166534',
                                 fontWeight: '700',
-                                fontSize: '12px',
+                                fontSize: 'calc(12px * var(--font-scale))',
                                 cursor: 'pointer'
                               }}
                             >
@@ -1614,7 +1614,7 @@ export default function AdminDashboard({
                                 backgroundColor: '#F5F2FA',
                                 color: 'var(--primary-purple)',
                                 fontWeight: '700',
-                                fontSize: '12px',
+                                fontSize: 'calc(12px * var(--font-scale))',
                                 cursor: 'pointer'
                               }}
                             >
@@ -1632,7 +1632,7 @@ export default function AdminDashboard({
                                 backgroundColor: '#16A34A',
                                 color: 'white',
                                 fontWeight: '700',
-                                fontSize: '12px',
+                                fontSize: 'calc(12px * var(--font-scale))',
                                 cursor: 'pointer'
                               }}
                             >
@@ -1650,7 +1650,7 @@ export default function AdminDashboard({
                                 backgroundColor: isSelf ? '#F1F5F9' : 'white',
                                 color: isSelf ? '#94A3B8' : 'var(--text-dark)',
                                 fontWeight: '700',
-                                fontSize: '12px',
+                                fontSize: 'calc(12px * var(--font-scale))',
                                 cursor: isSelf ? 'not-allowed' : 'pointer'
                               }}
                             >
@@ -1667,7 +1667,7 @@ export default function AdminDashboard({
                                 backgroundColor: '#FEF2F2',
                                 color: '#DC2626',
                                 fontWeight: '700',
-                                fontSize: '12px',
+                                fontSize: 'calc(12px * var(--font-scale))',
                                 cursor: 'pointer'
                               }}
                             >
@@ -1675,7 +1675,7 @@ export default function AdminDashboard({
                             </button>
                           )}
                           {(u.isSuperAdmin || !canManageRow) && !isSuperAdmin && (
-                            <span style={{ fontSize: '12px', fontWeight: '800', color: '#B45309' }}>
+                            <span style={{ fontSize: 'calc(12px * var(--font-scale))', fontWeight: '800', color: '#B45309' }}>
                               🔒 {u.isSuperAdmin ? 'Protected Owner' : 'Super Admin Only'}
                             </span>
                           )}
@@ -1713,12 +1713,12 @@ export default function AdminDashboard({
             overflowY: 'auto'
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-              <h3 style={{ margin: 0, color: 'var(--primary-purple)', fontSize: '22px' }}>
+              <h3 style={{ margin: 0, color: 'var(--primary-purple)', fontSize: 'calc(22px * var(--font-scale))' }}>
                 {t.adminCreateUserBtn}
               </h3>
               <button
                 onClick={() => setShowCreateModal(false)}
-                style={{ border: 'none', background: 'none', fontSize: '22px', cursor: 'pointer' }}
+                style={{ border: 'none', background: 'none', fontSize: 'calc(22px * var(--font-scale))', cursor: 'pointer' }}
               >
                 ✕
               </button>
@@ -1876,7 +1876,7 @@ export default function AdminDashboard({
               )}
 
               {createError && (
-                <div style={{ color: 'var(--alert-red)', fontWeight: '700', fontSize: '13px' }}>
+                <div style={{ color: 'var(--alert-red)', fontWeight: '700', fontSize: 'calc(13px * var(--font-scale))' }}>
                   ⚠️ {createError}
                 </div>
               )}
@@ -1886,14 +1886,14 @@ export default function AdminDashboard({
                   type="button"
                   onClick={() => setShowCreateModal(false)}
                   className="elder-btn"
-                  style={{ flex: 1, backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: '15px' }}
+                  style={{ flex: 1, backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: 'calc(15px * var(--font-scale))' }}
                 >
                   {t.cancel}
                 </button>
                 <button
                   type="submit"
                   className="elder-btn"
-                  style={{ flex: 1, backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: '15px' }}
+                  style={{ flex: 1, backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: 'calc(15px * var(--font-scale))' }}
                 >
                   {t.submit}
                 </button>
@@ -1925,7 +1925,7 @@ export default function AdminDashboard({
             boxShadow: '0 24px 60px rgba(0,0,0,0.4)'
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <h3 style={{ margin: 0, color: 'var(--primary-purple)', fontSize: '20px' }}>
+              <h3 style={{ margin: 0, color: 'var(--primary-purple)', fontSize: 'calc(20px * var(--font-scale))' }}>
                 👑 {lang === 'hi' ? 'Divya H K — ईमेल सत्यापन व पासवर्ड' : 'Divya H K — Mail Verify & Password'}
               </h3>
               <button
@@ -1934,7 +1934,7 @@ export default function AdminDashboard({
                   clearPendingOtp();
                   setShowSecurityModal(false);
                 }}
-                style={{ border: 'none', background: 'none', fontSize: '22px', cursor: 'pointer' }}
+                style={{ border: 'none', background: 'none', fontSize: 'calc(22px * var(--font-scale))', cursor: 'pointer' }}
               >
                 ✕
               </button>
@@ -1942,7 +1942,7 @@ export default function AdminDashboard({
 
             {secStep === 'form' ? (
               <form onSubmit={handleSendSuperAdminOtp} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>
+                <p style={{ margin: 0, fontSize: 'calc(13px * var(--font-scale))', color: 'var(--text-muted)' }}>
                   {lang === 'hi'
                     ? 'अपना ईमेल सत्यापित करके नया पासवर्ड बनाने के लिए अपनी Gmail / Mail ID दर्ज करें।'
                     : 'Enter your Mail ID (Gmail) to receive a 6-digit verification code and set your Super Admin password.'}
@@ -1958,12 +1958,12 @@ export default function AdminDashboard({
                     style={fieldStyle}
                   />
                 </div>
-                {secError && <div style={{ color: 'var(--alert-red)', fontSize: '13px', fontWeight: '700' }}>⚠️ {secError}</div>}
+                {secError && <div style={{ color: 'var(--alert-red)', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700' }}>⚠️ {secError}</div>}
                 <button
                   type="submit"
                   disabled={secSending}
                   className="elder-btn"
-                  style={{ backgroundColor: '#4A2882', color: 'white', fontSize: '15px', minHeight: '44px' }}
+                  style={{ backgroundColor: '#4A2882', color: 'white', fontSize: 'calc(15px * var(--font-scale))', minHeight: '44px' }}
                 >
                   {secSending
                     ? (lang === 'hi' ? 'कोड भेजा जा रहा है...' : 'Sending Code...')
@@ -1972,7 +1972,7 @@ export default function AdminDashboard({
               </form>
             ) : (
               <form onSubmit={handleSaveSuperAdminSecurity} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div style={{ backgroundColor: '#F5F2FA', borderRadius: '12px', padding: '12px', fontSize: '13px' }}>
+                <div style={{ backgroundColor: '#F5F2FA', borderRadius: '12px', padding: '12px', fontSize: 'calc(13px * var(--font-scale))' }}>
                   {lang === 'hi'
                     ? `${secEmail} पर 6-अंकों का सत्यापन कोड भेजा गया है। कृपया अपना Gmail इनबॉक्स जांचें।`
                     : `A 6-digit verification code has been sent to ${secEmail}. Please check your Gmail inbox.`}
@@ -1986,7 +1986,7 @@ export default function AdminDashboard({
                     value={secOtp}
                     onChange={(e) => setSecOtp(e.target.value.replace(/\D/g, ''))}
                     placeholder="000000"
-                    style={{ ...fieldStyle, textAlign: 'center', fontSize: '20px', fontWeight: '800', letterSpacing: '6px' }}
+                    style={{ ...fieldStyle, textAlign: 'center', fontSize: 'calc(20px * var(--font-scale))', fontWeight: '800', letterSpacing: '6px' }}
                   />
                 </div>
                 <div>
@@ -2014,12 +2014,12 @@ export default function AdminDashboard({
                   />
                 </div>
                 {secNotice && (
-                  <div style={{ backgroundColor: '#DCFCE7', color: '#166534', border: '1px solid #86EFAC', borderRadius: '10px', padding: '8px 12px', fontSize: '12px', fontWeight: '700' }}>
+                  <div style={{ backgroundColor: '#DCFCE7', color: '#166534', border: '1px solid #86EFAC', borderRadius: '10px', padding: '8px 12px', fontSize: 'calc(12px * var(--font-scale))', fontWeight: '700' }}>
                     {secNotice}
                   </div>
                 )}
                 {secError && (
-                  <div style={{ color: 'var(--alert-red)', fontSize: '13px', fontWeight: '700', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                  <div style={{ color: 'var(--alert-red)', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                     <span>⚠️ {secError}</span>
                     <button
                       type="button"
@@ -2031,7 +2031,7 @@ export default function AdminDashboard({
                         border: '1.5px solid #F59E0B',
                         borderRadius: '8px',
                         padding: '4px 10px',
-                        fontSize: '12px',
+                        fontSize: 'calc(12px * var(--font-scale))',
                         fontWeight: '800',
                         cursor: 'pointer'
                       }}
@@ -2045,7 +2045,7 @@ export default function AdminDashboard({
                     type="button"
                     disabled={secSending}
                     onClick={() => handleSendSuperAdminOtp(null, true)}
-                    style={{ background: 'none', border: 'none', color: '#B45309', fontWeight: '800', fontSize: '12px', cursor: 'pointer' }}
+                    style={{ background: 'none', border: 'none', color: '#B45309', fontWeight: '800', fontSize: 'calc(12px * var(--font-scale))', cursor: 'pointer' }}
                   >
                     🔄 {secSending ? (lang === 'hi' ? 'भेजा जा रहा है...' : 'Resending...') : (lang === 'hi' ? 'कोड पुनः भेजें' : 'Resend Verification Code')}
                   </button>
@@ -2055,14 +2055,14 @@ export default function AdminDashboard({
                     type="button"
                     onClick={() => setSecStep('form')}
                     className="elder-btn"
-                    style={{ flex: 1, backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: '14px', minHeight: '42px' }}
+                    style={{ flex: 1, backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: 'calc(14px * var(--font-scale))', minHeight: '42px' }}
                   >
                     ◀ Back
                   </button>
                   <button
                     type="submit"
                     className="elder-btn"
-                    style={{ flex: 1.5, backgroundColor: '#E89C19', color: '#170E2E', fontSize: '14px', minHeight: '42px' }}
+                    style={{ flex: 1.5, backgroundColor: '#E89C19', color: '#170E2E', fontSize: 'calc(14px * var(--font-scale))', minHeight: '42px' }}
                   >
                     ✓ {lang === 'hi' ? 'सत्यापित करें व सेव करें' : 'Verify & Save Password'}
                   </button>
@@ -2090,10 +2090,10 @@ export default function AdminDashboard({
               <span className="tag-badge" style={{ backgroundColor: '#E0F2FE', color: '#0369A1', marginBottom: '6px' }}>
                 🏥 {isSuperAdmin ? 'Super Admin Full Team Control' : 'Admin Doctor & Team Control'}
               </span>
-              <h3 style={{ margin: '4px 0 0', fontSize: '22px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+              <h3 style={{ margin: '4px 0 0', fontSize: 'calc(22px * var(--font-scale))', color: 'var(--primary-purple)', fontWeight: '800' }}>
                 {lang === 'hi' ? 'डॉक्टर–रोगी एवं डॉक्टर–देखभालकर्ता टीम प्रबंधन' : 'Doctor ↔ Patient & Caregiver Team Management'}
               </h3>
-              <p style={{ margin: '4px 0 0', fontSize: '14px', color: 'var(--text-muted)' }}>
+              <p style={{ margin: '4px 0 0', fontSize: 'calc(14px * var(--font-scale))', color: 'var(--text-muted)' }}>
                 {lang === 'hi'
                   ? 'रोगी को डॉक्टर नियुक्त करें और प्रत्येक डॉक्टर को उनकी सहायक देखभालकर्ता टीम आवंटित करें। देखभालकर्ता बदलने पर नई देखभालकर्ता को पिछली सभी रिपोर्ट स्वतः मिल जाती हैं।'
                   : 'Assign Doctors to Patients and Caregivers (assistants) under each Doctor. Reassigning a caregiver automatically carries over all previous patient reports, history & photos.'}
@@ -2106,7 +2106,7 @@ export default function AdminDashboard({
                 setActiveTab('overview');
               }}
               className="elder-btn"
-              style={{ backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: '14px', minHeight: '42px' }}
+              style={{ backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: 'calc(14px * var(--font-scale))', minHeight: '42px' }}
             >
               ◀ {lang === 'hi' ? 'डैशबोर्ड पर लौटें' : 'Back to Overview'}
             </button>
@@ -2114,7 +2114,7 @@ export default function AdminDashboard({
 
           {/* Section 1: Assign Caregivers under Doctors */}
           <div style={{ backgroundColor: '#F8FAFC', borderRadius: '18px', padding: '20px', border: '1.5px solid #E2E8F0' }}>
-            <h4 style={{ margin: '0 0 12px', color: '#0369A1', fontSize: '17px' }}>
+            <h4 style={{ margin: '0 0 12px', color: '#0369A1', fontSize: 'calc(17px * var(--font-scale))' }}>
               🤝 {lang === 'hi' ? '1. डॉक्टर की टीम में देखभालकर्ता नियुक्त करें' : '1. Assign Caregivers Under Doctors'}
             </h4>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
@@ -2122,12 +2122,12 @@ export default function AdminDashboard({
                 <div key={cg.id} style={{ backgroundColor: 'white', padding: '14px', borderRadius: '14px', border: '1.5px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div>
                     <strong style={{ color: 'var(--primary-purple)' }}>{cg.name}</strong>{' '}
-                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>({cg.id})</span>
+                    <span style={{ fontSize: 'calc(12px * var(--font-scale))', color: 'var(--text-muted)' }}>({cg.id})</span>
                   </div>
                   <select
                     value={cg.supervisingDoctorId || ''}
                     onChange={(e) => handleAssignCaregiverToDoctor(cg.id, e.target.value)}
-                    style={{ width: '100%', padding: '9px 10px', borderRadius: '10px', border: '1.5px solid #7DD3FC', fontSize: '13px', fontWeight: '600', backgroundColor: 'white' }}
+                    style={{ width: '100%', padding: '9px 10px', borderRadius: '10px', border: '1.5px solid #7DD3FC', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '600', backgroundColor: 'white' }}
                   >
                     <option value="">-- {lang === 'hi' ? 'कोई डॉक्टर नहीं' : 'Unassigned to Doctor'} --</option>
                     {doctors.map((doc) => (
@@ -2143,7 +2143,7 @@ export default function AdminDashboard({
 
           {/* Section 2: Assign Doctors to Patients (Super Admin can also edit Caregiver directly) */}
           <div style={{ backgroundColor: '#FAF5FF', borderRadius: '18px', padding: '20px', border: '1.5px solid #E9D5FF' }}>
-            <h4 style={{ margin: '0 0 12px', color: 'var(--primary-purple)', fontSize: '17px' }}>
+            <h4 style={{ margin: '0 0 12px', color: 'var(--primary-purple)', fontSize: 'calc(17px * var(--font-scale))' }}>
               🩺 {lang === 'hi' ? '2. रोगियों को डॉक्टर नियुक्त करें' : '2. Assign Doctors to Patients'}
             </h4>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '12px' }}>
@@ -2153,13 +2153,13 @@ export default function AdminDashboard({
                   <div key={pt.id} style={{ backgroundColor: 'white', padding: '14px', borderRadius: '14px', border: '1.5px solid #DDD6FE', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     <div>
                       <strong style={{ color: 'var(--text-dark)' }}>{pt.name}</strong>{' '}
-                      <span style={{ fontSize: '12px', color: 'var(--primary-purple)', fontWeight: '700' }}>({pt.id})</span>
+                      <span style={{ fontSize: 'calc(12px * var(--font-scale))', color: 'var(--primary-purple)', fontWeight: '700' }}>({pt.id})</span>
                     </div>
-                    <label style={{ fontSize: '11px', fontWeight: '700', color: '#0369A1' }}>🩺 Consulting Doctor</label>
+                    <label style={{ fontSize: 'calc(11px * var(--font-scale))', fontWeight: '700', color: '#0369A1' }}>🩺 Consulting Doctor</label>
                     <select
                       value={pt.consultingDoctorId || ''}
                       onChange={(e) => handleAssignDoctor(pt.id, e.target.value)}
-                      style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1.5px solid #7DD3FC', fontSize: '13px', fontWeight: '600' }}
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1.5px solid #7DD3FC', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '600' }}
                     >
                       <option value="">-- Unassigned --</option>
                       {doctors.map((doc) => (
@@ -2168,11 +2168,11 @@ export default function AdminDashboard({
                     </select>
                     {isSuperAdmin ? (
                       <>
-                        <label style={{ fontSize: '11px', fontWeight: '700', color: '#15803D', marginTop: '2px' }}>👑 Super Admin Override — Caregiver</label>
+                        <label style={{ fontSize: 'calc(11px * var(--font-scale))', fontWeight: '700', color: '#15803D', marginTop: '2px' }}>👑 Super Admin Override — Caregiver</label>
                         <select
                           value={currentCg?.id || ''}
                           onChange={(e) => handleAssignCaregiver(pt.id, e.target.value)}
-                          style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1.5px solid #86EFAC', fontSize: '13px', fontWeight: '600' }}
+                          style={{ width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1.5px solid #86EFAC', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '600' }}
                         >
                           <option value="">-- Unassigned --</option>
                           {caregivers.map((c) => (
@@ -2181,7 +2181,7 @@ export default function AdminDashboard({
                         </select>
                       </>
                     ) : (
-                      <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                      <div style={{ fontSize: 'calc(12px * var(--font-scale))', color: 'var(--text-muted)' }}>
                         🤝 Caregiver (set by Doctor): <strong>{currentCg ? currentCg.name : 'Unassigned'}</strong>
                       </div>
                     )}
@@ -2193,7 +2193,7 @@ export default function AdminDashboard({
 
           {/* Section 3: Live Doctor Team Overview Cards */}
           <div>
-            <h4 style={{ margin: '0 0 12px', color: 'var(--primary-purple)', fontSize: '17px' }}>
+            <h4 style={{ margin: '0 0 12px', color: 'var(--primary-purple)', fontSize: 'calc(17px * var(--font-scale))' }}>
               📋 {lang === 'hi' ? '3. प्रत्येक डॉक्टर की टीम सारांश' : '3. Doctor Team Overview'}
             </h4>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
@@ -2202,13 +2202,13 @@ export default function AdminDashboard({
                 const docCaregivers = caregivers.filter((c) => c.supervisingDoctorId === doc.id);
                 return (
                   <div key={doc.id} style={{ backgroundColor: '#F8FAFC', borderRadius: '16px', padding: '18px', border: '2px solid #CBD5E1' }}>
-                    <div style={{ fontWeight: '800', fontSize: '16px', color: '#0369A1' }}>🩺 {doc.name} ({doc.id})</div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '10px' }}>{doc.specialty || 'Neuro-Geriatrics'}</div>
-                    <div style={{ fontSize: '13px', marginBottom: '6px' }}>
+                    <div style={{ fontWeight: '800', fontSize: 'calc(16px * var(--font-scale))', color: '#0369A1' }}>🩺 {doc.name} ({doc.id})</div>
+                    <div style={{ fontSize: 'calc(12px * var(--font-scale))', color: 'var(--text-muted)', marginBottom: '10px' }}>{doc.specialty || 'Neuro-Geriatrics'}</div>
+                    <div style={{ fontSize: 'calc(13px * var(--font-scale))', marginBottom: '6px' }}>
                       <strong>Caregivers ({docCaregivers.length}):</strong>{' '}
                       {docCaregivers.length > 0 ? docCaregivers.map((c) => c.name.split('(')[0].trim()).join(', ') : 'None assigned yet'}
                     </div>
-                    <div style={{ fontSize: '13px' }}>
+                    <div style={{ fontSize: 'calc(13px * var(--font-scale))' }}>
                       <strong>Patients ({docPatients.length}):</strong>{' '}
                       {docPatients.length > 0 ? docPatients.map((p) => `${p.id}: ${p.name.split('(')[0].trim()}`).join(', ') : 'None appointed yet'}
                     </div>
@@ -2236,10 +2236,10 @@ export default function AdminDashboard({
             <span className="tag-badge" style={{ backgroundColor: '#FEF3C7', color: '#92400E', marginBottom: '6px' }}>
               👑 {lang === 'hi' ? 'केवल सुपर एडमिन नियंत्रण पृष्ठ' : 'Super Admin Only • Role Confirmation'}
             </span>
-            <h3 style={{ margin: '4px 0 0', fontSize: '21px', color: 'var(--primary-purple)' }}>
+            <h3 style={{ margin: '4px 0 0', fontSize: 'calc(21px * var(--font-scale))', color: 'var(--primary-purple)' }}>
               ⏳ {lang === 'hi' ? 'लंबित एडमिन और डॉक्टर आवेदन' : 'Pending Admin & Doctor Approvals'}
             </h3>
-            <p style={{ margin: '4px 0 0', fontSize: '14px', color: 'var(--text-muted)' }}>
+            <p style={{ margin: '4px 0 0', fontSize: 'calc(14px * var(--font-scale))', color: 'var(--text-muted)' }}>
               {lang === 'hi'
                 ? 'नए एडमिन और डॉक्टर पंजीकरण आपकी पुष्टि तक लॉगिन नहीं कर सकते। यहाँ से स्वीकृति या अस्वीकृति दें।'
                 : 'New Admin and Doctor accounts cannot sign in until you approve them here.'}
@@ -2273,12 +2273,12 @@ export default function AdminDashboard({
                         <span className="tag-badge" style={{ backgroundColor: '#4A2882', color: 'white' }}>
                           {meta.icon} {lang === 'hi' ? meta.labelHi : meta.labelEn}
                         </span>
-                        <span style={{ fontSize: '12px', fontWeight: '800', color: '#92400E' }}>
+                        <span style={{ fontSize: 'calc(12px * var(--font-scale))', fontWeight: '800', color: '#92400E' }}>
                           {applicant.id} • {applicant.createdAt}
                         </span>
                       </div>
-                      <h4 style={{ margin: '0 0 6px', fontSize: '18px', color: 'var(--text-dark)' }}>{applicant.name}</h4>
-                      <div style={{ fontSize: '13px', lineHeight: 1.7, color: '#334155' }}>
+                      <h4 style={{ margin: '0 0 6px', fontSize: 'calc(18px * var(--font-scale))', color: 'var(--text-dark)' }}>{applicant.name}</h4>
+                      <div style={{ fontSize: 'calc(13px * var(--font-scale))', lineHeight: 1.7, color: '#334155' }}>
                         <div><strong>Email:</strong> {applicant.email}</div>
                         <div><strong>Phone:</strong> {applicant.phone || '—'} • <strong>Age:</strong> {applicant.age || '—'} • <strong>Blood:</strong> {applicant.bloodGroup || '—'}</div>
                         <div><strong>Occupation / Dept:</strong> {applicant.occupation || applicant.department || applicant.specialty || '—'}</div>
@@ -2290,7 +2290,7 @@ export default function AdminDashboard({
                         type="button"
                         onClick={() => handleApprovePending(applicant.id)}
                         className="elder-btn"
-                        style={{ flex: 1, backgroundColor: '#16A34A', color: 'white', fontSize: '13px', minHeight: '40px' }}
+                        style={{ flex: 1, backgroundColor: '#16A34A', color: 'white', fontSize: 'calc(13px * var(--font-scale))', minHeight: '40px' }}
                       >
                         ✅ {lang === 'hi' ? 'स्वीकृति दें' : 'Approve & Grant Access'}
                       </button>
@@ -2298,7 +2298,7 @@ export default function AdminDashboard({
                         type="button"
                         onClick={() => handleRejectPending(applicant.id)}
                         className="elder-btn"
-                        style={{ backgroundColor: '#FEF2F2', color: '#DC2626', border: '1.5px solid #FCA5A5', fontSize: '13px', minHeight: '40px' }}
+                        style={{ backgroundColor: '#FEF2F2', color: '#DC2626', border: '1.5px solid #FCA5A5', fontSize: 'calc(13px * var(--font-scale))', minHeight: '40px' }}
                       >
                         ✕ {lang === 'hi' ? 'अस्वीकार' : 'Reject'}
                       </button>
@@ -2327,7 +2327,7 @@ export default function AdminDashboard({
             <span className="tag-badge" style={{ backgroundColor: '#FEF3C7', color: '#92400E', marginBottom: '6px' }}>
               👑 {lang === 'hi' ? 'केवल सुपर एडमिन दृश्य (सिर्फ़ पढ़ने हेतु)' : 'Super Admin Only • Read-Only Reports'}
             </span>
-            <h3 style={{ margin: '4px 0 0', fontSize: '21px', color: 'var(--primary-purple)' }}>
+            <h3 style={{ margin: '4px 0 0', fontSize: 'calc(21px * var(--font-scale))', color: 'var(--primary-purple)' }}>
               📋 {lang === 'hi' ? 'सभी रोगियों की प्रगति रिपोर्ट एवं आवश्यक विवरण' : 'All Patients Progress Reports & Essential Details'}
             </h3>
           </div>
@@ -2362,11 +2362,11 @@ export default function AdminDashboard({
                         🩸 {pt.bloodGroup || '—'}
                       </span>
                     </div>
-                    <h4 style={{ margin: '0 0 4px', fontSize: '18px', color: 'var(--text-dark)' }}>{pt.name}</h4>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '10px' }}>
+                    <h4 style={{ margin: '0 0 4px', fontSize: 'calc(18px * var(--font-scale))', color: 'var(--text-dark)' }}>{pt.name}</h4>
+                    <div style={{ fontSize: 'calc(12px * var(--font-scale))', color: 'var(--text-muted)', marginBottom: '10px' }}>
                       {pt.carePlan || 'Smriti Basic'} • {pt.city || 'North India'}
                     </div>
-                    <div style={{ fontSize: '13px', lineHeight: 1.75, backgroundColor: 'white', borderRadius: '12px', padding: '10px 12px', border: '1px solid #E2E8F0' }}>
+                    <div style={{ fontSize: 'calc(13px * var(--font-scale))', lineHeight: 1.75, backgroundColor: 'white', borderRadius: '12px', padding: '10px 12px', border: '1px solid #E2E8F0' }}>
                       <div>🪔 <strong>Tenure:</strong> {stats.daysWithSmritiCare} {stats.daysWithSmritiCare === 1 ? 'Day' : 'Days'} ({sign}% pts)</div>
                       <div>🧠 <strong>Cognitive Health:</strong> {stats.currentHealth}% (Tier {stats.unlockedLevel}/5)</div>
                       <div>💊 <strong>Meds:</strong> {stats.overallAdherencePercent}% overall • {stats.medicinesCount} listed</div>
@@ -2381,7 +2381,7 @@ export default function AdminDashboard({
                       setReportPatientId(pt.id);
                     }}
                     className="elder-btn"
-                    style={{ width: '100%', backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: '14px', minHeight: '42px' }}
+                    style={{ width: '100%', backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: 'calc(14px * var(--font-scale))', minHeight: '42px' }}
                   >
                     📄 {lang === 'hi' ? 'पूरी प्रगति रिपोर्ट देखें' : 'View Full Progress Report'}
                   </button>
@@ -2405,11 +2405,11 @@ export default function AdminDashboard({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid #EEE', paddingBottom: '12px' }}>
                 <div>
                   <span className="tag-badge" style={{ backgroundColor: '#FEF3C7', color: '#92400E', marginBottom: '6px' }}>👑 Super Admin Read-Only Report</span>
-                  <h2 style={{ margin: '4px 0 0', color: 'var(--primary-purple)', fontSize: '22px' }}>{pt.name} ({pt.id})</h2>
+                  <h2 style={{ margin: '4px 0 0', color: 'var(--primary-purple)', fontSize: 'calc(22px * var(--font-scale))' }}>{pt.name} ({pt.id})</h2>
                 </div>
-                <button type="button" className="no-print" onClick={() => setReportPatientId(null)} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer' }}>✕</button>
+                <button type="button" className="no-print" onClick={() => setReportPatientId(null)} style={{ background: 'none', border: 'none', fontSize: 'calc(24px * var(--font-scale))', cursor: 'pointer' }}>✕</button>
               </div>
-              <div style={{ backgroundColor: '#F8FAFC', borderRadius: '14px', padding: '14px 18px', border: '1px solid #E2E8F0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px', fontSize: '13px' }}>
+              <div style={{ backgroundColor: '#F8FAFC', borderRadius: '14px', padding: '14px 18px', border: '1px solid #E2E8F0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px', fontSize: 'calc(13px * var(--font-scale))' }}>
                 <div><strong>Age / Blood:</strong> {pt.age || '—'} / {pt.bloodGroup || '—'}</div>
                 <div><strong>City:</strong> {pt.city || '—'}</div>
                 <div><strong>Phone:</strong> {pt.phone || '—'}</div>
@@ -2421,7 +2421,7 @@ export default function AdminDashboard({
               <MedicineListCard patientId={pt.id} medicines={prog.medicines || []} lang={lang} editable={false} compact />
               <div>
                 <h4 style={{ margin: '0 0 8px', color: 'var(--primary-purple)' }}>5-Tier Game Progress</h4>
-                <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '13px', lineHeight: 1.7 }}>
+                <ul style={{ margin: 0, paddingLeft: '20px', fontSize: 'calc(13px * var(--font-scale))', lineHeight: 1.7 }}>
                   {GAMES_CATALOG.map((g) => (
                     <li key={g.id}><strong>{g.titleEn}:</strong> {g.id <= stats.unlockedLevel ? `Unlocked • ${prog.winsByGame[g.id] || 0} wins` : 'Locked'}</li>
                   ))}
@@ -2429,12 +2429,12 @@ export default function AdminDashboard({
               </div>
               <div style={{ backgroundColor: '#F8FAFC', border: '2px solid #7DD3FC', borderRadius: '14px', padding: '14px 16px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', flexWrap: 'wrap', gap: '6px' }}>
-                  <h4 style={{ margin: 0, color: '#0369A1', fontSize: '14px' }}>🩺 Doctor’s Remarks</h4>
+                  <h4 style={{ margin: 0, color: '#0369A1', fontSize: 'calc(14px * var(--font-scale))' }}>🩺 Doctor’s Remarks</h4>
                   {prog.doctorRemarks?.updatedAt && (
-                    <span style={{ fontSize: '12px', color: '#64748B' }}>{prog.doctorRemarks.author} • {prog.doctorRemarks.updatedAt}</span>
+                    <span style={{ fontSize: 'calc(12px * var(--font-scale))', color: '#64748B' }}>{prog.doctorRemarks.author} • {prog.doctorRemarks.updatedAt}</span>
                   )}
                 </div>
-                <p style={{ margin: 0, fontSize: '13px', color: prog.doctorRemarks?.text ? '#1E293B' : '#64748B', fontStyle: prog.doctorRemarks?.text ? 'normal' : 'italic', whiteSpace: 'pre-wrap' }}>
+                <p style={{ margin: 0, fontSize: 'calc(13px * var(--font-scale))', color: prog.doctorRemarks?.text ? '#1E293B' : '#64748B', fontStyle: prog.doctorRemarks?.text ? 'normal' : 'italic', whiteSpace: 'pre-wrap' }}>
                   {prog.doctorRemarks?.text || 'No doctor remarks added yet.'}
                 </p>
               </div>
@@ -2452,12 +2452,12 @@ export default function AdminDashboard({
                     });
                   }}
                   className="elder-btn"
-                  style={{ backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: '14px', minHeight: '42px' }}
+                  style={{ backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: 'calc(14px * var(--font-scale))', minHeight: '42px' }}
                 >
                   ⬇ {lang === 'hi' ? 'PDF डाउनलोड' : 'Download PDF'}
                 </button>
-                <button type="button" onClick={() => window.print()} className="elder-btn" style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: '14px', minHeight: '42px' }}>🖨️ {lang === 'hi' ? 'प्रिंट करें' : 'Print Report'}</button>
-                <button type="button" onClick={() => setReportPatientId(null)} className="elder-btn" style={{ backgroundColor: '#EEE', color: '#333', fontSize: '14px', minHeight: '42px' }}>{t.close}</button>
+                <button type="button" onClick={() => window.print()} className="elder-btn" style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: 'calc(14px * var(--font-scale))', minHeight: '42px' }}>🖨️ {lang === 'hi' ? 'प्रिंट करें' : 'Print Report'}</button>
+                <button type="button" onClick={() => setReportPatientId(null)} className="elder-btn" style={{ backgroundColor: '#EEE', color: '#333', fontSize: 'calc(14px * var(--font-scale))', minHeight: '42px' }}>{t.close}</button>
               </div>
             </div>
           </div>
@@ -2485,12 +2485,12 @@ export default function AdminDashboard({
             boxShadow: 'var(--shadow-lg)'
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-              <h3 style={{ margin: 0, color: 'var(--primary-purple)', fontSize: '20px', fontWeight: '800' }}>
+              <h3 style={{ margin: 0, color: 'var(--primary-purple)', fontSize: 'calc(20px * var(--font-scale))', fontWeight: '800' }}>
                 👑 {lang === 'hi' ? 'नया सुपर एडमिन खाता बनाएं' : 'Create Another Super Admin'}
               </h3>
-              <button type="button" onClick={() => setShowNewSuperModal(false)} style={{ background: 'none', border: 'none', fontSize: '22px', cursor: 'pointer' }}>✕</button>
+              <button type="button" onClick={() => setShowNewSuperModal(false)} style={{ background: 'none', border: 'none', fontSize: 'calc(22px * var(--font-scale))', cursor: 'pointer' }}>✕</button>
             </div>
-            <p style={{ margin: '0 0 14px', fontSize: '13px', color: 'var(--text-muted)' }}>
+            <p style={{ margin: '0 0 14px', fontSize: 'calc(13px * var(--font-scale))', color: 'var(--text-muted)' }}>
               {lang === 'hi'
                 ? 'केवल वर्तमान सुपर एडमिन (Divya H K) ही नया सुपर एडमिन बना सकता है।'
                 : 'Exclusive owner action — creates a full-privilege Super Admin ID directly.'}
@@ -2518,10 +2518,10 @@ export default function AdminDashboard({
                   <input type="number" value={newSuperForm.age} onChange={(e) => setNewSuperForm((p) => ({ ...p, age: e.target.value }))} style={fieldStyle} />
                 </div>
               </div>
-              {newSuperError && <div style={{ color: 'var(--alert-red)', fontWeight: '700', fontSize: '13px' }}>⚠️ {newSuperError}</div>}
+              {newSuperError && <div style={{ color: 'var(--alert-red)', fontWeight: '700', fontSize: 'calc(13px * var(--font-scale))' }}>⚠️ {newSuperError}</div>}
               <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
-                <button type="button" onClick={() => setShowNewSuperModal(false)} className="elder-btn" style={{ flex: 1, backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: '14px' }}>{t.cancel}</button>
-                <button type="submit" className="elder-btn" style={{ flex: 1.5, backgroundColor: '#F59E0B', color: '#170E2E', fontSize: '14px' }}>👑 Create Super Admin</button>
+                <button type="button" onClick={() => setShowNewSuperModal(false)} className="elder-btn" style={{ flex: 1, backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: 'calc(14px * var(--font-scale))' }}>{t.cancel}</button>
+                <button type="submit" className="elder-btn" style={{ flex: 1.5, backgroundColor: '#F59E0B', color: '#170E2E', fontSize: 'calc(14px * var(--font-scale))' }}>👑 Create Super Admin</button>
               </div>
             </form>
           </div>
@@ -2543,7 +2543,7 @@ const kpiHeaderStyle = {
   display: 'flex',
   justifyContent: 'space-between',
   alignItems: 'center',
-  fontSize: '13px',
+  fontSize: 'calc(13px * var(--font-scale))',
   fontWeight: '700',
   color: 'var(--text-muted)',
   marginBottom: '8px'
@@ -2551,13 +2551,13 @@ const kpiHeaderStyle = {
 
 const kpiSubStyle = {
   marginTop: '6px',
-  fontSize: '12px',
+  fontSize: 'calc(12px * var(--font-scale))',
   color: 'var(--text-muted)'
 };
 
 const labelStyle = {
   display: 'block',
-  fontSize: '13px',
+  fontSize: 'calc(13px * var(--font-scale))',
   fontWeight: '700',
   marginBottom: '5px',
   color: 'var(--text-dark)'
@@ -2568,7 +2568,7 @@ const fieldStyle = {
   padding: '10px 12px',
   borderRadius: '12px',
   border: '1.5px solid #CBD5E1',
-  fontSize: '14px',
+  fontSize: 'calc(14px * var(--font-scale))',
   fontFamily: 'inherit'
 };
 
@@ -2579,14 +2579,14 @@ const miniBtnStyle = (bg, color) => ({
   backgroundColor: bg,
   color,
   fontWeight: '700',
-  fontSize: '12px',
+  fontSize: 'calc(12px * var(--font-scale))',
   cursor: 'pointer'
 });
 
 const thStyle = {
   padding: '12px 10px',
   fontWeight: '800',
-  fontSize: '12px',
+  fontSize: 'calc(12px * var(--font-scale))',
   textTransform: 'uppercase'
 };
 

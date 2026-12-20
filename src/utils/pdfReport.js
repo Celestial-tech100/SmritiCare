@@ -245,7 +245,7 @@ function renderReportCanvas({ patient, stats, progress, caregiverName, gamesCata
 
   // 4. Doctor's Remarks Box
   y += 60;
-  const remarksBoxH = 190;
+  const remarksBoxH = 170;
   drawRoundedRect(ctx, pad + 34, y, width - pad * 2 - 68, remarksBoxH, 16);
   ctx.fillStyle = '#F0F9FF';
   ctx.fill();
@@ -260,19 +260,35 @@ function renderReportCanvas({ patient, stats, progress, caregiverName, gamesCata
   const rLines = wrapLines(ctx, remarkText, width - pad * 2 - 128);
   ctx.fillStyle = '#1E293B';
   ctx.font = '500 20px "Segoe UI", Arial, sans-serif';
-  rLines.slice(0, 4).forEach((line, idx) => {
-    ctx.fillText(line, pad + 60, y + 74 + idx * 28);
+  rLines.slice(0, 3).forEach((line, idx) => {
+    ctx.fillText(line, pad + 60, y + 72 + idx * 28);
   });
   if (progress.doctorRemarks?.updatedAt) {
     ctx.fillStyle = '#64748B';
     ctx.font = 'italic 16px "Segoe UI", Arial, sans-serif';
-    ctx.fillText(`Signed: ${progress.doctorRemarks.author || 'Doctor'} • ${progress.doctorRemarks.updatedAt}`, pad + 60, y + remarksBoxH - 20);
+    ctx.fillText(`Signed: ${progress.doctorRemarks.author || 'Doctor'} • ${progress.doctorRemarks.updatedAt}`, pad + 60, y + remarksBoxH - 18);
+  }
+
+  // 5. Recent Sundowning & Behavior Log Summary
+  const behaviorLogs = Array.isArray(progress.behaviorLogs) ? progress.behaviorLogs : [];
+  if (behaviorLogs.length > 0) {
+    const bY = y + remarksBoxH + 26;
+    const sundownCount = behaviorLogs.filter((b) => b.isSundowning || b.timeOfDay === 'evening_sundowning').length;
+    ctx.fillStyle = '#92400E';
+    ctx.font = 'bold 20px "Segoe UI", Arial, sans-serif';
+    ctx.fillText(`5. Behavior & Sundowning Log (${behaviorLogs.length} total, ${sundownCount} sundowning)`, pad + 40, bY);
+    behaviorLogs.slice(0, 2).forEach((b, idx) => {
+      ctx.fillStyle = '#334155';
+      ctx.font = '500 16px "Segoe UI", Arial, sans-serif';
+      const summaryLine = `• ${b.date} ${b.time} [${b.sleepQuality}/${b.mealQuality}]: Trigger: ${b.trigger || '—'} → ${b.behavior || '—'} | Helped: ${b.whatHelped || '—'}`;
+      ctx.fillText(summaryLine.slice(0, 108), pad + 54, bY + 26 + idx * 24);
+    });
   }
 
   // Footer
   ctx.fillStyle = '#94A3B8';
   ctx.font = '500 17px "Segoe UI", Arial, sans-serif';
-  ctx.fillText('SmritiCare Cognitive Care & Memory Assistance Platform • SIH 2026', pad + 40, height - pad - 24);
+  ctx.fillText('SmritiCare Cognitive Care & Memory Assistance Platform • © 2026 Divya H Kishore', pad + 40, height - pad - 24);
 
   return canvas;
 }

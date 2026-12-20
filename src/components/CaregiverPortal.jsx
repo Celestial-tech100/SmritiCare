@@ -15,6 +15,8 @@ import {
 import TenureImprovementCard from './TenureImprovementCard';
 import ProgressTrendChart from './ProgressTrendChart';
 import MedicineListCard from './MedicineListCard';
+import MedicineAlertCard from './MedicineAlertCard';
+import BehaviorLogCard from './BehaviorLogCard';
 import LiveGpsCard from './LiveGpsCard';
 import { downloadPatientReportPdf } from '../utils/pdfReport';
 import { sound } from '../utils/audio';
@@ -299,11 +301,11 @@ export default function CaregiverPortal({
         boxShadow: 'var(--shadow-md)',
         border: '2px solid var(--accent-gold)'
       }}>
-        <div style={{ fontSize: '52px', marginBottom: '12px' }}>🤝</div>
+        <div style={{ fontSize: 'calc(52px * var(--font-scale))', marginBottom: '12px' }}>🤝</div>
         <h2 style={{ color: 'var(--primary-purple)', margin: '0 0 10px' }}>
           {caregiverRecord?.name || currentUser?.name} ({currentUser?.id})
         </h2>
-        <p style={{ color: 'var(--text-muted)', fontSize: '17px', marginBottom: '24px' }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: 'calc(17px * var(--font-scale))', marginBottom: '24px' }}>
           {t.cgNoPatientsAllotted}
         </p>
         <button
@@ -337,10 +339,10 @@ export default function CaregiverPortal({
           <span className="tag-badge" style={{ backgroundColor: 'var(--primary-purple)', color: 'white', marginBottom: '8px' }}>
             🔒 {t.caregiverPortal} {isCaregiverLogin ? `• ${assignedPatients.length} ${lang === 'hi' ? 'रोगी' : 'Patient(s)'}` : ''}
           </span>
-          <h2 style={{ margin: '6px 0 0', fontSize: 'clamp(24px, 3.5vw, 32px)', color: 'var(--primary-purple)' }}>
+          <h2 style={{ margin: '6px 0 0', fontSize: 'calc(clamp(24px, 3.5vw, 32px) * var(--font-scale))', color: 'var(--primary-purple)' }}>
             {t.cgOverview}
           </h2>
-          <p style={{ margin: '4px 0 0', color: 'var(--text-muted)', fontSize: '16px' }}>
+          <p style={{ margin: '4px 0 0', color: 'var(--text-muted)', fontSize: 'calc(16px * var(--font-scale))' }}>
             {activePatient
               ? `${lang === 'hi' ? 'रोगी' : 'Patient'}: ${activePatient.name} (${activePatient.id}) • ${lang === 'hi' ? 'देखभालकर्ता' : 'Caregiver'}: ${activeCaregiverForPatient?.name || currentUser?.name || 'Rahul'}`
               : (lang === 'hi' ? 'रोगी: श्री रमाकांत जी' : 'Patient: Shri Ramakant Ji')}
@@ -348,7 +350,7 @@ export default function CaregiverPortal({
 
           {assignedPatients.length >= 2 && (
             <div style={{ marginTop: '14px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '13px', fontWeight: '800', color: 'var(--primary-purple)' }}>
+              <span style={{ fontSize: 'calc(13px * var(--font-scale))', fontWeight: '800', color: 'var(--primary-purple)' }}>
                 {t.cgSelectPatient}:
               </span>
               {assignedPatients.map((pt) => {
@@ -365,7 +367,7 @@ export default function CaregiverPortal({
                       backgroundColor: isSelected ? 'var(--primary-purple)' : '#F8F6FC',
                       color: isSelected ? 'white' : 'var(--primary-purple)',
                       fontWeight: '700',
-                      fontSize: '13px',
+                      fontSize: 'calc(13px * var(--font-scale))',
                       cursor: 'pointer'
                     }}
                   >
@@ -384,7 +386,7 @@ export default function CaregiverPortal({
             style={{
               backgroundColor: 'var(--accent-gold)',
               color: 'var(--text-dark)',
-              fontSize: '15px',
+              fontSize: 'calc(15px * var(--font-scale))',
               padding: '12px 20px',
               boxShadow: '0 4px 12px rgba(232, 156, 25, 0.3)'
             }}
@@ -397,7 +399,7 @@ export default function CaregiverPortal({
             style={{
               backgroundColor: 'var(--primary-purple)',
               color: 'white',
-              fontSize: '15px',
+              fontSize: 'calc(15px * var(--font-scale))',
               padding: '12px 20px'
             }}
           >
@@ -419,7 +421,7 @@ export default function CaregiverPortal({
           flexWrap: 'wrap',
           gap: '12px'
         }}>
-          <div style={{ color: '#991B1B', fontWeight: '800', fontSize: '15px' }}>
+          <div style={{ color: '#991B1B', fontWeight: '800', fontSize: 'calc(15px * var(--font-scale))' }}>
             ⚠️ {lang === 'hi' ? 'छूटी हुई दवा चेतावनी:' : 'Missed Dose Alert:'}{' '}
             {overdueSlots.map((s) => `${lang === 'hi' ? s.labelHi : s.labelEn} (${s.scheduled}, overdue ${s.overdueMinutes} min)`).join(' • ')}
           </div>
@@ -436,7 +438,7 @@ export default function CaregiverPortal({
                   backgroundColor: '#16A34A',
                   color: 'white',
                   fontWeight: '800',
-                  fontSize: '13px',
+                  fontSize: 'calc(13px * var(--font-scale))',
                   cursor: 'pointer'
                 }}
               >
@@ -468,58 +470,78 @@ export default function CaregiverPortal({
         onChanged={() => setProgressTick((tick) => tick + 1)}
       />
 
+      {/* Quick WhatsApp / SMS Medicine Reminder & Missed-Dose Alerts */}
+      <MedicineAlertCard
+        patientName={activePatient?.name?.split('(')[0].trim() || activePatientId}
+        patientPhone={activePatient?.phone || ''}
+        meds={meds}
+        medicines={medicines}
+        lang={lang}
+      />
+
+      {/* Sundowning & Behavior Log (Trigger -> Behavior -> What Helped + Sleep & Meals) */}
+      <BehaviorLogCard
+        patientId={activePatientId}
+        patientName={activePatient?.name?.split('(')[0].trim() || activePatientId}
+        behaviorLogs={progress.behaviorLogs || []}
+        lang={lang}
+        editable
+        loggedBy={currentUser?.name || 'Caregiver'}
+        onChanged={() => setProgressTick((tick) => tick + 1)}
+      />
+
       {/* KPI 4-Card Summary */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px' }}>
         <div style={{ backgroundColor: 'white', padding: '24px', borderRadius: '20px', boxShadow: 'var(--shadow-sm)', borderTop: '5px solid var(--success-green)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-            <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--text-muted)' }}>
+            <span style={{ fontSize: 'calc(14px * var(--font-scale))', fontWeight: 'bold', color: 'var(--text-muted)' }}>
               {lang === 'hi' ? 'कुल दवा नियमितता' : 'Overall Meds Adherence'}
             </span>
-            <span style={{ fontSize: '24px' }}>💊</span>
+            <span style={{ fontSize: 'calc(24px * var(--font-scale))' }}>💊</span>
           </div>
-          <div style={{ fontSize: '36px', fontWeight: '800', color: 'var(--success-green)' }}>
+          <div style={{ fontSize: 'calc(36px * var(--font-scale))', fontWeight: '800', color: 'var(--success-green)' }}>
             {overallAdherencePercent}%
           </div>
-          <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--text-muted)' }}>
+          <p style={{ margin: '6px 0 0', fontSize: 'calc(13px * var(--font-scale))', color: 'var(--text-muted)' }}>
             {totalTakenDoses} of {totalScheduledDoses} {lang === 'hi' ? `खुराकें (${overallStats.totalTrackedDays} दिन)` : `doses (${overallStats.totalTrackedDays} day(s) tracked)`}
           </p>
         </div>
 
         <div style={{ backgroundColor: 'white', padding: '24px', borderRadius: '20px', boxShadow: 'var(--shadow-sm)', borderTop: '5px solid var(--accent-gold)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-            <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--text-muted)' }}>{t.cgCognitiveScore}</span>
-            <span style={{ fontSize: '24px' }}>🧠</span>
+            <span style={{ fontSize: 'calc(14px * var(--font-scale))', fontWeight: 'bold', color: 'var(--text-muted)' }}>{t.cgCognitiveScore}</span>
+            <span style={{ fontSize: 'calc(24px * var(--font-scale))' }}>🧠</span>
           </div>
-          <div style={{ fontSize: '36px', fontWeight: '800', color: 'var(--primary-purple)' }}>
+          <div style={{ fontSize: 'calc(36px * var(--font-scale))', fontWeight: '800', color: 'var(--primary-purple)' }}>
             {cognitiveHealth}%
           </div>
-          <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--text-muted)' }}>
+          <p style={{ margin: '6px 0 0', fontSize: 'calc(13px * var(--font-scale))', color: 'var(--text-muted)' }}>
             {unlockedLevel}/5 {lang === 'hi' ? 'खेल खुले' : 'Games Unlocked'} • {totalGameWins} {lang === 'hi' ? 'कुल जीत' : 'Total Wins'}
           </p>
         </div>
 
         <div style={{ backgroundColor: 'white', padding: '24px', borderRadius: '20px', boxShadow: 'var(--shadow-sm)', borderTop: '5px solid #00897B' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-            <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--text-muted)' }}>{t.cgSundowningAlert}</span>
-            <span style={{ fontSize: '24px' }}>🌅</span>
+            <span style={{ fontSize: 'calc(14px * var(--font-scale))', fontWeight: 'bold', color: 'var(--text-muted)' }}>{t.cgSundowningAlert}</span>
+            <span style={{ fontSize: 'calc(24px * var(--font-scale))' }}>🌅</span>
           </div>
-          <div style={{ fontSize: '32px', fontWeight: '800', color: selectedMood === 'anxious' ? 'var(--alert-red)' : '#00897B' }}>
+          <div style={{ fontSize: 'calc(32px * var(--font-scale))', fontWeight: '800', color: selectedMood === 'anxious' ? 'var(--alert-red)' : '#00897B' }}>
             {selectedMood === 'anxious' ? (lang === 'hi' ? 'मध्यम जोखिम' : 'Moderate Agitation') : t.cgLowRisk}
           </div>
-          <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--text-muted)' }}>
+          <p style={{ margin: '6px 0 0', fontSize: 'calc(13px * var(--font-scale))', color: 'var(--text-muted)' }}>
             {lang === 'hi' ? `मनोदशा: ${selectedMood} • औसत पानी: ${overallStats.avgWaterGlasses}/8` : `Mood: ${selectedMood} • Avg Water: ${overallStats.avgWaterGlasses}/8`}
           </p>
         </div>
 
         <div style={{ backgroundColor: 'white', padding: '24px', borderRadius: '20px', boxShadow: 'var(--shadow-sm)', borderTop: '5px solid #3949AB' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-            <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--text-muted)' }}>{t.cgSafeZone}</span>
-            <span style={{ fontSize: '24px' }}>📍</span>
+            <span style={{ fontSize: 'calc(14px * var(--font-scale))', fontWeight: 'bold', color: 'var(--text-muted)' }}>{t.cgSafeZone}</span>
+            <span style={{ fontSize: 'calc(24px * var(--font-scale))' }}>📍</span>
           </div>
-          <div style={{ fontSize: '30px', fontWeight: '800', color: '#3949AB' }}>
+          <div style={{ fontSize: 'calc(30px * var(--font-scale))', fontWeight: '800', color: '#3949AB' }}>
             {lang === 'hi' ? 'घर पर सुरक्षित' : 'Safe at Home'}
           </div>
-          <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--text-muted)' }}>
+          <p style={{ margin: '6px 0 0', fontSize: 'calc(13px * var(--font-scale))', color: 'var(--text-muted)' }}>
             {activePatient?.city ? `${activePatient.city} • ` : ''}{t.cgSafeZoneStatus}
           </p>
         </div>
@@ -535,10 +557,10 @@ export default function CaregiverPortal({
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
           <div>
-            <h3 style={{ margin: 0, fontSize: '21px', color: 'var(--primary-purple)' }}>
+            <h3 style={{ margin: 0, fontSize: 'calc(21px * var(--font-scale))', color: 'var(--primary-purple)' }}>
               📸 {lang === 'hi' ? 'तस्वीर वॉल्ट: परिवार की असली तस्वीरें जोड़ें' : 'Tasveer Vault: Family Photos Manager'}
             </h3>
-            <p style={{ margin: '4px 0 0', fontSize: '14px', color: 'var(--text-muted)' }}>
+            <p style={{ margin: '4px 0 0', fontSize: 'calc(14px * var(--font-scale))', color: 'var(--text-muted)' }}>
               {lang === 'hi'
                 ? `${activePatient?.name || activePatientId} के लिए पोता/पोती, बेटा, बेटी, पत्नी/पति या परिवार की तस्वीरें अपलोड व संपादित करें — ये सीधे गेम 2 (तस्वीर पहचानो) में चलेंगी।`
                 : `Upload and edit real photos of Grandchild, Son, Daughter, Wife/Husband, or Family for ${activePatient?.name || activePatientId}. Patients play with these exact photos in Game 2 (Family Vault).`}
@@ -551,7 +573,7 @@ export default function CaregiverPortal({
             style={{
               backgroundColor: showPhotoForm ? '#E2E8F0' : 'var(--primary-purple)',
               color: showPhotoForm ? '#1E293B' : 'white',
-              fontSize: '14px',
+              fontSize: 'calc(14px * var(--font-scale))',
               padding: '10px 18px',
               minHeight: '42px'
             }}
@@ -561,12 +583,12 @@ export default function CaregiverPortal({
         </div>
 
         {photoFeedback && (
-          <div style={{ backgroundColor: 'var(--success-green-light)', color: 'var(--success-green)', border: '1.5px solid var(--success-green)', borderRadius: '12px', padding: '10px 14px', fontSize: '14px', fontWeight: '700', marginBottom: '14px' }}>
+          <div style={{ backgroundColor: 'var(--success-green-light)', color: 'var(--success-green)', border: '1.5px solid var(--success-green)', borderRadius: '12px', padding: '10px 14px', fontSize: 'calc(14px * var(--font-scale))', fontWeight: '700', marginBottom: '14px' }}>
             ✅ {photoFeedback}
           </div>
         )}
         {photoError && (
-          <div style={{ backgroundColor: '#FEF2F2', color: '#B91C1C', border: '1.5px solid #FCA5A5', borderRadius: '12px', padding: '10px 14px', fontSize: '14px', fontWeight: '700', marginBottom: '14px' }}>
+          <div style={{ backgroundColor: '#FEF2F2', color: '#B91C1C', border: '1.5px solid #FCA5A5', borderRadius: '12px', padding: '10px 14px', fontSize: 'calc(14px * var(--font-scale))', fontWeight: '700', marginBottom: '14px' }}>
             ⚠️ {photoError}
           </div>
         )}
@@ -585,7 +607,7 @@ export default function CaregiverPortal({
               gap: '14px'
             }}
           >
-            <div style={{ fontWeight: '800', fontSize: '16px', color: 'var(--primary-purple)' }}>
+            <div style={{ fontWeight: '800', fontSize: 'calc(16px * var(--font-scale))', color: 'var(--primary-purple)' }}>
               {editingPhotoId
                 ? (lang === 'hi' ? '✏️ तस्वीर की जानकारी संपादित करें' : '✏️ Edit Family Photo Details')
                 : (lang === 'hi' ? '📤 नई पारिवारिक तस्वीर अपलोड करें' : '📤 Upload New Family Photo')}
@@ -607,7 +629,7 @@ export default function CaregiverPortal({
                 {photoForm.imageData ? (
                   <img src={photoForm.imageData} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : (
-                  <span style={{ fontSize: '36px', opacity: 0.4 }}>📷</span>
+                  <span style={{ fontSize: 'calc(36px * var(--font-scale))', opacity: 0.4 }}>📷</span>
                 )}
               </div>
               <div style={{ flex: '1 1 240px' }}>
@@ -729,7 +751,7 @@ export default function CaregiverPortal({
               <button
                 type="submit"
                 className="elder-btn"
-                style={{ backgroundColor: 'var(--success-green)', color: 'white', fontSize: '14px', padding: '10px 22px', minHeight: '42px' }}
+                style={{ backgroundColor: 'var(--success-green)', color: 'white', fontSize: 'calc(14px * var(--font-scale))', padding: '10px 22px', minHeight: '42px' }}
               >
                 💾 {editingPhotoId ? (lang === 'hi' ? 'अपडेट सेव करें' : 'Save Changes') : (lang === 'hi' ? 'वॉल्ट में सेव करें' : 'Save to Patient Vault')}
               </button>
@@ -739,8 +761,8 @@ export default function CaregiverPortal({
 
         {familyPhotos.length === 0 ? (
           <div style={{ backgroundColor: '#F8FAFC', borderRadius: '16px', padding: '24px', textAlign: 'center', border: '1.5px dashed #CBD5E1', color: 'var(--text-muted)' }}>
-            <div style={{ fontSize: '36px', marginBottom: '6px' }}>🖼️</div>
-            <div style={{ fontWeight: '700', fontSize: '15px', color: 'var(--text-dark)' }}>
+            <div style={{ fontSize: 'calc(36px * var(--font-scale))', marginBottom: '6px' }}>🖼️</div>
+            <div style={{ fontWeight: '700', fontSize: 'calc(15px * var(--font-scale))', color: 'var(--text-dark)' }}>
               {lang === 'hi' ? 'अभी कोई पारिवारिक तस्वीर नहीं जोड़ी गई है।' : 'No custom family photos added yet.'}
             </div>
           </div>
@@ -768,13 +790,13 @@ export default function CaregiverPortal({
                       style={{ width: '100%', height: '145px', objectFit: 'cover', display: 'block' }}
                     />
                     <div style={{ padding: '12px' }}>
-                      <span className="tag-badge" style={{ backgroundColor: '#EDE9FE', color: 'var(--primary-purple)', fontSize: '11px' }}>
+                      <span className="tag-badge" style={{ backgroundColor: '#EDE9FE', color: 'var(--primary-purple)', fontSize: 'calc(11px * var(--font-scale))' }}>
                         {relMeta.icon} {lang === 'hi' ? (photo.relationHi || relMeta.labelHi) : relMeta.labelEn}
                       </span>
-                      <div style={{ fontWeight: '800', fontSize: '15px', color: 'var(--text-dark)', marginTop: '6px' }}>
+                      <div style={{ fontWeight: '800', fontSize: 'calc(15px * var(--font-scale))', color: 'var(--text-dark)', marginTop: '6px' }}>
                         {photo.personName}
                       </div>
-                      <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      <div style={{ fontSize: 'calc(12px * var(--font-scale))', color: 'var(--text-muted)', marginTop: '2px' }}>
                         {photo.title}
                       </div>
                     </div>
@@ -783,14 +805,14 @@ export default function CaregiverPortal({
                     <button
                       type="button"
                       onClick={() => handleStartEditPhoto(photo)}
-                      style={{ flex: 1, padding: '6px 8px', borderRadius: '8px', border: '1px solid var(--primary-purple)', backgroundColor: 'white', color: 'var(--primary-purple)', fontWeight: '700', fontSize: '12px', cursor: 'pointer' }}
+                      style={{ flex: 1, padding: '6px 8px', borderRadius: '8px', border: '1px solid var(--primary-purple)', backgroundColor: 'white', color: 'var(--primary-purple)', fontWeight: '700', fontSize: 'calc(12px * var(--font-scale))', cursor: 'pointer' }}
                     >
                       ✏️ {lang === 'hi' ? 'संपादित करें' : 'Edit'}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDeletePhoto(photo.id)}
-                      style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #FCA5A5', backgroundColor: '#FEF2F2', color: '#B91C1C', fontWeight: '700', fontSize: '12px', cursor: 'pointer' }}
+                      style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #FCA5A5', backgroundColor: '#FEF2F2', color: '#B91C1C', fontWeight: '700', fontSize: 'calc(12px * var(--font-scale))', cursor: 'pointer' }}
                     >
                       🗑️
                     </button>
@@ -806,7 +828,7 @@ export default function CaregiverPortal({
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '24px' }}>
         <div style={{ backgroundColor: 'white', borderRadius: '24px', padding: '28px', boxShadow: 'var(--shadow-sm)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-            <h3 style={{ margin: 0, fontSize: '20px', color: 'var(--primary-purple)' }}>
+            <h3 style={{ margin: 0, fontSize: 'calc(20px * var(--font-scale))', color: 'var(--primary-purple)' }}>
               🎮 {lang === 'hi' ? '5-स्तरीय खेल प्रगति रिपोर्ट' : '5-Tier Cognitive Game Progress'}
             </h3>
             <span className="tag-badge" style={{ backgroundColor: 'var(--accent-gold-soft)', color: '#B45309' }}>
@@ -833,12 +855,12 @@ export default function CaregiverPortal({
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <span style={{ fontSize: '22px' }}>{unlocked ? g.icon : '🔒'}</span>
+                    <span style={{ fontSize: 'calc(22px * var(--font-scale))' }}>{unlocked ? g.icon : '🔒'}</span>
                     <div>
-                      <div style={{ fontWeight: '800', fontSize: '14px', color: 'var(--text-dark)' }}>
+                      <div style={{ fontWeight: '800', fontSize: 'calc(14px * var(--font-scale))', color: 'var(--text-dark)' }}>
                         {lang === 'hi' ? g.titleHi : g.titleEn}
                       </div>
-                      <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                      <div style={{ fontSize: 'calc(12px * var(--font-scale))', color: 'var(--text-muted)' }}>
                         {lang === 'hi' ? g.tierLabelHi : g.tierLabelEn}
                         {g.id === 2 ? ` • ${familyPhotos.length} ${lang === 'hi' ? 'फोटो' : 'photos'}` : ''}
                         {g.id === 3 && unlocked ? ` • Best Round ${highestTileRound}` : ''}
@@ -860,7 +882,7 @@ export default function CaregiverPortal({
 
         <div style={{ backgroundColor: 'white', borderRadius: '24px', padding: '28px', boxShadow: 'var(--shadow-sm)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h3 style={{ margin: 0, fontSize: '20px', color: 'var(--primary-purple)' }}>
+            <h3 style={{ margin: 0, fontSize: 'calc(20px * var(--font-scale))', color: 'var(--primary-purple)' }}>
               💊 {lang === 'hi' ? 'दवा समय व सहेजा गया इतिहास' : 'Medicine Timings & Saved History'}
             </h3>
             <span className="tag-badge" style={{ backgroundColor: 'var(--success-green-light)', color: 'var(--success-green)' }}>
@@ -886,12 +908,12 @@ export default function CaregiverPortal({
                     borderRadius: '12px',
                     backgroundColor: info.taken ? 'var(--success-green-light)' : '#FFF7ED',
                     border: info.taken ? '1px solid var(--success-green)' : '1px solid #FDBA74',
-                    fontSize: '14px'
+                    fontSize: 'calc(14px * var(--font-scale))'
                   }}
                 >
                   <div>
                     <strong>{slot.label}</strong>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    <div style={{ fontSize: 'calc(12px * var(--font-scale))', color: 'var(--text-muted)' }}>
                       {lang === 'hi' ? 'निर्धारित समय' : 'Scheduled'}: {info.scheduled}
                     </div>
                   </div>
@@ -906,10 +928,10 @@ export default function CaregiverPortal({
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--primary-purple)', marginBottom: '2px' }}>
+            <div style={{ fontSize: 'calc(12px * var(--font-scale))', fontWeight: '700', color: 'var(--primary-purple)', marginBottom: '2px' }}>
               📅 {lang === 'hi' ? 'पिछला रिकॉर्ड इतिहास (डेटाबेस से)' : 'Recorded Medicine History (from Database)'}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr 1fr 1fr', fontWeight: 'bold', fontSize: '12px', color: '#888', paddingBottom: '4px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr 1fr 1fr', fontWeight: 'bold', fontSize: 'calc(12px * var(--font-scale))', color: '#888', paddingBottom: '4px' }}>
               <span>{lang === 'hi' ? 'तिथि' : 'Date'}</span>
               <span>{lang === 'hi' ? 'सुबह' : 'Morn'}</span>
               <span>{lang === 'hi' ? 'दोपहर' : 'Aft'}</span>
@@ -926,7 +948,7 @@ export default function CaregiverPortal({
                   padding: '6px',
                   borderRadius: '8px',
                   backgroundColor: row.label === 'Today' ? 'var(--accent-gold-soft)' : '#FAFAFA',
-                  fontSize: '13px'
+                  fontSize: 'calc(13px * var(--font-scale))'
                 }}
               >
                 <span style={{ fontWeight: row.label === 'Today' ? 'bold' : '500' }}>{row.label}</span>
@@ -950,10 +972,10 @@ export default function CaregiverPortal({
         />
 
         <div style={{ backgroundColor: 'white', borderRadius: '24px', padding: '28px', boxShadow: 'var(--shadow-sm)' }}>
-          <h3 style={{ margin: '0 0 16px', fontSize: '20px', color: 'var(--primary-purple)' }}>
+          <h3 style={{ margin: '0 0 16px', fontSize: 'calc(20px * var(--font-scale))', color: 'var(--primary-purple)' }}>
             📝 {t.cgPatientNotes}
           </h3>
-          <ul style={{ margin: 0, paddingLeft: '20px', color: 'var(--text-dark)', fontSize: '14px', lineHeight: '1.8' }}>
+          <ul style={{ margin: 0, paddingLeft: '20px', color: 'var(--text-dark)', fontSize: 'calc(14px * var(--font-scale))', lineHeight: '1.8' }}>
             {sessions.slice(0, 4).map((s) => (
               <li key={s.id}><strong>{s.date} {s.timestamp}</strong> — {s.gameTitle}: {s.summary}</li>
             ))}
@@ -972,11 +994,11 @@ export default function CaregiverPortal({
 
       {/* Admin / Neurologist Care Guidance Directives */}
       <div style={{ backgroundColor: 'white', borderRadius: '24px', padding: '28px', boxShadow: 'var(--shadow-sm)', borderLeft: '6px solid var(--accent-gold)' }}>
-        <h3 style={{ margin: '0 0 14px', fontSize: '20px', color: 'var(--primary-purple)' }}>
+        <h3 style={{ margin: '0 0 14px', fontSize: 'calc(20px * var(--font-scale))', color: 'var(--primary-purple)' }}>
           🩺 {t.cgAdminGuidanceTitle} {activePatient ? `(${activePatient.id})` : ''}
         </h3>
         {relevantGuidance.length === 0 ? (
-          <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '15px' }}>
+          <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 'calc(15px * var(--font-scale))' }}>
             {lang === 'hi' ? 'इस रोगी के लिए अभी कोई नया निर्देश नहीं है।' : 'No pending clinical directives for this patient right now.'}
           </p>
         ) : (
@@ -1003,12 +1025,12 @@ export default function CaregiverPortal({
                     }}>
                       {g.priority} • {g.patientId}
                     </span>
-                    <span style={{ fontSize: '12px', fontWeight: '800', color: g.status === 'completed' ? 'var(--success-green)' : '#0288D1' }}>
+                    <span style={{ fontSize: 'calc(12px * var(--font-scale))', fontWeight: '800', color: g.status === 'completed' ? 'var(--success-green)' : '#0288D1' }}>
                       {g.status.toUpperCase()}
                     </span>
                   </div>
-                  <p style={{ margin: '6px 0', fontSize: '14px', color: 'var(--text-dark)', lineHeight: 1.5 }}>{g.note}</p>
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                  <p style={{ margin: '6px 0', fontSize: 'calc(14px * var(--font-scale))', color: 'var(--text-dark)', lineHeight: 1.5 }}>{g.note}</p>
+                  <div style={{ fontSize: 'calc(12px * var(--font-scale))', color: 'var(--text-muted)' }}>
                     🧩 {g.recommendedModule} • {g.issuedBy}
                   </div>
                 </div>
@@ -1019,7 +1041,7 @@ export default function CaregiverPortal({
                       <button
                         type="button"
                         onClick={() => handleUpdateGuidance(g.id, 'acknowledged')}
-                        style={{ padding: '6px 12px', borderRadius: '8px', border: 'none', backgroundColor: '#E1F5FE', color: '#0288D1', fontWeight: '700', fontSize: '12px', cursor: 'pointer' }}
+                        style={{ padding: '6px 12px', borderRadius: '8px', border: 'none', backgroundColor: '#E1F5FE', color: '#0288D1', fontWeight: '700', fontSize: 'calc(12px * var(--font-scale))', cursor: 'pointer' }}
                       >
                         {t.cgAcknowledge}
                       </button>
@@ -1027,7 +1049,7 @@ export default function CaregiverPortal({
                     <button
                       type="button"
                       onClick={() => handleUpdateGuidance(g.id, 'completed')}
-                      style={{ padding: '6px 12px', borderRadius: '8px', border: 'none', backgroundColor: '#E8F5E9', color: '#2E7D32', fontWeight: '700', fontSize: '12px', cursor: 'pointer' }}
+                      style={{ padding: '6px 12px', borderRadius: '8px', border: 'none', backgroundColor: '#E8F5E9', color: '#2E7D32', fontWeight: '700', fontSize: 'calc(12px * var(--font-scale))', cursor: 'pointer' }}
                     >
                       ✓ {t.cgMarkDone}
                     </button>
@@ -1067,15 +1089,15 @@ export default function CaregiverPortal({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #EEE', paddingBottom: '12px' }}>
               <div>
                 <h2 style={{ margin: 0, color: 'var(--primary-purple)' }}>{t.cgExportTitle}</h2>
-                <span style={{ fontSize: '13px', color: '#666' }}>Overall Progress Report (Day 1 to Latest Record) • SmritiCare Database</span>
+                <span style={{ fontSize: 'calc(13px * var(--font-scale))', color: '#666' }}>Overall Progress Report (Day 1 to Latest Record) • SmritiCare Database</span>
               </div>
-              <button className="no-print" onClick={() => setShowDoctorReport(false)} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer' }}>✕</button>
+              <button className="no-print" onClick={() => setShowDoctorReport(false)} style={{ background: 'none', border: 'none', fontSize: 'calc(24px * var(--font-scale))', cursor: 'pointer' }}>✕</button>
             </div>
 
             {assignedPatients.length >= 2 && (
               <div className="no-print" style={{ backgroundColor: '#F5F2FA', border: '1.5px solid var(--primary-purple-light)', borderRadius: '14px', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-                <label htmlFor="report-patient-select" style={{ fontWeight: '800', fontSize: '14px', color: 'var(--primary-purple)' }}>🧓 {t.cgSelectReportPatient}</label>
-                <select id="report-patient-select" value={activePatient.id} onChange={(e) => handleSelectPatient(e.target.value)} style={{ flex: '1 1 240px', padding: '8px 12px', borderRadius: '10px', border: '2px solid var(--primary-purple)', fontWeight: '700', fontSize: '14px', backgroundColor: 'white' }}>
+                <label htmlFor="report-patient-select" style={{ fontWeight: '800', fontSize: 'calc(14px * var(--font-scale))', color: 'var(--primary-purple)' }}>🧓 {t.cgSelectReportPatient}</label>
+                <select id="report-patient-select" value={activePatient.id} onChange={(e) => handleSelectPatient(e.target.value)} style={{ flex: '1 1 240px', padding: '8px 12px', borderRadius: '10px', border: '2px solid var(--primary-purple)', fontWeight: '700', fontSize: 'calc(14px * var(--font-scale))', backgroundColor: 'white' }}>
                   {assignedPatients.map((pt) => (
                     <option key={pt.id} value={pt.id}>{pt.id} — {pt.name}</option>
                   ))}
@@ -1087,7 +1109,7 @@ export default function CaregiverPortal({
             <ProgressTrendChart stats={overallStats} lang={lang} compact />
             <MedicineListCard patientId={activePatientId} medicines={medicines} lang={lang} editable={false} compact />
 
-            <div style={{ fontSize: '14px', lineHeight: '1.7', color: '#333' }}>
+            <div style={{ fontSize: 'calc(14px * var(--font-scale))', lineHeight: '1.7', color: '#333' }}>
               <h4>1. 5-Tier Cognitive Game Progress</h4>
               <ul style={{ margin: '6px 0 12px', paddingLeft: '20px' }}>
                 {GAMES_CATALOG.map((g) => (
@@ -1100,7 +1122,7 @@ export default function CaregiverPortal({
               </ul>
 
               <h4>2. Cumulative Medicine History ({overallAdherencePercent}% across {overallStats.totalTrackedDays} tracked day(s))</h4>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', marginBottom: '12px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'calc(13px * var(--font-scale))', marginBottom: '12px' }}>
                 <thead>
                   <tr style={{ backgroundColor: '#F1F5F9', textAlign: 'left' }}>
                     <th style={thStyle}>Date</th>
@@ -1131,11 +1153,11 @@ export default function CaregiverPortal({
                 padding: '16px'
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
-                  <h4 style={{ margin: 0, color: '#0369A1', fontSize: '15px' }}>
+                  <h4 style={{ margin: 0, color: '#0369A1', fontSize: 'calc(15px * var(--font-scale))' }}>
                     🩺 {lang === 'hi' ? 'डॉक्टर की टिप्पणी (Doctor’s Remarks)' : 'Doctor’s Remarks'}
                   </h4>
                   {progress.doctorRemarks?.updatedAt && (
-                    <span style={{ fontSize: '12px', color: '#64748B' }}>
+                    <span style={{ fontSize: 'calc(12px * var(--font-scale))', color: '#64748B' }}>
                       {progress.doctorRemarks.author} • {progress.doctorRemarks.updatedAt}
                     </span>
                   )}
@@ -1153,7 +1175,7 @@ export default function CaregiverPortal({
                         padding: '10px 12px',
                         borderRadius: '10px',
                         border: '1.5px solid #CBD5E1',
-                        fontSize: '14px',
+                        fontSize: 'calc(14px * var(--font-scale))',
                         fontFamily: 'inherit',
                         resize: 'vertical',
                         boxSizing: 'border-box',
@@ -1161,7 +1183,7 @@ export default function CaregiverPortal({
                       }}
                     />
                     <div className="no-print" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginTop: '8px', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--success-green)' }}>
+                      <span style={{ fontSize: 'calc(12px * var(--font-scale))', fontWeight: '700', color: 'var(--success-green)' }}>
                         {remarksSavedMsg ? `✅ ${remarksSavedMsg}` : ''}
                       </span>
                       <button
@@ -1174,7 +1196,7 @@ export default function CaregiverPortal({
                           backgroundColor: '#0288D1',
                           color: 'white',
                           fontWeight: '700',
-                          fontSize: '13px',
+                          fontSize: 'calc(13px * var(--font-scale))',
                           cursor: 'pointer'
                         }}
                       >
@@ -1183,7 +1205,7 @@ export default function CaregiverPortal({
                     </div>
                   </>
                 ) : (
-                  <p style={{ margin: 0, fontSize: '14px', color: progress.doctorRemarks?.text ? '#1E293B' : '#64748B', fontStyle: progress.doctorRemarks?.text ? 'normal' : 'italic', whiteSpace: 'pre-wrap' }}>
+                  <p style={{ margin: 0, fontSize: 'calc(14px * var(--font-scale))', color: progress.doctorRemarks?.text ? '#1E293B' : '#64748B', fontStyle: progress.doctorRemarks?.text ? 'normal' : 'italic', whiteSpace: 'pre-wrap' }}>
                     {progress.doctorRemarks?.text || (lang === 'hi' ? 'डॉक्टर द्वारा अभी कोई टिप्पणी नहीं लिखी गई है।' : 'No doctor remarks added yet.')}
                   </p>
                 )}
@@ -1204,14 +1226,14 @@ export default function CaregiverPortal({
                   });
                 }}
                 className="elder-btn"
-                style={{ backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: '15px', padding: '10px 20px' }}
+                style={{ backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: 'calc(15px * var(--font-scale))', padding: '10px 20px' }}
               >
                 ⬇ {lang === 'hi' ? 'PDF रिपोर्ट डाउनलोड करें' : 'Download PDF Report'}
               </button>
-              <button onClick={() => window.print()} className="elder-btn" style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: '15px', padding: '10px 20px' }}>
+              <button onClick={() => window.print()} className="elder-btn" style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: 'calc(15px * var(--font-scale))', padding: '10px 20px' }}>
                 🖨️ {t.cgPrintSelectedBtn}
               </button>
-              <button onClick={() => setShowDoctorReport(false)} className="elder-btn" style={{ backgroundColor: '#EEE', color: '#333', fontSize: '15px', padding: '10px 20px' }}>
+              <button onClick={() => setShowDoctorReport(false)} className="elder-btn" style={{ backgroundColor: '#EEE', color: '#333', fontSize: 'calc(15px * var(--font-scale))', padding: '10px 20px' }}>
                 {t.close}
               </button>
             </div>
@@ -1222,7 +1244,7 @@ export default function CaregiverPortal({
   );
 }
 
-const formLabelStyle = { display: 'block', fontSize: '12px', fontWeight: '700', color: 'var(--primary-purple)', marginBottom: '4px' };
-const formInputStyle = { width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1.5px solid #CBD5E1', fontSize: '13px', fontFamily: 'inherit', boxSizing: 'border-box' };
+const formLabelStyle = { display: 'block', fontSize: 'calc(12px * var(--font-scale))', fontWeight: '700', color: 'var(--primary-purple)', marginBottom: '4px' };
+const formInputStyle = { width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1.5px solid #CBD5E1', fontSize: 'calc(13px * var(--font-scale))', fontFamily: 'inherit', boxSizing: 'border-box' };
 const thStyle = { padding: '8px 10px', borderBottom: '2px solid #CBD5E1', fontWeight: '700' };
 const tdStyle = { padding: '7px 10px' };

@@ -95,7 +95,7 @@ export default function Header({
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 'clamp(22px, 3vw, 30px)', fontWeight: '800', letterSpacing: '0.5px' }}>
+              <span style={{ fontSize: 'calc(clamp(22px, 3vw, 30px) * var(--font-scale))', fontWeight: '800', letterSpacing: '0.5px' }}>
                 {t.appName}
               </span>
               {currentUser && (
@@ -103,7 +103,7 @@ export default function Header({
                   backgroundColor: currentUser.isSuperAdmin ? '#E89C19' : 'rgba(255,255,255,0.16)',
                   color: currentUser.isSuperAdmin ? '#170E2E' : '#FDE68A',
                   border: '1px solid rgba(253, 230, 138, 0.45)',
-                  fontSize: '11px',
+                  fontSize: 'calc(11px * var(--font-scale))',
                   fontWeight: '800',
                   padding: '3px 9px',
                   borderRadius: '999px',
@@ -115,7 +115,7 @@ export default function Header({
                 </span>
               )}
             </div>
-            <p style={{ margin: 0, fontSize: '13px', opacity: 0.85, fontWeight: '400' }}>
+            <p style={{ margin: 0, fontSize: 'calc(13px * var(--font-scale))', opacity: 0.85, fontWeight: '400' }}>
               {currentUser ? currentUser.name : t.appTagline}
             </p>
           </div>
@@ -134,7 +134,7 @@ export default function Header({
                 borderRadius: '999px',
                 padding: '6px 12px',
                 fontWeight: '800',
-                fontSize: '12px',
+                fontSize: 'calc(12px * var(--font-scale))',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '5px'
@@ -158,7 +158,7 @@ export default function Header({
                 borderRadius: '12px',
                 padding: '8px 16px',
                 fontWeight: 'bold',
-                fontSize: '14px',
+                fontSize: 'calc(14px * var(--font-scale))',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
@@ -168,7 +168,7 @@ export default function Header({
               }}
               title={t.emergencySOS}
             >
-              <span style={{ fontSize: '18px' }}>🚨</span> {t.emergencySOS}
+              <span style={{ fontSize: 'calc(18px * var(--font-scale))' }}>🚨</span> {t.emergencySOS}
             </button>
           )}
 
@@ -182,7 +182,7 @@ export default function Header({
               borderRadius: '12px',
               padding: '8px 14px',
               cursor: 'pointer',
-              fontSize: '14px',
+              fontSize: 'calc(14px * var(--font-scale))',
               fontWeight: '600'
             }}
             title={voiceEnabled ? t.boltiSmritiOn : t.boltiSmritiOff}
@@ -202,7 +202,7 @@ export default function Header({
               borderRadius: '12px',
               padding: '8px 12px',
               cursor: 'pointer',
-              fontSize: '14px',
+              fontSize: 'calc(14px * var(--font-scale))',
               fontWeight: 'bold'
             }}
             title={t.fontSize}
@@ -224,7 +224,7 @@ export default function Header({
               borderRadius: '12px',
               padding: '8px 16px',
               cursor: 'pointer',
-              fontSize: '14px',
+              fontSize: 'calc(14px * var(--font-scale))',
               fontWeight: 'bold',
               boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
             }}
@@ -246,7 +246,7 @@ export default function Header({
                 borderRadius: '12px',
                 padding: '8px 14px',
                 cursor: 'pointer',
-                fontSize: '14px',
+                fontSize: 'calc(14px * var(--font-scale))',
                 fontWeight: '600',
                 display: 'flex',
                 alignItems: 'center',
@@ -271,7 +271,7 @@ export default function Header({
                 borderRadius: '12px',
                 padding: '8px 16px',
                 cursor: 'pointer',
-                fontSize: '14px',
+                fontSize: 'calc(14px * var(--font-scale))',
                 fontWeight: 'bold'
               }}
             >
@@ -292,7 +292,7 @@ export default function Header({
                 borderRadius: '12px',
                 padding: '8px 16px',
                 cursor: 'pointer',
-                fontSize: '14px',
+                fontSize: 'calc(14px * var(--font-scale))',
                 fontWeight: 'bold'
               }}
             >
@@ -313,7 +313,7 @@ export default function Header({
                 borderRadius: '12px',
                 padding: '8px 16px',
                 cursor: 'pointer',
-                fontSize: '14px',
+                fontSize: 'calc(14px * var(--font-scale))',
                 fontWeight: 'bold'
               }}
             >
@@ -335,7 +335,7 @@ export default function Header({
                 borderRadius: '12px',
                 padding: '8px 12px',
                 cursor: 'pointer',
-                fontSize: '14px',
+                fontSize: 'calc(14px * var(--font-scale))',
                 fontWeight: '700'
               }}
             >
@@ -357,7 +357,7 @@ export default function Header({
                 borderRadius: '12px',
                 padding: '8px 12px',
                 cursor: 'pointer',
-                fontSize: '14px',
+                fontSize: 'calc(14px * var(--font-scale))',
                 fontWeight: '700'
               }}
             >
@@ -378,7 +378,7 @@ export default function Header({
               borderRadius: '12px',
               padding: '8px 12px',
               cursor: 'pointer',
-              fontSize: '14px',
+              fontSize: 'calc(14px * var(--font-scale))',
               fontWeight: '600'
             }}
           >
@@ -399,7 +399,7 @@ export default function Header({
                 borderRadius: '12px',
                 padding: '8px 14px',
                 cursor: 'pointer',
-                fontSize: '14px',
+                fontSize: 'calc(14px * var(--font-scale))',
                 fontWeight: '700'
               }}
             >

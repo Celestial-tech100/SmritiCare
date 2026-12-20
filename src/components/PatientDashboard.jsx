@@ -6,6 +6,7 @@ import { getCarePlanMeta, hasPlanAccess } from '../utils/billing';
 import TenureImprovementCard from './TenureImprovementCard';
 import MedicineListCard from './MedicineListCard';
 import LiveGpsCard from './LiveGpsCard';
+import SoothingMusicCard from './SoothingMusicCard';
 
 function getRequiredPlanTierForGame(gameId) {
   if (gameId >= 5) return 'clinic'; // Game 5 requires Complete (clinic) plan
@@ -143,13 +144,13 @@ export default function PatientDashboard({
         <div style={{ flex: '1 1 300px' }}>
           <h2 style={{
             margin: '0 0 6px',
-            fontSize: 'clamp(26px, 4vw, 36px)',
+            fontSize: 'calc(clamp(26px, 4vw, 36px) * var(--font-scale))',
             color: 'var(--primary-purple)',
             fontWeight: '800'
           }}>
             {getGreeting()}
           </h2>
-          <p style={{ margin: 0, fontSize: 'clamp(16px, 2vw, 20px)', color: 'var(--text-muted)' }}>
+          <p style={{ margin: 0, fontSize: 'calc(clamp(16px, 2vw, 20px) * var(--font-scale))', color: 'var(--text-muted)' }}>
             {new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-US', {
               weekday: 'long',
               day: 'numeric',
@@ -169,10 +170,10 @@ export default function PatientDashboard({
           flex: '0 1 340px'
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <span style={{ fontSize: '13px', fontWeight: '800', color: 'var(--primary-purple)' }}>
+            <span style={{ fontSize: 'calc(13px * var(--font-scale))', fontWeight: '800', color: 'var(--primary-purple)' }}>
               🧠 {lang === 'hi' ? 'संज्ञानात्मक स्वास्थ्य स्कोर' : 'Cognitive Health Score'}
             </span>
-            <span style={{ fontSize: '20px', fontWeight: '800', color: 'var(--success-green)' }}>
+            <span style={{ fontSize: 'calc(20px * var(--font-scale))', fontWeight: '800', color: 'var(--success-green)' }}>
               {cognitiveHealth}%
             </span>
           </div>
@@ -185,7 +186,7 @@ export default function PatientDashboard({
               transition: 'width 0.4s ease'
             }} />
           </div>
-          <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)' }}>
+          <div style={{ fontSize: 'calc(12px * var(--font-scale))', fontWeight: '700', color: 'var(--text-muted)' }}>
             🔓 {unlockedLevel} / 5 {lang === 'hi' ? 'खेल खुले हैं (जीतकर अगले खोलें)' : 'Games Unlocked (Win to unlock next)'}
           </div>
         </div>
@@ -204,7 +205,7 @@ export default function PatientDashboard({
           flexWrap: 'wrap',
           gap: '12px'
         }}>
-          <div style={{ color: '#991B1B', fontWeight: '800', fontSize: '16px' }}>
+          <div style={{ color: '#991B1B', fontWeight: '800', fontSize: 'calc(16px * var(--font-scale))' }}>
             ⚠️ {lang === 'hi' ? 'दवा का समय निकल गया है:' : 'Missed Dose Reminder:'}{' '}
             {overdueSlots.map((s) => `${lang === 'hi' ? s.labelHi : s.labelEn} (${s.scheduled})`).join(' • ')}
           </div>
@@ -221,7 +222,7 @@ export default function PatientDashboard({
                   backgroundColor: 'var(--success-green)',
                   color: 'white',
                   fontWeight: '800',
-                  fontSize: '14px',
+                  fontSize: 'calc(14px * var(--font-scale))',
                   cursor: 'pointer'
                 }}
               >
@@ -251,7 +252,7 @@ export default function PatientDashboard({
         }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-              <h3 style={{ margin: 0, fontSize: '22px', color: 'var(--primary-purple)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h3 style={{ margin: 0, fontSize: 'calc(22px * var(--font-scale))', color: 'var(--primary-purple)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span>💊</span> {t.medicinesTitle}
               </h3>
               <span className="tag-badge" style={{ backgroundColor: 'var(--accent-gold-soft)', color: '#B45309' }}>
@@ -259,7 +260,7 @@ export default function PatientDashboard({
               </span>
             </div>
 
-            <p style={{ fontSize: '15px', color: 'var(--text-muted)', margin: '0 0 16px' }}>
+            <p style={{ fontSize: 'calc(15px * var(--font-scale))', color: 'var(--text-muted)', margin: '0 0 16px' }}>
               {t.tapToToggleMed}
             </p>
 
@@ -300,10 +301,10 @@ export default function PatientDashboard({
                         />
                       )}
                       <div>
-                        <div style={{ fontWeight: 'bold', fontSize: '18px', color: 'var(--text-dark)' }}>
+                        <div style={{ fontWeight: 'bold', fontSize: 'calc(18px * var(--font-scale))', color: 'var(--text-dark)' }}>
                           {dose.label}
                         </div>
-                        <div style={{ fontSize: '13px', color: isOverdue ? '#B91C1C' : 'var(--text-muted)', fontWeight: isOverdue ? '700' : '400' }}>
+                        <div style={{ fontSize: 'calc(13px * var(--font-scale))', color: isOverdue ? '#B91C1C' : 'var(--text-muted)', fontWeight: isOverdue ? '700' : '400' }}>
                           🕒 {lang === 'hi' ? 'निर्धारित' : 'Scheduled'}: {slotData.scheduled}
                           {isTaken && slotData.time ? ` • ✅ ${slotData.time}` : isOverdue ? (lang === 'hi' ? ' • देरी हो गई' : ' • OVERDUE') : ''}
                         </div>
@@ -316,7 +317,7 @@ export default function PatientDashboard({
                       padding: '6px 14px',
                       borderRadius: '12px',
                       fontWeight: 'bold',
-                      fontSize: '14px',
+                      fontSize: 'calc(14px * var(--font-scale))',
                       flexShrink: 0
                     }}>
                       {isTaken ? `✓ ${t.medTaken}` : `⏳ ${t.medPending}`}
@@ -341,7 +342,7 @@ export default function PatientDashboard({
         }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, fontSize: '22px', color: 'var(--primary-purple)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h3 style={{ margin: 0, fontSize: 'calc(22px * var(--font-scale))', color: 'var(--primary-purple)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span>💧</span> {t.waterTitle}
               </h3>
               <span className="tag-badge" style={{ backgroundColor: '#E1F5FE', color: '#0288D1' }}>
@@ -349,7 +350,7 @@ export default function PatientDashboard({
               </span>
             </div>
 
-            <p style={{ fontSize: '15px', color: 'var(--text-muted)', margin: '0 0 16px' }}>
+            <p style={{ fontSize: 'calc(15px * var(--font-scale))', color: 'var(--text-muted)', margin: '0 0 16px' }}>
               {t.waterEncourage}
             </p>
 
@@ -367,7 +368,7 @@ export default function PatientDashboard({
                 <span
                   key={i}
                   style={{
-                    fontSize: '28px',
+                    fontSize: 'calc(28px * var(--font-scale))',
                     opacity: i < waterGlasses ? 1 : 0.25,
                     filter: i < waterGlasses ? 'drop-shadow(0 2px 4px rgba(2, 136, 209, 0.4))' : 'none',
                     transition: 'all 0.3s'
@@ -386,7 +387,7 @@ export default function PatientDashboard({
               backgroundColor: '#0288D1',
               color: 'white',
               width: '100%',
-              fontSize: '18px'
+              fontSize: 'calc(18px * var(--font-scale))'
             }}
           >
             {t.addWater}
@@ -406,7 +407,7 @@ export default function PatientDashboard({
         }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, fontSize: '22px', color: 'var(--primary-purple)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h3 style={{ margin: 0, fontSize: 'calc(22px * var(--font-scale))', color: 'var(--primary-purple)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span>🪷</span> {t.moodTitle}
               </h3>
               <span className="tag-badge" style={{ backgroundColor: '#F3E5F5', color: 'var(--primary-purple)' }}>
@@ -439,8 +440,8 @@ export default function PatientDashboard({
                       transition: 'all 0.2s'
                     }}
                   >
-                    <span style={{ fontSize: '32px' }}>{mood.icon}</span>
-                    <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--text-dark)' }}>
+                    <span style={{ fontSize: 'calc(32px * var(--font-scale))' }}>{mood.icon}</span>
+                    <span style={{ fontSize: 'calc(14px * var(--font-scale))', fontWeight: 'bold', color: 'var(--text-dark)' }}>
                       {mood.label}
                     </span>
                   </button>
@@ -449,11 +450,14 @@ export default function PatientDashboard({
             </div>
           </div>
 
-          <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)', textAlign: 'center' }}>
+          <p style={{ margin: 0, fontSize: 'calc(13px * var(--font-scale))', color: 'var(--text-muted)', textAlign: 'center' }}>
             {t.moodSaved}
           </p>
         </div>
       </div>
+
+      {/* Soothing Music & Bhajans (3 Calming Offline Tracks) */}
+      <SoothingMusicCard lang={lang} />
 
       {/* Read-Only Medicine List & Pill Strip Photos for Patient & Family Check */}
       <MedicineListCard
@@ -475,18 +479,18 @@ export default function PatientDashboard({
       <div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '8px' }}>
           <h2 style={{
-            fontSize: 'clamp(26px, 4vw, 34px)',
+            fontSize: 'calc(clamp(26px, 4vw, 34px) * var(--font-scale))',
             color: 'var(--primary-purple)',
             margin: 0,
             fontWeight: '800'
           }}>
             🧠 {t.cognitiveHubTitle}
           </h2>
-          <span style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontWeight: 'bold', padding: '6px 14px', borderRadius: '20px', fontSize: '14px' }}>
+          <span style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontWeight: 'bold', padding: '6px 14px', borderRadius: '20px', fontSize: 'calc(14px * var(--font-scale))' }}>
             {GAMES_CATALOG.filter((g) => getGameAccess(g).isUnlocked).length} / 5 {lang === 'hi' ? 'उपलब्ध' : 'Unlocked'} • {lang === 'hi' ? currentPlanMeta.nameHi : currentPlanMeta.nameEn}
           </span>
         </div>
-        <p style={{ fontSize: '17px', color: 'var(--text-muted)', margin: 0 }}>
+        <p style={{ fontSize: 'calc(17px * var(--font-scale))', color: 'var(--text-muted)', margin: 0 }}>
           {lang === 'hi'
             ? 'खेल 1 से शुरू करें — आपका स्तर और आपका केयर प्लान दोनों तय करते हैं कि कौन से खेल खुलेंगे।'
             : 'Start at Beginner (Game 1) — games unlock based on both your level progress and your active care plan.'}
@@ -501,7 +505,7 @@ export default function PatientDashboard({
           padding: '14px 20px',
           borderRadius: '16px',
           fontWeight: '700',
-          fontSize: '16px',
+          fontSize: 'calc(16px * var(--font-scale))',
           textAlign: 'center',
           display: 'flex',
           alignItems: 'center',
@@ -524,7 +528,7 @@ export default function PatientDashboard({
                 backgroundColor: 'var(--primary-purple)',
                 color: 'white',
                 fontWeight: '800',
-                fontSize: '13px',
+                fontSize: 'calc(13px * var(--font-scale))',
                 cursor: 'pointer'
               }}
             >
@@ -563,12 +567,12 @@ export default function PatientDashboard({
             >
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', gap: '8px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '44px', filter: isUnlocked ? 'none' : 'grayscale(80%)' }}>
+                  <span style={{ fontSize: 'calc(44px * var(--font-scale))', filter: isUnlocked ? 'none' : 'grayscale(80%)' }}>
                     {isUnlocked ? game.icon : '🔒'}
                   </span>
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                     {!planAllowed && (
-                      <span className="tag-badge" style={{ backgroundColor: '#FEF3C7', color: '#92400E', border: '1px solid #F59E0B', fontSize: '11px' }}>
+                      <span className="tag-badge" style={{ backgroundColor: '#FEF3C7', color: '#92400E', border: '1px solid #F59E0B', fontSize: 'calc(11px * var(--font-scale))' }}>
                         👑 {game.id === 5 ? 'Complete Plan' : 'Pro Plan'}
                       </span>
                     )}
@@ -581,10 +585,10 @@ export default function PatientDashboard({
                   </div>
                 </div>
 
-                <h3 style={{ margin: '0 0 8px', fontSize: '22px', color: isUnlocked ? 'var(--text-dark)' : '#475569', fontWeight: '800' }}>
+                <h3 style={{ margin: '0 0 8px', fontSize: 'calc(22px * var(--font-scale))', color: isUnlocked ? 'var(--text-dark)' : '#475569', fontWeight: '800' }}>
                   {lang === 'hi' ? game.titleHi : game.titleEn}
                 </h3>
-                <p style={{ margin: 0, fontSize: '16px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                <p style={{ margin: 0, fontSize: 'calc(16px * var(--font-scale))', color: 'var(--text-muted)', lineHeight: 1.5 }}>
                   {isUnlocked
                     ? (lang === 'hi' ? game.descHi : game.descEn)
                     : !planAllowed
@@ -609,7 +613,7 @@ export default function PatientDashboard({
                 borderTop: '1px solid #E5E7EB',
                 paddingTop: '14px'
               }}>
-                <span style={{ fontSize: '14px', fontWeight: '800', color: isUnlocked ? 'var(--success-green)' : !planAllowed ? '#B45309' : '#64748B' }}>
+                <span style={{ fontSize: 'calc(14px * var(--font-scale))', fontWeight: '800', color: isUnlocked ? 'var(--success-green)' : !planAllowed ? '#B45309' : '#64748B' }}>
                   {isUnlocked
                     ? `🏆 ${wins} ${lang === 'hi' ? 'जीत' : wins === 1 ? 'Win' : 'Wins'}`
                     : !planAllowed
@@ -620,7 +624,7 @@ export default function PatientDashboard({
                             : `Locked (Lv ${winsByGame[3] > 0 ? highestTileRound : 0}/5)`)
                         : (lang === 'hi' ? 'लॉक किया गया' : 'Locked')}
                 </span>
-                <span style={{ fontSize: '16px', fontWeight: '800', color: isUnlocked ? game.color : !planAllowed ? '#B45309' : '#64748B' }}>
+                <span style={{ fontSize: 'calc(16px * var(--font-scale))', fontWeight: '800', color: isUnlocked ? game.color : !planAllowed ? '#B45309' : '#64748B' }}>
                   {isUnlocked
                     ? (lang === 'hi' ? 'खेलें ➡️' : 'Play ➡️')
                     : '🔒'}

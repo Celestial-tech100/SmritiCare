@@ -152,22 +152,22 @@ export default function SmritiMel({
               color: 'var(--text-dark)',
               border: '2px solid #E0E0E0',
               padding: '10px 18px',
-              fontSize: '16px'
+              fontSize: 'calc(16px * var(--font-scale))'
             }}
           >
             ◀ {t.endGame}
           </button>
-          <span style={{ fontSize: '20px', fontWeight: '800', color: 'var(--primary-purple)' }}>
+          <span style={{ fontSize: 'calc(20px * var(--font-scale))', fontWeight: '800', color: 'var(--primary-purple)' }}>
             {t.round} {round} {round < 5 ? (lang === 'hi' ? '(खेल 4 हेतु स्तर 5 लक्ष्य)' : '(Reach Level 5 for Game 4)') : '★'}
           </span>
         </div>
 
         <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '18px', fontWeight: '600' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'calc(18px * var(--font-scale))', fontWeight: '600' }}>
             <span>👣 {t.moves}:</span>
             <span style={{ color: 'var(--primary-purple)', fontWeight: 'bold' }}>{moves}</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '18px', fontWeight: '600' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'calc(18px * var(--font-scale))', fontWeight: '600' }}>
             <span>⏱️ {t.timeElapsed}:</span>
             <span style={{ color: 'var(--accent-gold)', fontWeight: 'bold' }}>{seconds}s</span>
           </div>
@@ -198,7 +198,7 @@ export default function SmritiMel({
               <div className={`card-inner-3d ${isFlipped ? 'flipped' : ''}`}>
                 {/* Back of Card (Face Down) */}
                 <div className="card-front-3d">
-                  <span style={{ fontSize: '32px', opacity: 0.8 }}>🪔</span>
+                  <span style={{ fontSize: 'calc(32px * var(--font-scale))', opacity: 0.8 }}>🪔</span>
                 </div>
 
                 {/* Front of Card (Revealed Symbol) */}
@@ -210,8 +210,8 @@ export default function SmritiMel({
                   }}
                 >
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-                    <span style={{ fontSize: 'clamp(36px, 5vw, 54px)', lineHeight: 1 }}>{card.symbol}</span>
-                    <span style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--text-dark)' }}>
+                    <span style={{ fontSize: 'calc(clamp(36px, 5vw, 54px) * var(--font-scale))', lineHeight: 1 }}>{card.symbol}</span>
+                    <span style={{ fontSize: 'calc(12px * var(--font-scale))', fontWeight: 'bold', color: 'var(--text-dark)' }}>
                       {card.name}
                     </span>
                   </div>
@@ -236,17 +236,17 @@ export default function SmritiMel({
             border: '3px solid var(--accent-gold)'
           }}
         >
-          <div style={{ fontSize: '50px', marginBottom: '8px' }}>🎉 🪷 🪔</div>
+          <div style={{ fontSize: 'calc(50px * var(--font-scale))', marginBottom: '8px' }}>🎉 🪷 🪔</div>
           <h2 style={{
             color: 'var(--success-green)',
             margin: '0 0 8px',
-            fontSize: 'clamp(28px, 4vw, 38px)',
+            fontSize: 'calc(clamp(28px, 4vw, 38px) * var(--font-scale))',
             fontWeight: '800'
           }}>
             {t.victoryShabaash}
           </h2>
           <p style={{
-            fontSize: 'clamp(18px, 2.5vw, 22px)',
+            fontSize: 'calc(clamp(18px, 2.5vw, 22px) * var(--font-scale))',
             color: 'var(--text-dark)',
             margin: '0 0 24px'
           }}>

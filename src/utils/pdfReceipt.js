@@ -151,7 +151,7 @@ function renderReceiptCanvas({ invoice, patientName, payeeName, payeeUpi }) {
 
   ctx.fillStyle = '#64748B';
   ctx.font = '500 20px "Segoe UI", Arial, sans-serif';
-  ctx.fillText('SmritiCare Elderly Cognitive Care Platform • Digitally Generated Receipt', pad + 48, footerY);
+  ctx.fillText('SmritiCare Elderly Cognitive Care Platform • Digitally Generated Receipt • © 2026 Divya H Kishore', pad + 48, footerY);
 
   return canvas;
 }

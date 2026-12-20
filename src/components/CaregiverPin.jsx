@@ -63,16 +63,16 @@ export default function CaregiverPin({ t, onCorrectPin, onCancel }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontSize: '34px',
+        fontSize: 'calc(34px * var(--font-scale))',
         margin: '0 auto 16px'
       }}>
         🔒
       </div>
 
-      <h2 style={{ color: 'var(--primary-purple)', margin: '0 0 8px', fontSize: '26px' }}>
+      <h2 style={{ color: 'var(--primary-purple)', margin: '0 0 8px', fontSize: 'calc(26px * var(--font-scale))' }}>
         {t.securityAccess}
       </h2>
-      <p style={{ color: error ? 'var(--alert-red)' : 'var(--text-muted)', fontSize: '15px', fontWeight: error ? 'bold' : 'normal', margin: '0 0 24px' }}>
+      <p style={{ color: error ? 'var(--alert-red)' : 'var(--text-muted)', fontSize: 'calc(15px * var(--font-scale))', fontWeight: error ? 'bold' : 'normal', margin: '0 0 24px' }}>
         {error ? t.incorrectPin : t.enterPin}
       </p>
 
@@ -118,7 +118,7 @@ export default function CaregiverPin({ t, onCorrectPin, onCancel }) {
               borderRadius: '16px',
               backgroundColor: '#FAFAFA',
               border: '2px solid #E0E0E0',
-              fontSize: '24px',
+              fontSize: 'calc(24px * var(--font-scale))',
               fontWeight: 'bold',
               color: 'var(--primary-purple)',
               cursor: 'pointer'
@@ -135,7 +135,7 @@ export default function CaregiverPin({ t, onCorrectPin, onCancel }) {
             borderRadius: '16px',
             backgroundColor: '#FAFAFA',
             border: '2px solid #E0E0E0',
-            fontSize: '18px',
+            fontSize: 'calc(18px * var(--font-scale))',
             fontWeight: 'bold',
             color: '#666',
             cursor: 'pointer'
@@ -151,7 +151,7 @@ export default function CaregiverPin({ t, onCorrectPin, onCancel }) {
             borderRadius: '16px',
             backgroundColor: '#FAFAFA',
             border: '2px solid #E0E0E0',
-            fontSize: '24px',
+            fontSize: 'calc(24px * var(--font-scale))',
             fontWeight: 'bold',
             color: 'var(--primary-purple)',
             cursor: 'pointer'
@@ -167,7 +167,7 @@ export default function CaregiverPin({ t, onCorrectPin, onCancel }) {
             borderRadius: '16px',
             backgroundColor: 'var(--accent-gold)',
             border: 'none',
-            fontSize: '16px',
+            fontSize: 'calc(16px * var(--font-scale))',
             fontWeight: 'bold',
             color: 'var(--text-dark)',
             cursor: 'pointer'
@@ -185,7 +185,7 @@ export default function CaregiverPin({ t, onCorrectPin, onCancel }) {
           color: 'var(--text-dark)',
           border: '2px solid #D0D0D0',
           width: '100%',
-          fontSize: '16px'
+          fontSize: 'calc(16px * var(--font-scale))'
         }}
       >
         {t.cancel}

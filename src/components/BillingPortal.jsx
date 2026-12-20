@@ -357,10 +357,10 @@ export default function BillingPortal({
           <span className="tag-badge" style={{ backgroundColor: '#E89C19', color: '#170E2E', marginBottom: '8px' }}>
             💳 {lang === 'hi' ? 'शुल्क एवं परामर्श बिलिंग मंच' : 'SmritiCare Fee & Consultation Platform'}
           </span>
-          <h2 style={{ margin: '4px 0', fontSize: 'clamp(22px, 3vw, 30px)', fontWeight: '800' }}>
+          <h2 style={{ margin: '4px 0', fontSize: 'calc(clamp(22px, 3vw, 30px) * var(--font-scale))', fontWeight: '800' }}>
             {lang === 'hi' ? 'केयर प्लान, डॉक्टर शुल्क और रसीद प्रबंधन' : 'Care Plans, Doctor Consultation Fees & Receipts'}
           </h2>
-          <p style={{ margin: 0, color: '#CBD5E1', fontSize: '14px' }}>
+          <p style={{ margin: 0, color: '#CBD5E1', fontSize: 'calc(14px * var(--font-scale))' }}>
             {lang === 'hi'
               ? `किसी भी UPI ऐप (GPay / PhonePe / Paytm / BHIM) से ${UPI_CONFIG.pa} पर QR स्कैन करके तुरंत शुल्क भुगतान करें।`
               : `Scan & pay directly via any UPI app (GPay / PhonePe / Paytm / BHIM) to ${UPI_CONFIG.pn} (${UPI_CONFIG.pa}).`}
@@ -374,7 +374,7 @@ export default function BillingPortal({
             onBack();
           }}
           className="elder-btn"
-          style={{ backgroundColor: 'rgba(255,255,255,0.14)', color: 'white', border: '1px solid rgba(255,255,255,0.35)', fontSize: '14px', minHeight: '44px' }}
+          style={{ backgroundColor: 'rgba(255,255,255,0.14)', color: 'white', border: '1px solid rgba(255,255,255,0.35)', fontSize: 'calc(14px * var(--font-scale))', minHeight: '44px' }}
         >
           ◀ {lang === 'hi' ? 'डैशबोर्ड पर लौटें' : 'Back to Dashboard'}
         </button>
@@ -398,27 +398,27 @@ export default function BillingPortal({
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
         <div style={kpiStyle('var(--success-green)')}>
           <div style={kpiLabel}>{lang === 'hi' ? 'कुल भुगतान प्राप्त' : 'Total Fees Paid'}</div>
-          <div style={{ fontSize: '32px', fontWeight: '800', color: 'var(--success-green)' }}>₹{totalPaid.toLocaleString()}</div>
+          <div style={{ fontSize: 'calc(32px * var(--font-scale))', fontWeight: '800', color: 'var(--success-green)' }}>₹{totalPaid.toLocaleString()}</div>
         </div>
         <div style={kpiStyle('#D97706')}>
           <div style={kpiLabel}>{lang === 'hi' ? 'बकाया शुल्क' : 'Pending Dues'}</div>
-          <div style={{ fontSize: '32px', fontWeight: '800', color: '#D97706' }}>₹{totalPending.toLocaleString()}</div>
+          <div style={{ fontSize: 'calc(32px * var(--font-scale))', fontWeight: '800', color: '#D97706' }}>₹{totalPending.toLocaleString()}</div>
         </div>
         <div style={kpiStyle('var(--primary-purple)')}>
           <div style={kpiLabel}>{lang === 'hi' ? 'कुल बिल / रसीदें' : 'Total Invoices'}</div>
-          <div style={{ fontSize: '32px', fontWeight: '800', color: 'var(--primary-purple)' }}>{visibleInvoices.length}</div>
+          <div style={{ fontSize: 'calc(32px * var(--font-scale))', fontWeight: '800', color: 'var(--primary-purple)' }}>{visibleInvoices.length}</div>
         </div>
       </div>
 
       {/* Care Plans */}
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
-          <h3 style={{ margin: 0, fontSize: '20px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+          <h3 style={{ margin: 0, fontSize: 'calc(20px * var(--font-scale))', color: 'var(--primary-purple)', fontWeight: '800' }}>
             🌟 {lang === 'hi' ? 'मासिक देखभाल व डॉक्टर परामर्श योजनाएं' : 'Monthly Care & Doctor Supervision Plans'}
           </h3>
           {currentUser?.role !== 'patient' && selectablePatients.length > 0 && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-muted)' }}>
+              <span style={{ fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', color: 'var(--text-muted)' }}>
                 {lang === 'hi' ? 'रोगी खाता:' : 'For Patient:'}
               </span>
               <select
@@ -468,13 +468,13 @@ export default function BillingPortal({
                       </span>
                     )}
                   </div>
-                  <h4 style={{ margin: '4px 0 6px', fontSize: '20px', color: 'var(--primary-purple)' }}>
+                  <h4 style={{ margin: '4px 0 6px', fontSize: 'calc(20px * var(--font-scale))', color: 'var(--primary-purple)' }}>
                     {lang === 'hi' ? plan.nameHi : plan.nameEn}
                   </h4>
-                  <div style={{ fontSize: '28px', fontWeight: '800', color: 'var(--text-dark)', marginBottom: '12px' }}>
-                    ₹{plan.price} <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-muted)' }}>/ month</span>
+                  <div style={{ fontSize: 'calc(28px * var(--font-scale))', fontWeight: '800', color: 'var(--text-dark)', marginBottom: '12px' }}>
+                    ₹{plan.price} <span style={{ fontSize: 'calc(13px * var(--font-scale))', fontWeight: '600', color: 'var(--text-muted)' }}>/ month</span>
                   </div>
-                  <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '14px', color: 'var(--text-muted)', lineHeight: 1.7 }}>
+                  <ul style={{ margin: 0, paddingLeft: '18px', fontSize: 'calc(14px * var(--font-scale))', color: 'var(--text-muted)', lineHeight: 1.7 }}>
                     {(lang === 'hi' ? plan.featuresHi : plan.featuresEn).map((feat, i) => (
                       <li key={i}>{feat}</li>
                     ))}
@@ -498,7 +498,7 @@ export default function BillingPortal({
                         ? 'var(--text-dark)'
                         : 'white',
                     width: '100%',
-                    fontSize: '15px',
+                    fontSize: 'calc(15px * var(--font-scale))',
                     minHeight: '44px',
                     cursor: isCurrentActive ? 'default' : 'pointer'
                   }}
@@ -528,10 +528,10 @@ export default function BillingPortal({
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
           <div>
-            <h3 style={{ margin: 0, fontSize: '20px', color: '#0369A1', fontWeight: '800' }}>
+            <h3 style={{ margin: 0, fontSize: 'calc(20px * var(--font-scale))', color: '#0369A1', fontWeight: '800' }}>
               🩺 {lang === 'hi' ? 'डॉक्टर परामर्श बुकिंग (Consultation Booking)' : 'Doctor Consultation Booking & Monthly Allowance'}
             </h3>
-            <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--text-muted)' }}>
+            <p style={{ margin: '4px 0 0', fontSize: 'calc(13px * var(--font-scale))', color: 'var(--text-muted)' }}>
               {consultQuota.isCompletePlan
                 ? (lang === 'hi'
                     ? `Neuro-Clinic Complete सक्रिय: इस माह ${consultQuota.usedThisMonth}/${consultQuota.includedTotal} निःशुल्क परामर्श उपयोग (${consultQuota.remaining} शेष)।`
@@ -617,7 +617,7 @@ export default function BillingPortal({
             style={{
               backgroundColor: consultQuota.remaining > 0 ? 'var(--success-green)' : '#0288D1',
               color: 'white',
-              fontSize: '14px',
+              fontSize: 'calc(14px * var(--font-scale))',
               minHeight: '42px'
             }}
           >
@@ -630,7 +630,7 @@ export default function BillingPortal({
         {visibleConsultations.length > 0 && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
             {visibleConsultations.slice(0, 4).map((c) => (
-              <div key={c.id} style={{ padding: '12px 14px', borderRadius: '14px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: '13px' }}>
+              <div key={c.id} style={{ padding: '12px 14px', borderRadius: '14px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: 'calc(13px * var(--font-scale))' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '800', marginBottom: '4px' }}>
                   <span style={{ color: 'var(--primary-purple)' }}>{c.id} • {c.patientId}</span>
                   <span style={{ color: c.status === 'completed' ? 'var(--success-green)' : '#0369A1' }}>
@@ -687,7 +687,7 @@ export default function BillingPortal({
             <label style={labelStyle}>{lang === 'hi' ? 'राशि (₹)' : 'Amount (₹)'}</label>
             <input type="number" min="1" required value={newBill.amount} onChange={(e) => setNewBill({ ...newBill, amount: e.target.value })} style={fieldStyle} />
           </div>
-          <button type="submit" className="elder-btn" style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: '14px', minHeight: '42px' }}>
+          <button type="submit" className="elder-btn" style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: 'calc(14px * var(--font-scale))', minHeight: '42px' }}>
             + {lang === 'hi' ? 'बिल जारी करें' : 'Raise Fee Invoice'}
           </button>
         </form>
@@ -696,12 +696,12 @@ export default function BillingPortal({
       {/* Invoices Table */}
       <div style={{ backgroundColor: 'white', borderRadius: '24px', padding: '26px', boxShadow: 'var(--shadow-sm)', border: '1px solid var(--border-soft)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
-          <h3 style={{ margin: 0, fontSize: '20px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+          <h3 style={{ margin: 0, fontSize: 'calc(20px * var(--font-scale))', color: 'var(--primary-purple)', fontWeight: '800' }}>
             🧾 {lang === 'hi' ? 'शुल्क बिल और भुगतान इतिहास' : 'Consultation & Care Fee Invoices'}
           </h3>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-muted)' }}>
+            <span style={{ fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', color: 'var(--text-muted)' }}>
               {lang === 'hi' ? 'भुगतान माध्यम:' : 'Pay via:'}
             </span>
             <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} style={{ ...fieldStyle, width: 'auto' }}>
@@ -712,7 +712,7 @@ export default function BillingPortal({
         </div>
 
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 'calc(14px * var(--font-scale))' }}>
             <thead>
               <tr style={{ borderBottom: '2px solid #E2E8F0', color: 'var(--text-muted)' }}>
                 <th style={thStyle}>Invoice</th>
@@ -730,7 +730,7 @@ export default function BillingPortal({
                   <td style={tdStyle}>{inv.patientId}</td>
                   <td style={tdStyle}>
                     <div style={{ fontWeight: '600' }}>{inv.service}</div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{inv.category} • {inv.date}</div>
+                    <div style={{ fontSize: 'calc(12px * var(--font-scale))', color: 'var(--text-muted)' }}>{inv.category} • {inv.date}</div>
                   </td>
                   <td style={{ ...tdStyle, fontWeight: '800' }}>₹{inv.amount}</td>
                   <td style={tdStyle}>
@@ -753,7 +753,7 @@ export default function BillingPortal({
                           borderRadius: '10px',
                           padding: '8px 16px',
                           fontWeight: '800',
-                          fontSize: '13px',
+                          fontSize: 'calc(13px * var(--font-scale))',
                           cursor: 'pointer',
                           boxShadow: '0 2px 8px rgba(232, 156, 25, 0.35)'
                         }}
@@ -771,7 +771,7 @@ export default function BillingPortal({
                           borderRadius: '10px',
                           padding: '7px 14px',
                           fontWeight: '700',
-                          fontSize: '12px',
+                          fontSize: 'calc(12px * var(--font-scale))',
                           cursor: 'pointer'
                         }}
                       >
@@ -802,18 +802,18 @@ export default function BillingPortal({
             <span className="tag-badge" style={{ backgroundColor: '#FEF3C7', color: '#92400E', marginBottom: '6px' }}>
               👑 {lang === 'hi' ? 'केवल सुपर एडमिन शुल्क प्रबंधन' : 'Super Admin Only • Dynamic Fee Control'}
             </span>
-            <h3 style={{ margin: '4px 0 0', fontSize: '20px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+            <h3 style={{ margin: '4px 0 0', fontSize: 'calc(20px * var(--font-scale))', color: 'var(--primary-purple)', fontWeight: '800' }}>
               ⚙️ {lang === 'hi' ? 'केयर प्लान, शुल्क व परामर्श प्रकार संपादित करें' : 'Edit Care Plans, Fees & Consultation Types'}
             </h3>
           </div>
 
           <div style={{ backgroundColor: '#F8FAFC', borderRadius: '16px', padding: '16px', border: '1px solid #E2E8F0' }}>
-            <h4 style={{ margin: '0 0 10px', fontSize: '15px', color: 'var(--primary-purple)' }}>
+            <h4 style={{ margin: '0 0 10px', fontSize: 'calc(15px * var(--font-scale))', color: 'var(--primary-purple)' }}>
               📦 {lang === 'hi' ? '1. केयर प्लान और शुल्क (₹)' : '1. Care Plans & Pricing (₹)'}
             </h4>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
               {carePlans.map((p) => (
-                <div key={p.id} style={{ backgroundColor: 'white', border: '1.5px solid #DDD6FE', borderRadius: '12px', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
+                <div key={p.id} style={{ backgroundColor: 'white', border: '1.5px solid #DDD6FE', borderRadius: '12px', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'calc(13px * var(--font-scale))' }}>
                   <strong>{p.nameEn}</strong> (₹{p.price})
                   <button
                     type="button"
@@ -821,7 +821,7 @@ export default function BillingPortal({
                       setEditingPlanId(p.id);
                       setPlanForm({ nameEn: p.nameEn, price: String(p.price), badgeEn: p.badgeEn || '', featuresEn: (p.featuresEn || []).join(', ') });
                     }}
-                    style={{ border: 'none', backgroundColor: '#EDE9FE', color: 'var(--primary-purple)', borderRadius: '6px', padding: '3px 8px', fontWeight: '700', cursor: 'pointer', fontSize: '11px' }}
+                    style={{ border: 'none', backgroundColor: '#EDE9FE', color: 'var(--primary-purple)', borderRadius: '6px', padding: '3px 8px', fontWeight: '700', cursor: 'pointer', fontSize: 'calc(11px * var(--font-scale))' }}
                   >
                     ✏️ Edit
                   </button>
@@ -829,7 +829,7 @@ export default function BillingPortal({
                     <button
                       type="button"
                       onClick={() => setCarePlans(deleteCarePlan(p.id))}
-                      style={{ border: 'none', backgroundColor: '#FEE2E2', color: '#B91C1C', borderRadius: '6px', padding: '3px 7px', fontWeight: '700', cursor: 'pointer', fontSize: '11px' }}
+                      style={{ border: 'none', backgroundColor: '#FEE2E2', color: '#B91C1C', borderRadius: '6px', padding: '3px 7px', fontWeight: '700', cursor: 'pointer', fontSize: 'calc(11px * var(--font-scale))' }}
                     >
                       🗑️
                     </button>
@@ -854,19 +854,19 @@ export default function BillingPortal({
                 <label style={labelStyle}>Features (comma-separated)</label>
                 <input type="text" value={planForm.featuresEn} onChange={(e) => setPlanForm((f) => ({ ...f, featuresEn: e.target.value }))} placeholder="Feature 1, Feature 2" style={fieldStyle} />
               </div>
-              <button type="submit" className="elder-btn" style={{ backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: '13px', minHeight: '40px' }}>
+              <button type="submit" className="elder-btn" style={{ backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: 'calc(13px * var(--font-scale))', minHeight: '40px' }}>
                 {editingPlanId ? '💾 Update Plan' : '➕ Add Plan'}
               </button>
             </form>
           </div>
 
           <div style={{ backgroundColor: '#F0F9FF', borderRadius: '16px', padding: '16px', border: '1px solid #BAE6FD' }}>
-            <h4 style={{ margin: '0 0 10px', fontSize: '15px', color: '#0369A1' }}>
+            <h4 style={{ margin: '0 0 10px', fontSize: 'calc(15px * var(--font-scale))', color: '#0369A1' }}>
               🩺 {lang === 'hi' ? '2. परामर्श प्रकार और शुल्क (₹)' : '2. Consultation Types & Fees (₹)'}
             </h4>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
               {consultTypes.map((ct) => (
-                <div key={ct.id} style={{ backgroundColor: 'white', border: '1.5px solid #7DD3FC', borderRadius: '12px', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
+                <div key={ct.id} style={{ backgroundColor: 'white', border: '1.5px solid #7DD3FC', borderRadius: '12px', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'calc(13px * var(--font-scale))' }}>
                   <strong>{ct.nameEn}</strong> (₹{ct.fee} • {ct.duration})
                   <button
                     type="button"
@@ -874,7 +874,7 @@ export default function BillingPortal({
                       setEditingConsultTypeId(ct.id);
                       setConsultTypeForm({ nameEn: ct.nameEn, fee: String(ct.fee), duration: ct.duration || '30 mins' });
                     }}
-                    style={{ border: 'none', backgroundColor: '#E0F2FE', color: '#0369A1', borderRadius: '6px', padding: '3px 8px', fontWeight: '700', cursor: 'pointer', fontSize: '11px' }}
+                    style={{ border: 'none', backgroundColor: '#E0F2FE', color: '#0369A1', borderRadius: '6px', padding: '3px 8px', fontWeight: '700', cursor: 'pointer', fontSize: 'calc(11px * var(--font-scale))' }}
                   >
                     ✏️ Edit
                   </button>
@@ -882,7 +882,7 @@ export default function BillingPortal({
                     <button
                       type="button"
                       onClick={() => setConsultTypes(deleteConsultationType(ct.id))}
-                      style={{ border: 'none', backgroundColor: '#FEE2E2', color: '#B91C1C', borderRadius: '6px', padding: '3px 7px', fontWeight: '700', cursor: 'pointer', fontSize: '11px' }}
+                      style={{ border: 'none', backgroundColor: '#FEE2E2', color: '#B91C1C', borderRadius: '6px', padding: '3px 7px', fontWeight: '700', cursor: 'pointer', fontSize: 'calc(11px * var(--font-scale))' }}
                     >
                       🗑️
                     </button>
@@ -903,7 +903,7 @@ export default function BillingPortal({
                 <label style={labelStyle}>Duration</label>
                 <input type="text" value={consultTypeForm.duration} onChange={(e) => setConsultTypeForm((f) => ({ ...f, duration: e.target.value }))} placeholder="e.g. 20 mins" style={fieldStyle} />
               </div>
-              <button type="submit" className="elder-btn" style={{ backgroundColor: '#0288D1', color: 'white', fontSize: '13px', minHeight: '40px' }}>
+              <button type="submit" className="elder-btn" style={{ backgroundColor: '#0288D1', color: 'white', fontSize: 'calc(13px * var(--font-scale))', minHeight: '40px' }}>
                 {editingConsultTypeId ? '💾 Update Type' : '➕ Add Consultation'}
               </button>
             </form>
@@ -940,14 +940,14 @@ export default function BillingPortal({
                 <span className="tag-badge" style={{ backgroundColor: '#EDE9FE', color: 'var(--primary-purple)' }}>
                   📲 {checkoutInvoice.id} • {checkoutInvoice.patientId}
                 </span>
-                <h3 style={{ margin: '6px 0 0', color: 'var(--primary-purple)', fontSize: '20px' }}>
+                <h3 style={{ margin: '6px 0 0', color: 'var(--primary-purple)', fontSize: 'calc(20px * var(--font-scale))' }}>
                   {lang === 'hi' ? 'UPI QR से भुगतान करें' : 'Pay via UPI QR'}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setCheckoutInvoice(null)}
-                style={{ border: 'none', background: 'none', fontSize: '22px', cursor: 'pointer' }}
+                style={{ border: 'none', background: 'none', fontSize: 'calc(22px * var(--font-scale))', cursor: 'pointer' }}
               >
                 ✕
               </button>
@@ -965,10 +965,10 @@ export default function BillingPortal({
               marginBottom: '16px',
               gap: '10px'
             }}>
-              <div style={{ fontSize: '13px', color: 'var(--text-dark)', fontWeight: '600' }}>
+              <div style={{ fontSize: 'calc(13px * var(--font-scale))', color: 'var(--text-dark)', fontWeight: '600' }}>
                 {checkoutInvoice.service}
               </div>
-              <div style={{ fontSize: '24px', fontWeight: '900', color: 'var(--primary-purple)', flexShrink: 0 }}>
+              <div style={{ fontSize: 'calc(24px * var(--font-scale))', fontWeight: '900', color: 'var(--primary-purple)', flexShrink: 0 }}>
                 ₹{checkoutInvoice.amount}
               </div>
             </div>
@@ -995,7 +995,7 @@ export default function BillingPortal({
                 }}
               />
               <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '13px', fontWeight: '700', color: '#334155' }}>
+                <span style={{ fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', color: '#334155' }}>
                   {UPI_CONFIG.pa}
                 </span>
                 <button
@@ -1007,7 +1007,7 @@ export default function BillingPortal({
                     border: 'none',
                     borderRadius: '8px',
                     padding: '4px 10px',
-                    fontSize: '12px',
+                    fontSize: 'calc(12px * var(--font-scale))',
                     fontWeight: '700',
                     cursor: 'pointer'
                   }}
@@ -1031,7 +1031,7 @@ export default function BillingPortal({
                 borderRadius: '12px',
                 padding: '11px 16px',
                 fontWeight: '800',
-                fontSize: '14px',
+                fontSize: 'calc(14px * var(--font-scale))',
                 marginBottom: '16px'
               }}
             >
@@ -1055,12 +1055,12 @@ export default function BillingPortal({
                     setUtrError('');
                   }}
                   placeholder="e.g. 435129084712"
-                  style={{ ...fieldStyle, fontSize: '15px', fontWeight: '700', letterSpacing: '1px' }}
+                  style={{ ...fieldStyle, fontSize: 'calc(15px * var(--font-scale))', fontWeight: '700', letterSpacing: '1px' }}
                 />
               </div>
 
               {utrError && (
-                <div style={{ color: 'var(--alert-red)', fontSize: '12px', fontWeight: '700' }}>
+                <div style={{ color: 'var(--alert-red)', fontSize: 'calc(12px * var(--font-scale))', fontWeight: '700' }}>
                   ⚠️ {utrError}
                 </div>
               )}
@@ -1070,14 +1070,14 @@ export default function BillingPortal({
                   type="button"
                   onClick={() => setCheckoutInvoice(null)}
                   className="elder-btn"
-                  style={{ flex: 1, backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: '14px', minHeight: '42px' }}
+                  style={{ flex: 1, backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: 'calc(14px * var(--font-scale))', minHeight: '42px' }}
                 >
                   {lang === 'hi' ? 'रद्द करें' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   className="elder-btn"
-                  style={{ flex: 1.4, backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: '14px', minHeight: '42px' }}
+                  style={{ flex: 1.4, backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: 'calc(14px * var(--font-scale))', minHeight: '42px' }}
                 >
                   ✓ {lang === 'hi' ? 'भुगतान की पुष्टि करें' : 'Confirm Payment'}
                 </button>
@@ -1119,7 +1119,7 @@ export default function BillingPortal({
                   <h3 style={{ margin: 0, color: 'var(--primary-purple)' }}>
                     🧾 {lang === 'hi' ? 'स्मृति-केयर भुगतान रसीद' : 'SmritiCare Payment Receipt'}
                   </h3>
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                  <div style={{ fontSize: 'calc(12px * var(--font-scale))', color: 'var(--text-muted)', marginTop: '2px' }}>
                     {UPI_CONFIG.pn} • {UPI_CONFIG.pa}
                   </div>
                 </div>
@@ -1139,7 +1139,7 @@ export default function BillingPortal({
                   type="button"
                   onClick={handleDownloadReceipt}
                   className="elder-btn"
-                  style={{ backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: '14px', minHeight: '40px' }}
+                  style={{ backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: 'calc(14px * var(--font-scale))', minHeight: '40px' }}
                 >
                   ⬇️ {lang === 'hi' ? 'PDF डाउनलोड करें' : 'Download PDF'}
                 </button>
@@ -1147,7 +1147,7 @@ export default function BillingPortal({
                   type="button"
                   onClick={handlePrintReceipt}
                   className="elder-btn"
-                  style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: '14px', minHeight: '40px' }}
+                  style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: 'calc(14px * var(--font-scale))', minHeight: '40px' }}
                 >
                   🖨️ {lang === 'hi' ? 'प्रिंट करें' : 'Print Receipt'}
                 </button>
@@ -1155,7 +1155,7 @@ export default function BillingPortal({
                   type="button"
                   onClick={() => setReceiptModal(null)}
                   className="elder-btn"
-                  style={{ backgroundColor: '#EEE', color: '#333', fontSize: '14px', minHeight: '40px' }}
+                  style={{ backgroundColor: '#EEE', color: '#333', fontSize: 'calc(14px * var(--font-scale))', minHeight: '40px' }}
                 >
                   {lang === 'hi' ? 'बंद करें' : 'Close'}
                 </button>
@@ -1177,7 +1177,7 @@ const kpiStyle = (color) => ({
 });
 
 const kpiLabel = {
-  fontSize: '13px',
+  fontSize: 'calc(13px * var(--font-scale))',
   fontWeight: '700',
   color: 'var(--text-muted)',
   marginBottom: '8px'
@@ -1185,7 +1185,7 @@ const kpiLabel = {
 
 const labelStyle = {
   display: 'block',
-  fontSize: '12px',
+  fontSize: 'calc(12px * var(--font-scale))',
   fontWeight: '700',
   marginBottom: '4px'
 };
@@ -1195,9 +1195,9 @@ const fieldStyle = {
   padding: '9px 12px',
   borderRadius: '10px',
   border: '1.5px solid #CBD5E1',
-  fontSize: '13px',
+  fontSize: 'calc(13px * var(--font-scale))',
   fontFamily: 'inherit'
 };
 
-const thStyle = { padding: '10px', fontSize: '12px', textTransform: 'uppercase' };
+const thStyle = { padding: '10px', fontSize: 'calc(12px * var(--font-scale))', textTransform: 'uppercase' };
 const tdStyle = { padding: '12px 10px' };

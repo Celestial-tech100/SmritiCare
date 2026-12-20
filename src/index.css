@@ -21,18 +21,31 @@
   --shadow-lg: 0 14px 32px rgba(81, 45, 168, 0.16);
 
   /* Accessibility Scaling */
+  --font-scale: 1;
   --font-base-scale: 1rem;
   /* Interactive Cursor Spotlight Coords */
   --mx: 50vw;
   --my: 35vh;
 }
 
+html.font-large,
 body.font-large {
-  --font-base-scale: 1.15rem;
+  --font-scale: 1.16;
+  --font-base-scale: 1.16rem;
 }
 
+html.font-xlarge,
 body.font-xlarge {
-  --font-base-scale: 1.3rem;
+  --font-scale: 1.32;
+  --font-base-scale: 1.32rem;
+}
+
+html.font-large {
+  font-size: 18px;
+}
+
+html.font-xlarge {
+  font-size: 20px;
 }
 
 * {
@@ -43,7 +56,7 @@ body {
   background-color: #F8F7FC;
   color: var(--text-dark);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-  font-size: var(--font-base-scale);
+  font-size: calc(16px * var(--font-scale));
   margin: 0;
   padding: 0;
   line-height: 1.5;
@@ -195,6 +208,14 @@ body::before {
 }
 
 @media print {
+  :root,
+  html.font-large,
+  html.font-xlarge,
+  body.font-large,
+  body.font-xlarge {
+    --font-scale: 1 !important;
+    font-size: 16px !important;
+  }
   .no-print {
     display: none !important;
   }

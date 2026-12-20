@@ -154,7 +154,7 @@ export default function LeftRightRecall({ t, lang, onEndGame, onWinGame }) {
             color: 'var(--text-dark)',
             border: '2px solid #E0E0E0',
             padding: '10px 18px',
-            fontSize: '16px'
+            fontSize: 'calc(16px * var(--font-scale))'
           }}
         >
           ◀ {t.endGame}
@@ -164,7 +164,7 @@ export default function LeftRightRecall({ t, lang, onEndGame, onWinGame }) {
           <span className="tag-badge" style={{ backgroundColor: '#FEF3C7', color: '#B45309' }}>
             {lang === 'hi' ? 'विशेषज्ञ (Expert)' : 'Expert'}
           </span>
-          <span style={{ fontSize: '18px', fontWeight: '800', color: 'var(--primary-purple)' }}>
+          <span style={{ fontSize: 'calc(18px * var(--font-scale))', fontWeight: '800', color: 'var(--primary-purple)' }}>
             {lang === 'hi' ? `बायां–दायां स्मृति • दौर ${round}` : `Left–Right Thinking • Round ${round}`}
           </span>
         </div>
@@ -182,7 +182,7 @@ export default function LeftRightRecall({ t, lang, onEndGame, onWinGame }) {
         {phase === 'study' && (
           <>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
-              <span className="tag-badge" style={{ backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: '14px' }}>
+              <span className="tag-badge" style={{ backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: 'calc(14px * var(--font-scale))' }}>
                 📖 {lang === 'hi' ? `पन्ना ${currentStudyPage.pageNum} / 3 (ध्यान से देखें)` : `Page ${currentStudyPage.pageNum} of 3 (Study Carefully)`}
               </span>
               <button
@@ -195,7 +195,7 @@ export default function LeftRightRecall({ t, lang, onEndGame, onWinGame }) {
                   padding: '8px 14px',
                   fontWeight: '700',
                   cursor: 'pointer',
-                  fontSize: '14px'
+                  fontSize: 'calc(14px * var(--font-scale))'
                 }}
               >
                 🔊 {lang === 'hi' ? 'सुनें' : 'Read Aloud'}
@@ -213,8 +213,8 @@ export default function LeftRightRecall({ t, lang, onEndGame, onWinGame }) {
                 <span className="tag-badge" style={{ backgroundColor: '#EDE9FE', color: 'var(--primary-purple)', marginBottom: '10px' }}>
                   ⬅️ {lang === 'hi' ? 'बायां (LEFT)' : 'LEFT SIDE'}
                 </span>
-                <div style={{ fontSize: '72px', lineHeight: 1.1 }}>{currentStudyPage.left.symbol}</div>
-                <div style={{ fontSize: '22px', fontWeight: '800', marginTop: '10px', color: 'var(--text-dark)' }}>
+                <div style={{ fontSize: 'calc(72px * var(--font-scale))', lineHeight: 1.1 }}>{currentStudyPage.left.symbol}</div>
+                <div style={{ fontSize: 'calc(22px * var(--font-scale))', fontWeight: '800', marginTop: '10px', color: 'var(--text-dark)' }}>
                   {lang === 'hi' ? currentStudyPage.left.hi : currentStudyPage.left.en}
                 </div>
               </div>
@@ -224,8 +224,8 @@ export default function LeftRightRecall({ t, lang, onEndGame, onWinGame }) {
                 <span className="tag-badge" style={{ backgroundColor: 'var(--accent-gold-soft)', color: '#B45309', marginBottom: '10px' }}>
                   ➡️ {lang === 'hi' ? 'दायां (RIGHT)' : 'RIGHT SIDE'}
                 </span>
-                <div style={{ fontSize: '72px', lineHeight: 1.1 }}>{currentStudyPage.right.symbol}</div>
-                <div style={{ fontSize: '22px', fontWeight: '800', marginTop: '10px', color: 'var(--text-dark)' }}>
+                <div style={{ fontSize: 'calc(72px * var(--font-scale))', lineHeight: 1.1 }}>{currentStudyPage.right.symbol}</div>
+                <div style={{ fontSize: 'calc(22px * var(--font-scale))', fontWeight: '800', marginTop: '10px', color: 'var(--text-dark)' }}>
                   {lang === 'hi' ? currentStudyPage.right.hi : currentStudyPage.right.en}
                 </div>
               </div>
@@ -237,7 +237,7 @@ export default function LeftRightRecall({ t, lang, onEndGame, onWinGame }) {
               style={{
                 backgroundColor: 'var(--accent-gold)',
                 color: 'var(--text-dark)',
-                fontSize: '20px',
+                fontSize: 'calc(20px * var(--font-scale))',
                 padding: '16px 36px'
               }}
             >
@@ -250,12 +250,12 @@ export default function LeftRightRecall({ t, lang, onEndGame, onWinGame }) {
 
         {(phase === 'test' || phase === 'won') && (
           <>
-            <h2 style={{ margin: '0 0 8px', fontSize: 'clamp(22px, 3.5vw, 28px)', color: 'var(--primary-purple)' }}>
+            <h2 style={{ margin: '0 0 8px', fontSize: 'calc(clamp(22px, 3.5vw, 28px) * var(--font-scale))', color: 'var(--primary-purple)' }}>
               {lang === 'hi'
                 ? `पन्ने नंबर ${targetPage.pageNum} पर कौन सी दो तस्वीरें थीं?`
                 : `Which two pictures were on Page ${targetPage.pageNum}?`}
             </h2>
-            <p style={{ margin: '0 0 22px', color: 'var(--text-muted)', fontSize: '16px' }}>
+            <p style={{ margin: '0 0 22px', color: 'var(--text-muted)', fontSize: 'calc(16px * var(--font-scale))' }}>
               {lang === 'hi'
                 ? 'पहले बायां (Left) डिब्बा चुनें और नीचे से तस्वीर दबाएं, फिर दायां (Right) भरें।'
                 : 'Select the Left slot and tap a picture below, then fill the Right slot.'}
@@ -282,16 +282,16 @@ export default function LeftRightRecall({ t, lang, onEndGame, onWinGame }) {
                   cursor: phase === 'test' ? 'pointer' : 'default'
                 }}
               >
-                <div style={{ fontSize: '13px', fontWeight: '800', color: 'var(--primary-purple)', marginBottom: '8px' }}>
+                <div style={{ fontSize: 'calc(13px * var(--font-scale))', fontWeight: '800', color: 'var(--primary-purple)', marginBottom: '8px' }}>
                   ⬅️ {lang === 'hi' ? 'बायां (LEFT)' : 'LEFT PICTURE'}
                 </div>
                 {chosenLeft ? (
                   <>
-                    <div style={{ fontSize: '54px', lineHeight: 1 }}>{chosenLeft.symbol}</div>
+                    <div style={{ fontSize: 'calc(54px * var(--font-scale))', lineHeight: 1 }}>{chosenLeft.symbol}</div>
                     <div style={{ fontWeight: '800', marginTop: '6px' }}>{lang === 'hi' ? chosenLeft.hi : chosenLeft.en}</div>
                   </>
                 ) : (
-                  <div style={{ fontSize: '16px', color: '#94A3B8', padding: '18px 0' }}>
+                  <div style={{ fontSize: 'calc(16px * var(--font-scale))', color: '#94A3B8', padding: '18px 0' }}>
                     {lang === 'hi' ? 'यहाँ चुनें...' : 'Tap to pick...'}
                   </div>
                 )}
@@ -311,16 +311,16 @@ export default function LeftRightRecall({ t, lang, onEndGame, onWinGame }) {
                   cursor: phase === 'test' ? 'pointer' : 'default'
                 }}
               >
-                <div style={{ fontSize: '13px', fontWeight: '800', color: '#B45309', marginBottom: '8px' }}>
+                <div style={{ fontSize: 'calc(13px * var(--font-scale))', fontWeight: '800', color: '#B45309', marginBottom: '8px' }}>
                   ➡️ {lang === 'hi' ? 'दायां (RIGHT)' : 'RIGHT PICTURE'}
                 </div>
                 {chosenRight ? (
                   <>
-                    <div style={{ fontSize: '54px', lineHeight: 1 }}>{chosenRight.symbol}</div>
+                    <div style={{ fontSize: 'calc(54px * var(--font-scale))', lineHeight: 1 }}>{chosenRight.symbol}</div>
                     <div style={{ fontWeight: '800', marginTop: '6px' }}>{lang === 'hi' ? chosenRight.hi : chosenRight.en}</div>
                   </>
                 ) : (
-                  <div style={{ fontSize: '16px', color: '#94A3B8', padding: '18px 0' }}>
+                  <div style={{ fontSize: 'calc(16px * var(--font-scale))', color: '#94A3B8', padding: '18px 0' }}>
                     {lang === 'hi' ? 'यहाँ चुनें...' : 'Tap to pick...'}
                   </div>
                 )}
@@ -354,8 +354,8 @@ export default function LeftRightRecall({ t, lang, onEndGame, onWinGame }) {
                         gap: '6px'
                       }}
                     >
-                      <span style={{ fontSize: '42px', lineHeight: 1 }}>{opt.symbol}</span>
-                      <span style={{ fontSize: '15px', fontWeight: '700', color: 'var(--text-dark)' }}>
+                      <span style={{ fontSize: 'calc(42px * var(--font-scale))', lineHeight: 1 }}>{opt.symbol}</span>
+                      <span style={{ fontSize: 'calc(15px * var(--font-scale))', fontWeight: '700', color: 'var(--text-dark)' }}>
                         {lang === 'hi' ? opt.hi : opt.en}
                       </span>
                     </button>
@@ -373,7 +373,7 @@ export default function LeftRightRecall({ t, lang, onEndGame, onWinGame }) {
                 backgroundColor: phase === 'won' ? 'var(--success-green-light)' : 'var(--accent-gold-soft)',
                 color: phase === 'won' ? 'var(--success-green)' : '#92400E',
                 fontWeight: '800',
-                fontSize: '18px'
+                fontSize: 'calc(18px * var(--font-scale))'
               }}>
                 {feedback}
               </div>
@@ -392,7 +392,7 @@ export default function LeftRightRecall({ t, lang, onEndGame, onWinGame }) {
                       setFeedback('');
                     }}
                     className="elder-btn"
-                    style={{ backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: '16px' }}
+                    style={{ backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: 'calc(16px * var(--font-scale))' }}
                   >
                     👀 {lang === 'hi' ? 'पन्ने दोबारा देखें' : 'Review Pages'}
                   </button>
@@ -404,7 +404,7 @@ export default function LeftRightRecall({ t, lang, onEndGame, onWinGame }) {
                     style={{
                       backgroundColor: chosenLeft && chosenRight ? 'var(--accent-gold)' : '#E2E8F0',
                       color: 'var(--text-dark)',
-                      fontSize: '18px',
+                      fontSize: 'calc(18px * var(--font-scale))',
                       cursor: chosenLeft && chosenRight ? 'pointer' : 'not-allowed'
                     }}
                   >

@@ -297,7 +297,7 @@ export default function RouteMapGame({ t, lang, onEndGame, onWinGame }) {
             color: 'var(--text-dark)',
             border: '2px solid #E0E0E0',
             padding: '10px 18px',
-            fontSize: '16px'
+            fontSize: 'calc(16px * var(--font-scale))'
           }}
         >
           ◀ {t.endGame}
@@ -307,7 +307,7 @@ export default function RouteMapGame({ t, lang, onEndGame, onWinGame }) {
           <span className="tag-badge" style={{ backgroundColor: '#FEF3C7', color: '#92400E' }}>
             🗺️ {lang === 'hi' ? 'मास्टर (Master)' : 'Master'} • {stage.rows}×{stage.cols} Map
           </span>
-          <span style={{ fontSize: '18px', fontWeight: '800', color: 'var(--primary-purple)' }}>
+          <span style={{ fontSize: 'calc(18px * var(--font-scale))', fontWeight: '800', color: 'var(--primary-purple)' }}>
             {lang === 'hi' ? `मानचित्र स्तर ${level}` : `Stage Level ${level}`}
           </span>
           <button
@@ -320,7 +320,7 @@ export default function RouteMapGame({ t, lang, onEndGame, onWinGame }) {
               borderRadius: '10px',
               padding: '6px 12px',
               fontWeight: '700',
-              fontSize: '13px',
+              fontSize: 'calc(13px * var(--font-scale))',
               cursor: 'pointer'
             }}
           >
@@ -355,7 +355,7 @@ export default function RouteMapGame({ t, lang, onEndGame, onWinGame }) {
                     : (lang === 'hi' ? '🎉 दोनों रास्ते पूर्ण!' : '🎉 Stage Mastered!')}
             </span>
 
-            <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: '700' }}>
+            <span style={{ fontSize: 'calc(12px * var(--font-scale))', color: 'var(--text-muted)', fontWeight: '700' }}>
               {lang === 'hi' ? 'स्तर 3 पर 4×4 व बाद में 5×6 नक्शा' : 'Scales 3×3 → 4×4 (Lv 3) → 5×6 (Lv 4+)'}
             </span>
           </div>
@@ -468,10 +468,10 @@ export default function RouteMapGame({ t, lang, onEndGame, onWinGame }) {
           {phase === 'learn' && (
             <>
               <div>
-                <h3 style={{ margin: '0 0 6px', fontSize: '21px', color: 'var(--primary-purple)' }}>
+                <h3 style={{ margin: '0 0 6px', fontSize: 'calc(21px * var(--font-scale))', color: 'var(--primary-purple)' }}>
                   {lang === 'hi' ? '2 रास्ते सीखें (Learn Both Routes)' : 'Learn Both Routes Before Test'}
                 </h3>
-                <p style={{ margin: 0, fontSize: '14px', color: 'var(--text-muted)' }}>
+                <p style={{ margin: 0, fontSize: 'calc(14px * var(--font-scale))', color: 'var(--text-muted)' }}>
                   {lang === 'hi'
                     ? 'पहले रास्ता 1 और रास्ता 2 के मोड़ ध्यान से देख लें, फिर परीक्षा शुरू करें।'
                     : 'Study Route 1 and Route 2 directions carefully on the map, then start the test.'}
@@ -494,7 +494,7 @@ export default function RouteMapGame({ t, lang, onEndGame, onWinGame }) {
                     backgroundColor: previewRoute === 1 ? 'var(--accent-gold-soft)' : 'white',
                     fontWeight: '800',
                     cursor: 'pointer',
-                    fontSize: '15px'
+                    fontSize: 'calc(15px * var(--font-scale))'
                   }}
                 >
                   🟡 {lang === 'hi' ? 'रास्ता 1 देखें' : 'View Route 1'}
@@ -513,7 +513,7 @@ export default function RouteMapGame({ t, lang, onEndGame, onWinGame }) {
                     backgroundColor: previewRoute === 2 ? '#F3E8FF' : 'white',
                     fontWeight: '800',
                     cursor: 'pointer',
-                    fontSize: '15px'
+                    fontSize: 'calc(15px * var(--font-scale))'
                   }}
                 >
                   🟣 {lang === 'hi' ? 'रास्ता 2 देखें' : 'View Route 2'}
@@ -534,12 +534,12 @@ export default function RouteMapGame({ t, lang, onEndGame, onWinGame }) {
                   <button
                     type="button"
                     onClick={() => speakRoute(previewRoute)}
-                    style={{ background: 'none', border: '1px solid #CBD5E1', borderRadius: '8px', padding: '4px 10px', cursor: 'pointer', fontSize: '12px', fontWeight: '700' }}
+                    style={{ background: 'none', border: '1px solid #CBD5E1', borderRadius: '8px', padding: '4px 10px', cursor: 'pointer', fontSize: 'calc(12px * var(--font-scale))', fontWeight: '700' }}
                   >
                     🔊 {lang === 'hi' ? 'सुनें' : 'Speak'}
                   </button>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '15px', fontWeight: '600' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: 'calc(15px * var(--font-scale))', fontWeight: '600' }}>
                   {directionsList.map((line, i) => (
                     <div key={i}>{line}</div>
                   ))}
@@ -554,7 +554,7 @@ export default function RouteMapGame({ t, lang, onEndGame, onWinGame }) {
                   backgroundColor: 'var(--accent-gold)',
                   color: 'var(--text-dark)',
                   width: '100%',
-                  fontSize: '18px'
+                  fontSize: 'calc(18px * var(--font-scale))'
                 }}
               >
                 🧪 {lang === 'hi' ? 'मानचित्र परीक्षा शुरू करें' : 'Start Route Test'}
@@ -565,12 +565,12 @@ export default function RouteMapGame({ t, lang, onEndGame, onWinGame }) {
           {(phase === 'test1' || phase === 'test2') && (
             <>
               <div>
-                <h3 style={{ margin: '0 0 6px', fontSize: '21px', color: 'var(--primary-purple)' }}>
+                <h3 style={{ margin: '0 0 6px', fontSize: 'calc(21px * var(--font-scale))', color: 'var(--primary-purple)' }}>
                   {phase === 'test1'
                     ? (lang === 'hi' ? 'चरण 1: रास्ता 1 से जाएं' : 'Part 1: Walk Route 1')
                     : (lang === 'hi' ? 'चरण 2: अब रास्ता 2 से जाएं' : 'Part 2: Now Walk Route 2')}
                 </h3>
-                <p style={{ margin: 0, fontSize: '14px', color: 'var(--text-muted)' }}>
+                <p style={{ margin: 0, fontSize: 'calc(14px * var(--font-scale))', color: 'var(--text-muted)' }}>
                   {lang === 'hi'
                     ? 'नक्शे पर अगले स्थान को दबाएं या नीचे दिए गए दिशा बटन उपयोग करें।'
                     : 'Tap the next landmark on the map or use the directional buttons below.'}
@@ -591,7 +591,7 @@ export default function RouteMapGame({ t, lang, onEndGame, onWinGame }) {
                 <button type="button" onClick={() => handleDirectionBtn(-1, 0)} style={dirBtnStyle}>⬆️</button>
                 <div />
                 <button type="button" onClick={() => handleDirectionBtn(0, -1)} style={dirBtnStyle}>⬅️</button>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px' }}>🧓</div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'calc(24px * var(--font-scale))' }}>🧓</div>
                 <button type="button" onClick={() => handleDirectionBtn(0, 1)} style={dirBtnStyle}>➡️</button>
                 <div />
                 <button type="button" onClick={() => handleDirectionBtn(1, 0)} style={dirBtnStyle}>⬇️</button>
@@ -605,7 +605,7 @@ export default function RouteMapGame({ t, lang, onEndGame, onWinGame }) {
                   backgroundColor: feedback.startsWith('✅') ? 'var(--success-green-light)' : 'var(--accent-gold-soft)',
                   color: feedback.startsWith('✅') ? 'var(--success-green)' : '#92400E',
                   fontWeight: '700',
-                  fontSize: '15px'
+                  fontSize: 'calc(15px * var(--font-scale))'
                 }}>
                   {feedback}
                 </div>
@@ -620,7 +620,7 @@ export default function RouteMapGame({ t, lang, onEndGame, onWinGame }) {
                   setFeedback('');
                 }}
                 className="elder-btn"
-                style={{ backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: '15px' }}
+                style={{ backgroundColor: '#F1F5F9', color: 'var(--text-dark)', fontSize: 'calc(15px * var(--font-scale))' }}
               >
                 👀 {lang === 'hi' ? 'रास्ते दोबारा सीखें' : 'Review Map Routes'}
               </button>
@@ -629,11 +629,11 @@ export default function RouteMapGame({ t, lang, onEndGame, onWinGame }) {
 
           {phase === 'won' && (
             <div style={{ textAlign: 'center', padding: '12px 0' }}>
-              <div style={{ fontSize: '48px', marginBottom: '8px' }}>🏆 🗺️ 🎉</div>
-              <h3 style={{ margin: '0 0 8px', fontSize: '24px', color: 'var(--success-green)' }}>
+              <div style={{ fontSize: 'calc(48px * var(--font-scale))', marginBottom: '8px' }}>🏆 🗺️ 🎉</div>
+              <h3 style={{ margin: '0 0 8px', fontSize: 'calc(24px * var(--font-scale))', color: 'var(--success-green)' }}>
                 {t.victoryShabaash}
               </h3>
-              <p style={{ margin: '0 0 22px', fontSize: '16px', color: 'var(--text-dark)' }}>
+              <p style={{ margin: '0 0 22px', fontSize: 'calc(16px * var(--font-scale))', color: 'var(--text-dark)' }}>
                 {feedback}
               </p>
 
@@ -668,7 +668,7 @@ const dirBtnStyle = {
   borderRadius: '16px',
   backgroundColor: 'white',
   border: '2px solid var(--primary-purple)',
-  fontSize: '26px',
+  fontSize: 'calc(26px * var(--font-scale))',
   cursor: 'pointer',
   boxShadow: '0 4px 10px rgba(0,0,0,0.08)'
 };

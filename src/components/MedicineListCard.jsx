@@ -174,7 +174,7 @@ export default function MedicineListCard({
           <h3 style={{ margin: 0, fontSize: compact ? '17px' : '20px', color: 'var(--primary-purple)', fontWeight: '800' }}>
             💊 {lang === 'hi' ? 'दवाइयों की सूची एवं पट्टी की तस्वीर' : 'Medicine List & Pill Strip Photos'}
           </h3>
-          <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--text-muted)' }}>
+          <p style={{ margin: '3px 0 0', fontSize: 'calc(13px * var(--font-scale))', color: 'var(--text-muted)' }}>
             {editable
               ? (lang === 'hi'
                   ? `${patientName || patientId} की सभी दवाएं, खुराक और असली पट्टी की तस्वीर जोड़ें व संपादित करें।`
@@ -193,7 +193,7 @@ export default function MedicineListCard({
             style={{
               backgroundColor: showForm ? '#E2E8F0' : 'var(--primary-purple)',
               color: showForm ? '#1E293B' : 'white',
-              fontSize: '13px',
+              fontSize: 'calc(13px * var(--font-scale))',
               padding: '9px 16px',
               minHeight: '40px'
             }}
@@ -204,12 +204,12 @@ export default function MedicineListCard({
       </div>
 
       {feedback && (
-        <div style={{ backgroundColor: 'var(--success-green-light)', color: 'var(--success-green)', border: '1.5px solid var(--success-green)', borderRadius: '12px', padding: '8px 12px', fontSize: '13px', fontWeight: '700' }}>
+        <div style={{ backgroundColor: 'var(--success-green-light)', color: 'var(--success-green)', border: '1.5px solid var(--success-green)', borderRadius: '12px', padding: '8px 12px', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700' }}>
           ✅ {feedback}
         </div>
       )}
       {error && (
-        <div style={{ backgroundColor: '#FEF2F2', color: '#B91C1C', border: '1.5px solid #FCA5A5', borderRadius: '12px', padding: '8px 12px', fontSize: '13px', fontWeight: '700' }}>
+        <div style={{ backgroundColor: '#FEF2F2', color: '#B91C1C', border: '1.5px solid #FCA5A5', borderRadius: '12px', padding: '8px 12px', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700' }}>
           ⚠️ {error}
         </div>
       )}
@@ -228,7 +228,7 @@ export default function MedicineListCard({
             gap: '12px'
           }}
         >
-          <div style={{ fontWeight: '800', fontSize: '15px', color: 'var(--primary-purple)' }}>
+          <div style={{ fontWeight: '800', fontSize: 'calc(15px * var(--font-scale))', color: 'var(--primary-purple)' }}>
             {editingId
               ? (lang === 'hi' ? '✏️ दवा विवरण संपादित करें' : '✏️ Edit Medicine Details')
               : (lang === 'hi' ? '📤 नई दवा व पट्टी की तस्वीर जोड़ें' : '📤 Add Medicine & Attach Pill Strip Photo')}
@@ -250,7 +250,7 @@ export default function MedicineListCard({
               {form.stripImageData ? (
                 <img src={form.stripImageData} alt="Pill strip preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : (
-                <span style={{ fontSize: '26px', opacity: 0.45 }}>💊</span>
+                <span style={{ fontSize: 'calc(26px * var(--font-scale))', opacity: 0.45 }}>💊</span>
               )}
             </div>
 
@@ -325,14 +325,14 @@ export default function MedicineListCard({
             <button
               type="button"
               onClick={() => { setShowForm(false); setEditingId(null); }}
-              style={{ padding: '8px 16px', borderRadius: '10px', border: '1px solid #CBD5E1', backgroundColor: 'white', fontWeight: '700', cursor: 'pointer', fontSize: '13px' }}
+              style={{ padding: '8px 16px', borderRadius: '10px', border: '1px solid #CBD5E1', backgroundColor: 'white', fontWeight: '700', cursor: 'pointer', fontSize: 'calc(13px * var(--font-scale))' }}
             >
               {lang === 'hi' ? 'रद्द करें' : 'Cancel'}
             </button>
             <button
               type="submit"
               className="elder-btn"
-              style={{ backgroundColor: 'var(--success-green)', color: 'white', fontSize: '13px', padding: '8px 20px', minHeight: '40px' }}
+              style={{ backgroundColor: 'var(--success-green)', color: 'white', fontSize: 'calc(13px * var(--font-scale))', padding: '8px 20px', minHeight: '40px' }}
             >
               💾 {editingId ? (lang === 'hi' ? 'बदलाव सेव करें' : 'Save Changes') : (lang === 'hi' ? 'दवा सेव करें' : 'Save Pill Photo')}
             </button>
@@ -349,7 +349,7 @@ export default function MedicineListCard({
           textAlign: 'center',
           border: '1.5px dashed #CBD5E1',
           color: 'var(--text-muted)',
-          fontSize: '14px'
+          fontSize: 'calc(14px * var(--font-scale))'
         }}>
           {editable
             ? (lang === 'hi' ? 'अभी कोई दवा सूचीबद्ध नहीं है। ऊपर "➕ दवा जोड़ें" बटन दबाएं।' : 'No medicines added yet. Click "➕ Add Medicine" above to add tablets & strip photos.')
@@ -399,7 +399,7 @@ export default function MedicineListCard({
                 {/* Medicine Details */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginBottom: '4px' }}>
-                    <span className="tag-badge" style={{ backgroundColor: '#EDE9FE', color: 'var(--primary-purple)', fontSize: '10px', padding: '2px 8px' }}>
+                    <span className="tag-badge" style={{ backgroundColor: '#EDE9FE', color: 'var(--primary-purple)', fontSize: 'calc(10px * var(--font-scale))', padding: '2px 8px' }}>
                       {slotMeta.icon} {lang === 'hi' ? slotMeta.labelHi : slotMeta.labelEn} • {med.scheduledTime || slotMeta.defaultTime}
                     </span>
                   </div>
@@ -407,12 +407,12 @@ export default function MedicineListCard({
                     {med.name}
                   </div>
                   {med.dosage && (
-                    <div style={{ fontSize: '12px', fontWeight: '700', color: '#475569', marginTop: '2px' }}>
+                    <div style={{ fontSize: 'calc(12px * var(--font-scale))', fontWeight: '700', color: '#475569', marginTop: '2px' }}>
                       {med.dosage}
                     </div>
                   )}
                   {med.instructions && (
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    <div style={{ fontSize: 'calc(12px * var(--font-scale))', color: 'var(--text-muted)', marginTop: '2px' }}>
                       {med.instructions}
                     </div>
                   )}
@@ -422,14 +422,14 @@ export default function MedicineListCard({
                       <button
                         type="button"
                         onClick={() => handleStartEdit(med)}
-                        style={{ padding: '4px 10px', borderRadius: '8px', border: '1px solid var(--primary-purple)', backgroundColor: 'white', color: 'var(--primary-purple)', fontWeight: '700', fontSize: '11px', cursor: 'pointer' }}
+                        style={{ padding: '4px 10px', borderRadius: '8px', border: '1px solid var(--primary-purple)', backgroundColor: 'white', color: 'var(--primary-purple)', fontWeight: '700', fontSize: 'calc(11px * var(--font-scale))', cursor: 'pointer' }}
                       >
                         ✏️ {lang === 'hi' ? 'संपादित' : 'Edit'}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(med.id)}
-                        style={{ padding: '4px 10px', borderRadius: '8px', border: '1px solid #FCA5A5', backgroundColor: '#FEF2F2', color: '#B91C1C', fontWeight: '700', fontSize: '11px', cursor: 'pointer' }}
+                        style={{ padding: '4px 10px', borderRadius: '8px', border: '1px solid #FCA5A5', backgroundColor: '#FEF2F2', color: '#B91C1C', fontWeight: '700', fontSize: 'calc(11px * var(--font-scale))', cursor: 'pointer' }}
                       >
                         🗑️
                       </button>
@@ -445,5 +445,5 @@ export default function MedicineListCard({
   );
 }
 
-const labelStyle = { display: 'block', fontSize: '12px', fontWeight: '700', color: 'var(--primary-purple)', marginBottom: '4px' };
-const inputStyle = { width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1.5px solid #CBD5E1', fontSize: '13px', fontFamily: 'inherit', boxSizing: 'border-box' };
+const labelStyle = { display: 'block', fontSize: 'calc(12px * var(--font-scale))', fontWeight: '700', color: 'var(--primary-purple)', marginBottom: '4px' };
+const inputStyle = { width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1.5px solid #CBD5E1', fontSize: 'calc(13px * var(--font-scale))', fontFamily: 'inherit', boxSizing: 'border-box' };

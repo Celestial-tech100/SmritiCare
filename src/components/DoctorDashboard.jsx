@@ -3,6 +3,7 @@ import { addGuidance, assignPatientToCaregiver, getCaregiverForPatient, getGuida
 import { computePatientOverallStats, getPatientProgress } from '../utils/patientProgress';
 import ProgressTrendChart from './ProgressTrendChart';
 import MedicineListCard from './MedicineListCard';
+import BehaviorLogCard from './BehaviorLogCard';
 import LiveGpsCard from './LiveGpsCard';
 import { sound } from '../utils/audio';
 
@@ -108,10 +109,10 @@ export default function DoctorDashboard({
           <span className="tag-badge" style={{ backgroundColor: '#38BDF8', color: '#0F172A', marginBottom: '8px' }}>
             🩺 {currentUser?.id || 'SC-DOC-301'} • {currentUser?.licenseNo || 'NMC-UP-48219'}
           </span>
-          <h2 style={{ margin: '4px 0', fontSize: 'clamp(22px, 3vw, 30px)', fontWeight: '800' }}>
+          <h2 style={{ margin: '4px 0', fontSize: 'calc(clamp(22px, 3vw, 30px) * var(--font-scale))', fontWeight: '800' }}>
             {lang === 'hi' ? 'डॉक्टर क्लिनिकल कंसोल (Doctor Portal)' : 'Doctor Clinical Command Portal'}
           </h2>
-          <p style={{ margin: 0, color: '#BAE6FD', fontSize: '15px' }}>
+          <p style={{ margin: 0, color: '#BAE6FD', fontSize: 'calc(15px * var(--font-scale))' }}>
             {currentUser?.name} • {currentUser?.specialty || 'Neuro-Geriatrics'} • {lang === 'hi' ? 'परामर्श शुल्क' : 'Fee'}: ₹{currentUser?.consultationFee || 800}
           </p>
         </div>
@@ -124,7 +125,7 @@ export default function DoctorDashboard({
               onOpenBilling();
             }}
             className="elder-btn"
-            style={{ backgroundColor: '#E89C19', color: '#170E2E', fontSize: '14px', minHeight: '44px' }}
+            style={{ backgroundColor: '#E89C19', color: '#170E2E', fontSize: 'calc(14px * var(--font-scale))', minHeight: '44px' }}
           >
             💳 {lang === 'hi' ? 'शुल्क एवं बिलिंग' : 'Fee & Billing'}
           </button>
@@ -135,7 +136,7 @@ export default function DoctorDashboard({
               onOpenClinicalReport(selectedPatientId);
             }}
             className="elder-btn"
-            style={{ backgroundColor: 'rgba(255,255,255,0.16)', color: 'white', border: '1px solid rgba(255,255,255,0.35)', fontSize: '14px', minHeight: '44px' }}
+            style={{ backgroundColor: 'rgba(255,255,255,0.16)', color: 'white', border: '1px solid rgba(255,255,255,0.35)', fontSize: 'calc(14px * var(--font-scale))', minHeight: '44px' }}
           >
             📋 {lang === 'hi' ? 'पूर्ण रिपोर्ट और प्रिंट' : 'Full Reports & Print'}
           </button>
@@ -166,11 +167,11 @@ export default function DoctorDashboard({
           border: '2px dashed #7DD3FC',
           color: 'var(--text-muted)'
         }}>
-          <div style={{ fontSize: '42px', marginBottom: '8px' }}>🩺</div>
+          <div style={{ fontSize: 'calc(42px * var(--font-scale))', marginBottom: '8px' }}>🩺</div>
           <h3 style={{ margin: '0 0 6px', color: '#0369A1' }}>
             {lang === 'hi' ? 'अभी आपको कोई रोगी नियुक्त नहीं किया गया है।' : 'No patients appointed to you yet.'}
           </h3>
-          <p style={{ margin: 0, fontSize: '14px' }}>
+          <p style={{ margin: 0, fontSize: 'calc(14px * var(--font-scale))' }}>
             {lang === 'hi'
               ? 'कृपया एडमिन या सुपर एडमिन से "Doctors & Teams" पृष्ठ पर रोगी व देखभालकर्ता टीम आवंटित करने को कहें।'
               : 'Ask an Admin or Super Admin to appoint patients and caregivers under you from the "Manage Doctors & Teams" page.'}
@@ -212,19 +213,19 @@ export default function DoctorDashboard({
                   </span>
                 </div>
 
-                <h3 style={{ margin: '0 0 4px', fontSize: '19px', color: 'var(--text-dark)', fontWeight: '800' }}>
+                <h3 style={{ margin: '0 0 4px', fontSize: 'calc(19px * var(--font-scale))', color: 'var(--text-dark)', fontWeight: '800' }}>
                   {pt.name}
                 </h3>
-                <p style={{ margin: '0 0 12px', fontSize: '13px', color: 'var(--text-muted)' }}>
+                <p style={{ margin: '0 0 12px', fontSize: 'calc(13px * var(--font-scale))', color: 'var(--text-muted)' }}>
                   {pt.condition} • {pt.city}
                 </p>
 
-                <div style={{ fontSize: '13px', lineHeight: 1.7, color: 'var(--text-dark)', backgroundColor: '#F8FAFC', padding: '12px', borderRadius: '12px' }}>
+                <div style={{ fontSize: 'calc(13px * var(--font-scale))', lineHeight: 1.7, color: 'var(--text-dark)', backgroundColor: '#F8FAFC', padding: '12px', borderRadius: '12px' }}>
                   <div>🪔 <strong>{lang === 'hi' ? 'स्मृतिकेयर सफ़र' : 'Tenure'}:</strong> {stats.daysWithSmritiCare} {stats.daysWithSmritiCare === 1 ? 'day' : 'days'} ({stats.improvementDelta >= 0 ? '+' : ''}{stats.improvementDelta}% pts)</div>
                   <div>🧠 <strong>{lang === 'hi' ? 'संज्ञानात्मक स्वास्थ्य' : 'Cognitive Health'}:</strong> {prog.cognitiveHealth}% (Tier {prog.unlockedLevel}/5)</div>
                   <div>💊 <strong>{lang === 'hi' ? 'दवा नियमितता' : 'Meds'}:</strong> {medsCount}/3 today • {stats.overallAdherencePercent}% overall • {stats.medicinesCount} listed</div>
                   <div style={{ marginTop: '6px' }} onClick={(e) => e.stopPropagation()}>
-                    <label style={{ display: 'block', fontSize: '11px', fontWeight: '800', color: 'var(--primary-purple)', marginBottom: '3px' }}>
+                    <label style={{ display: 'block', fontSize: 'calc(11px * var(--font-scale))', fontWeight: '800', color: 'var(--primary-purple)', marginBottom: '3px' }}>
                       🤝 {lang === 'hi' ? 'देखभालकर्ता नियुक्त करें:' : 'Appoint Caregiver:'}
                     </label>
                     <select
@@ -235,7 +236,7 @@ export default function DoctorDashboard({
                         padding: '7px 10px',
                         borderRadius: '8px',
                         border: '1.5px solid var(--primary-purple-light)',
-                        fontSize: '12px',
+                        fontSize: 'calc(12px * var(--font-scale))',
                         fontWeight: '700',
                         backgroundColor: 'white',
                         cursor: 'pointer'
@@ -249,7 +250,7 @@ export default function DoctorDashboard({
                       ))}
                     </select>
                     {caregivers.length === 0 && (
-                      <div style={{ fontSize: '11px', color: '#B45309', marginTop: '3px', fontWeight: '600' }}>
+                      <div style={{ fontSize: 'calc(11px * var(--font-scale))', color: '#B45309', marginTop: '3px', fontWeight: '600' }}>
                         {lang === 'hi'
                           ? 'आपकी टीम में कोई देखभालकर्ता नहीं है — एडमिन से आवंटित कराएं।'
                           : 'No caregivers in your team yet — ask Admin to assign caregivers under you.'}
@@ -271,7 +272,7 @@ export default function DoctorDashboard({
                     borderRadius: '10px',
                     padding: '10px 12px',
                     fontWeight: '700',
-                    fontSize: '12px',
+                    fontSize: 'calc(12px * var(--font-scale))',
                     cursor: 'pointer'
                   }}
                 >
@@ -292,7 +293,7 @@ export default function DoctorDashboard({
                     borderRadius: '10px',
                     padding: '10px 12px',
                     fontWeight: '700',
-                    fontSize: '13px',
+                    fontSize: 'calc(13px * var(--font-scale))',
                     cursor: 'pointer'
                   }}
                 >
@@ -312,7 +313,7 @@ export default function DoctorDashboard({
                     borderRadius: '10px',
                     padding: '10px 12px',
                     fontWeight: '700',
-                    fontSize: '13px',
+                    fontSize: 'calc(13px * var(--font-scale))',
                     cursor: 'pointer'
                   }}
                 >
@@ -342,6 +343,13 @@ export default function DoctorDashboard({
             lang={lang}
             editable={false}
           />
+          <BehaviorLogCard
+            patientId={selectedPatient.id}
+            patientName={selectedPatient.name}
+            behaviorLogs={selectedProg.behaviorLogs || []}
+            lang={lang}
+            editable={false}
+          />
         </div>
       )}
 
@@ -360,7 +368,7 @@ export default function DoctorDashboard({
             gap: '12px'
           }}
         >
-          <h3 style={{ margin: 0, color: '#0369A1', fontSize: '19px', fontWeight: '800' }}>
+          <h3 style={{ margin: 0, color: '#0369A1', fontSize: 'calc(19px * var(--font-scale))', fontWeight: '800' }}>
             ✍️ {lang === 'hi' ? 'रोगी / देखभालकर्ता के लिए चिकित्सकीय सलाह लिखें' : 'Issue Medical / Cognitive Guidance'}
           </h3>
 
@@ -390,7 +398,7 @@ export default function DoctorDashboard({
             style={{ ...fieldStyle, resize: 'vertical' }}
           />
 
-          <button type="submit" className="elder-btn" style={{ backgroundColor: '#0288D1', color: 'white', fontSize: '15px', minHeight: '44px' }}>
+          <button type="submit" className="elder-btn" style={{ backgroundColor: '#0288D1', color: 'white', fontSize: 'calc(15px * var(--font-scale))', minHeight: '44px' }}>
             📤 {lang === 'hi' ? 'सलाह जारी करें' : 'Send Clinical Guidance'}
           </button>
         </form>
@@ -402,12 +410,12 @@ export default function DoctorDashboard({
           boxShadow: 'var(--shadow-sm)',
           border: '1px solid var(--border-soft)'
         }}>
-          <h3 style={{ margin: '0 0 12px', color: 'var(--primary-purple)', fontSize: '19px', fontWeight: '800' }}>
+          <h3 style={{ margin: '0 0 12px', color: 'var(--primary-purple)', fontSize: 'calc(19px * var(--font-scale))', fontWeight: '800' }}>
             📜 {lang === 'hi' ? 'हाल के निर्देश' : 'Recent Clinical Directives'}
           </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {guidanceList.slice(0, 4).map((g) => (
-              <div key={g.id} style={{ padding: '12px', borderRadius: '12px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: '13px' }}>
+              <div key={g.id} style={{ padding: '12px', borderRadius: '12px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: 'calc(13px * var(--font-scale))' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '800', marginBottom: '4px' }}>
                   <span style={{ color: 'var(--primary-purple)' }}>{g.patientId} • {g.priority.toUpperCase()}</span>
                   <span style={{ color: g.status === 'completed' ? 'var(--success-green)' : '#0288D1' }}>{g.status}</span>
@@ -422,5 +430,5 @@ export default function DoctorDashboard({
   );
 }
 
-const labelStyle = { display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px' };
-const fieldStyle = { width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1.5px solid #CBD5E1', fontSize: '13px', fontFamily: 'inherit' };
+const labelStyle = { display: 'block', fontSize: 'calc(12px * var(--font-scale))', fontWeight: '700', marginBottom: '4px' };
+const fieldStyle = { width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1.5px solid #CBD5E1', fontSize: 'calc(13px * var(--font-scale))', fontFamily: 'inherit' };

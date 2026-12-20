@@ -73,7 +73,7 @@ export default function ProgressTrendChart({ stats, lang = 'en', compact = false
       {/* Header + Range Toggle */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
         <div>
-          <span className="tag-badge" style={{ backgroundColor: '#EDE9FE', color: 'var(--primary-purple)', fontSize: '11px', marginBottom: '4px' }}>
+          <span className="tag-badge" style={{ backgroundColor: '#EDE9FE', color: 'var(--primary-purple)', fontSize: 'calc(11px * var(--font-scale))', marginBottom: '4px' }}>
             {lang === 'hi'
               ? `नैदानिक दृश्य • दिन 1 से दिन ${stats.daysWithSmritiCare}`
               : `Clinical View • Day 1 to Day ${stats.daysWithSmritiCare}`}
@@ -108,7 +108,7 @@ export default function ProgressTrendChart({ stats, lang = 'en', compact = false
                   backgroundColor: active ? 'var(--primary-purple)' : 'transparent',
                   color: active ? 'white' : 'var(--primary-purple)',
                   fontWeight: '700',
-                  fontSize: '12px',
+                  fontSize: 'calc(12px * var(--font-scale))',
                   cursor: 'pointer'
                 }}
               >
@@ -225,7 +225,7 @@ export default function ProgressTrendChart({ stats, lang = 'en', compact = false
       </div>
 
       {/* Legend */}
-      <div style={{ display: 'flex', justifyContent: 'center', gap: '18px', flexWrap: 'wrap', fontSize: '12px', fontWeight: '700', color: '#475569' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', gap: '18px', flexWrap: 'wrap', fontSize: 'calc(12px * var(--font-scale))', fontWeight: '700', color: '#475569' }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
           <span style={{ width: '16px', height: '4px', backgroundColor: '#4A2882', borderRadius: '4px', display: 'inline-block' }} />
           {lang === 'hi' ? 'संज्ञानात्मक स्वास्थ्य स्कोर' : 'Cognitive Health Score'}
@@ -260,7 +260,7 @@ const pillStyle = {
   padding: '10px 14px',
   borderRadius: '14px',
   border: '1.5px solid',
-  fontSize: '13px',
+  fontSize: 'calc(13px * var(--font-scale))',
   textAlign: 'center',
   fontWeight: '600'
 };

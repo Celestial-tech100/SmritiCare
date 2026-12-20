@@ -49,7 +49,7 @@ export default function TenureImprovementCard({ stats, lang, patientName, compac
             backgroundColor: 'rgba(232, 156, 25, 0.22)',
             border: '1px solid #E89C19',
             color: '#FDE68A',
-            fontSize: '12px',
+            fontSize: 'calc(12px * var(--font-scale))',
             fontWeight: '800',
             padding: '4px 12px',
             borderRadius: '999px',
@@ -62,7 +62,7 @@ export default function TenureImprovementCard({ stats, lang, patientName, compac
               ? (lang === 'hi' ? `${patientName} की कुल प्रगति` : `${patientName}'s Overall Journey`)
               : (lang === 'hi' ? 'पहली तारीख से अब तक की कुल प्रगति' : 'Overall Journey Since Day 1')}
           </h3>
-          <div style={{ fontSize: '13px', color: '#DDD6FE', marginTop: '2px' }}>
+          <div style={{ fontSize: 'calc(13px * var(--font-scale))', color: '#DDD6FE', marginTop: '2px' }}>
             {lang === 'hi'
               ? `जुड़ने की तिथि: ${formattedJoin} • कुल रिकॉर्ड दिन: ${totalTrackedDays}`
               : `Joined: ${formattedJoin} • Tracked Days: ${totalTrackedDays}`}
@@ -80,7 +80,7 @@ export default function TenureImprovementCard({ stats, lang, patientName, compac
           <div style={{ fontSize: compact ? '26px' : '34px', fontWeight: '900', color: '#FCD34D', lineHeight: 1 }}>
             {daysWithSmritiCare} {daysWithSmritiCare === 1 ? (lang === 'hi' ? 'दिन' : 'Day') : (lang === 'hi' ? 'दिन' : 'Days')}
           </div>
-          <div style={{ fontSize: '11px', color: '#EDE9FE', fontWeight: '700', marginTop: '4px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+          <div style={{ fontSize: 'calc(11px * var(--font-scale))', color: '#EDE9FE', fontWeight: '700', marginTop: '4px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
             {lang === 'hi' ? 'स्मृतिकेयर के साथ' : 'With SmritiCare'}
           </div>
         </div>
@@ -143,7 +143,7 @@ const metricTileStyle = {
 };
 
 const metricLabelStyle = {
-  fontSize: '11px',
+  fontSize: 'calc(11px * var(--font-scale))',
   color: '#DDD6FE',
   fontWeight: '700',
   textTransform: 'uppercase',
@@ -152,7 +152,7 @@ const metricLabelStyle = {
 };
 
 const metricSubStyle = {
-  fontSize: '12px',
+  fontSize: 'calc(12px * var(--font-scale))',
   color: '#E9D5FF',
   marginTop: '2px'
 };

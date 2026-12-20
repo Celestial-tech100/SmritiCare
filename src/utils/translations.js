@@ -105,7 +105,7 @@ export const translations = {
     // Homepage & Visual Bento Template
     homeNavHome: "होम",
     homeNavLogin: "लॉगिन / पंजीकरण",
-    homeHeroBadge: "SIH 2026 • संज्ञानात्मक और स्मृति देखभाल मंच",
+    homeHeroBadge: "स्मृति केयर • संज्ञानात्मक और स्मृति देखभाल मंच",
     homeHeroTitle: "स्मृति देखभाल का सहज और भारतीय डिजिटल साथी",
     homeHeroSubtitle: "उत्तर भारत के बुजुर्गों, परिवार के देखभालकर्ताओं और डॉक्टरों के लिए बनाया गया सुरक्षित, द्विभाषी और संवेदनशील मंच।",
     homeCtaPrimary: "अपनी आईडी से लॉगिन करें",
@@ -308,7 +308,7 @@ export const translations = {
     // Homepage & Visual Bento Template
     homeNavHome: "Home",
     homeNavLogin: "Login / Register",
-    homeHeroBadge: "SIH 2026 • Cognitive Care & Memory Suite",
+    homeHeroBadge: "SmritiCare • Cognitive Care & Memory Suite",
     homeHeroTitle: "Culturally Grounded Dementia Care & Clinical Telemetry",
     homeHeroSubtitle: "A calming, bilingual cognitive platform uniting North Indian seniors, family caregivers, and clinicians in one zero-clutter experience.",
     homeCtaPrimary: "Sign In with Role ID",

@@ -200,7 +200,7 @@ export default function TasveerPehchano({ t, lang, familyPhotos = [], onEndGame,
             color: 'var(--text-dark)',
             border: '2px solid #E0E0E0',
             padding: '10px 18px',
-            fontSize: '16px'
+            fontSize: 'calc(16px * var(--font-scale))'
           }}
         >
           ◀ {t.endGame}
@@ -212,7 +212,7 @@ export default function TasveerPehchano({ t, lang, familyPhotos = [], onEndGame,
               📸 {lang === 'hi' ? 'आपके परिवार की तस्वीर' : 'Family Photo'}
             </span>
           )}
-          <span style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--primary-purple)' }}>
+          <span style={{ fontSize: 'calc(18px * var(--font-scale))', fontWeight: 'bold', color: 'var(--primary-purple)' }}>
             {lang === 'hi'
               ? `यादें: ${safeIndex + 1} / ${stories.length}`
               : `Memory: ${safeIndex + 1} of ${stories.length}`}
@@ -255,17 +255,17 @@ export default function TasveerPehchano({ t, lang, familyPhotos = [], onEndGame,
               }}
             />
           ) : (
-            <span style={{ fontSize: '72px', filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.15))' }}>
+            <span style={{ fontSize: 'calc(72px * var(--font-scale))', filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.15))' }}>
               {currentItem.image}
             </span>
           )}
         </div>
 
-        <h3 style={{ fontSize: 'clamp(22px, 3.5vw, 28px)', color: 'var(--text-dark)', margin: '0 0 10px' }}>
+        <h3 style={{ fontSize: 'calc(clamp(22px, 3.5vw, 28px) * var(--font-scale))', color: 'var(--text-dark)', margin: '0 0 10px' }}>
           {lang === 'hi' ? currentItem.questionHi : currentItem.questionEn}
         </h3>
 
-        <p style={{ color: 'var(--text-muted)', fontSize: '18px', margin: '0 0 24px', fontStyle: 'italic' }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: 'calc(18px * var(--font-scale))', margin: '0 0 24px', fontStyle: 'italic' }}>
           💡 {t.quizHintLabel} {lang === 'hi' ? currentItem.hintHi : currentItem.hintEn}
         </p>
 
@@ -296,7 +296,7 @@ export default function TasveerPehchano({ t, lang, familyPhotos = [], onEndGame,
                 key={i}
                 onClick={() => handleSelect(opt)}
                 className="elder-btn"
-                style={{ backgroundColor: bg, border, color, padding: '20px', borderRadius: '16px', fontSize: '20px' }}
+                style={{ backgroundColor: bg, border, color, padding: '20px', borderRadius: '16px', fontSize: 'calc(20px * var(--font-scale))' }}
               >
                 {opt}
               </button>
@@ -313,10 +313,10 @@ export default function TasveerPehchano({ t, lang, familyPhotos = [], onEndGame,
             marginBottom: '24px',
             animation: 'bounceCelebration 0.4s ease-out'
           }}>
-            <p style={{ margin: '0 0 8px', fontSize: '20px', fontWeight: 'bold', color: 'var(--success-green)' }}>
+            <p style={{ margin: '0 0 8px', fontSize: 'calc(20px * var(--font-scale))', fontWeight: 'bold', color: 'var(--success-green)' }}>
               {t.quizCorrect}
             </p>
-            <p style={{ margin: 0, fontSize: '18px', color: 'var(--text-dark)' }}>
+            <p style={{ margin: 0, fontSize: 'calc(18px * var(--font-scale))', color: 'var(--text-dark)' }}>
               🌸 {lang === 'hi' ? currentItem.storyHi : currentItem.storyEn}
             </p>
           </div>
@@ -326,7 +326,7 @@ export default function TasveerPehchano({ t, lang, familyPhotos = [], onEndGame,
           <button
             onClick={handleNext}
             className="elder-btn"
-            style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: '20px', padding: '16px 36px' }}
+            style={{ backgroundColor: 'var(--accent-gold)', color: 'var(--text-dark)', fontSize: 'calc(20px * var(--font-scale))', padding: '16px 36px' }}
           >
             {t.quizNext}
           </button>
@@ -334,7 +334,7 @@ export default function TasveerPehchano({ t, lang, familyPhotos = [], onEndGame,
 
         {isFinished && (
           <div style={{ marginTop: '16px' }}>
-            <p style={{ fontSize: '22px', fontWeight: 'bold', color: 'var(--success-green)' }}>
+            <p style={{ fontSize: 'calc(22px * var(--font-scale))', fontWeight: 'bold', color: 'var(--success-green)' }}>
               {t.quizComplete}
             </p>
             <button
@@ -343,7 +343,7 @@ export default function TasveerPehchano({ t, lang, familyPhotos = [], onEndGame,
                 onEndGame();
               }}
               className="elder-btn"
-              style={{ backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: '20px', marginTop: '12px' }}
+              style={{ backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: 'calc(20px * var(--font-scale))', marginTop: '12px' }}
             >
               ◀ {t.endGame}
             </button>

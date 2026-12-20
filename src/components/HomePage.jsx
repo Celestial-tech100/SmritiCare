@@ -152,10 +152,10 @@ export default function HomePage({
               />
             </div>
             <div>
-              <div style={{ fontSize: '20px', fontWeight: '800', letterSpacing: '0.4px', color: 'white' }}>
+              <div style={{ fontSize: 'calc(20px * var(--font-scale))', fontWeight: '800', letterSpacing: '0.4px', color: 'white' }}>
                 {t.appName}
               </div>
-              <div style={{ fontSize: '13px', color: '#A78BFA' }}>
+              <div style={{ fontSize: 'calc(13px * var(--font-scale))', color: '#A78BFA' }}>
                 {t.appTagline}
               </div>
             </div>
@@ -171,7 +171,7 @@ export default function HomePage({
                 color: '#E9D5FF',
                 borderRadius: '999px',
                 padding: '8px 18px',
-                fontSize: '14px',
+                fontSize: 'calc(14px * var(--font-scale))',
                 fontWeight: '600',
                 cursor: 'pointer'
               }}
@@ -187,7 +187,7 @@ export default function HomePage({
                 color: voiceEnabled ? '#86EFAC' : '#CBD5E1',
                 borderRadius: '999px',
                 padding: '8px 18px',
-                fontSize: '14px',
+                fontSize: 'calc(14px * var(--font-scale))',
                 fontWeight: '600',
                 cursor: 'pointer'
               }}
@@ -206,7 +206,7 @@ export default function HomePage({
                 color: '#FCA5A5',
                 borderRadius: '999px',
                 padding: '8px 18px',
-                fontSize: '14px',
+                fontSize: 'calc(14px * var(--font-scale))',
                 fontWeight: '700',
                 cursor: 'pointer'
               }}
@@ -226,7 +226,7 @@ export default function HomePage({
                   color: '#1A1128',
                   borderRadius: '999px',
                   padding: '9px 20px',
-                  fontSize: '14px',
+                  fontSize: 'calc(14px * var(--font-scale))',
                   fontWeight: '800',
                   cursor: 'pointer',
                   boxShadow: '0 4px 16px rgba(232, 156, 25, 0.35)'
@@ -246,7 +246,7 @@ export default function HomePage({
                   color: '#1A1128',
                   borderRadius: '999px',
                   padding: '9px 20px',
-                  fontSize: '14px',
+                  fontSize: 'calc(14px * var(--font-scale))',
                   fontWeight: '800',
                   cursor: 'pointer',
                   boxShadow: '0 4px 16px rgba(232, 156, 25, 0.35)'
@@ -275,7 +275,7 @@ export default function HomePage({
               color: '#DDD6FE',
               padding: '6px 14px',
               borderRadius: '999px',
-              fontSize: '13px',
+              fontSize: 'calc(13px * var(--font-scale))',
               fontWeight: '700',
               marginBottom: '14px'
             }}>
@@ -283,7 +283,7 @@ export default function HomePage({
             </span>
             <h1 style={{
               margin: '0 0 12px',
-              fontSize: 'clamp(28px, 4.2vw, 46px)',
+              fontSize: 'calc(clamp(28px, 4.2vw, 46px) * var(--font-scale))',
               lineHeight: 1.15,
               fontWeight: '800',
               color: 'white'
@@ -292,7 +292,7 @@ export default function HomePage({
             </h1>
             <p style={{
               margin: 0,
-              fontSize: 'clamp(16px, 2vw, 19px)',
+              fontSize: 'calc(clamp(16px, 2vw, 19px) * var(--font-scale))',
               color: '#CBD5E1',
               lineHeight: 1.6
             }}>
@@ -312,7 +312,7 @@ export default function HomePage({
                 border: 'none',
                 borderRadius: '14px',
                 padding: '14px 26px',
-                fontSize: '16px',
+                fontSize: 'calc(16px * var(--font-scale))',
                 fontWeight: '800',
                 cursor: 'pointer',
                 boxShadow: '0 8px 24px rgba(232, 156, 25, 0.3)'
@@ -331,7 +331,7 @@ export default function HomePage({
                 border: '1.5px solid rgba(167, 139, 250, 0.5)',
                 borderRadius: '14px',
                 padding: '14px 24px',
-                fontSize: '16px',
+                fontSize: 'calc(16px * var(--font-scale))',
                 fontWeight: '700',
                 cursor: 'pointer'
               }}
@@ -363,7 +363,7 @@ export default function HomePage({
               marginBottom: '20px',
               gap: '12px'
             }}>
-              <h2 style={{ margin: 0, fontSize: '20px', fontWeight: '800', color: 'white' }}>
+              <h2 style={{ margin: 0, fontSize: 'calc(20px * var(--font-scale))', fontWeight: '800', color: 'white' }}>
                 {t.homeVisualTitle}
               </h2>
               <span style={{
@@ -372,10 +372,10 @@ export default function HomePage({
                 border: '1px solid rgba(251, 191, 36, 0.35)',
                 padding: '5px 14px',
                 borderRadius: '999px',
-                fontSize: '12px',
+                fontSize: 'calc(12px * var(--font-scale))',
                 fontWeight: '800'
               }}>
-                SIH 2026
+                © 2026
               </span>
             </div>
 
@@ -401,13 +401,13 @@ export default function HomePage({
                     minHeight: '132px'
                   }}
                 >
-                  <div style={{ fontSize: '36px', lineHeight: 1, marginBottom: '12px' }}>
+                  <div style={{ fontSize: 'calc(36px * var(--font-scale))', lineHeight: 1, marginBottom: '12px' }}>
                     {item.icon}
                   </div>
-                  <div style={{ fontSize: '14px', fontWeight: '700', color: '#F8FAFC', marginBottom: '4px' }}>
+                  <div style={{ fontSize: 'calc(14px * var(--font-scale))', fontWeight: '700', color: '#F8FAFC', marginBottom: '4px' }}>
                     {item.title}
                   </div>
-                  <div style={{ fontSize: '12px', color: '#A5B4FC' }}>
+                  <div style={{ fontSize: 'calc(12px * var(--font-scale))', color: '#A5B4FC' }}>
                     {item.sub}
                   </div>
                 </div>
@@ -433,10 +433,10 @@ export default function HomePage({
                 marginBottom: '16px',
                 gap: '12px'
               }}>
-                <h2 style={{ margin: 0, fontSize: '20px', fontWeight: '800', color: 'white' }}>
+                <h2 style={{ margin: 0, fontSize: 'calc(20px * var(--font-scale))', fontWeight: '800', color: 'white' }}>
                   {t.homeTelemetryTitle}
                 </h2>
-                <span style={{ color: '#34D399', fontSize: '16px', fontWeight: '800' }}>
+                <span style={{ color: '#34D399', fontSize: 'calc(16px * var(--font-scale))', fontWeight: '800' }}>
                   {t.homeTelemetryBadge}
                 </span>
               </div>
@@ -527,10 +527,10 @@ export default function HomePage({
                 gap: '16px'
               }}>
                 <div>
-                  <div style={{ fontSize: '20px', fontWeight: '800', color: 'white', marginBottom: '4px' }}>
+                  <div style={{ fontSize: 'calc(20px * var(--font-scale))', fontWeight: '800', color: 'white', marginBottom: '4px' }}>
                     {lang === 'hi' ? 'दिनचर्या' : 'Din-Charya'}
                   </div>
-                  <div style={{ fontSize: '14px', color: '#94A3B8' }}>
+                  <div style={{ fontSize: 'calc(14px * var(--font-scale))', color: '#94A3B8' }}>
                     {t.homeDinCharyaSub}
                   </div>
                 </div>
@@ -540,7 +540,7 @@ export default function HomePage({
                   color: '#C4B5FD',
                   borderRadius: '10px',
                   padding: '8px 14px',
-                  fontSize: '13px',
+                  fontSize: 'calc(13px * var(--font-scale))',
                   fontWeight: '700',
                   textAlign: 'center'
                 }}>
@@ -560,10 +560,10 @@ export default function HomePage({
                 gap: '16px'
               }}>
                 <div>
-                  <div style={{ fontSize: '20px', fontWeight: '800', color: '#FBBF24', marginBottom: '4px' }}>
+                  <div style={{ fontSize: 'calc(20px * var(--font-scale))', fontWeight: '800', color: '#FBBF24', marginBottom: '4px' }}>
                     {t.homeVaultTitle}
                   </div>
-                  <div style={{ fontSize: '14px', color: '#94A3B8' }}>
+                  <div style={{ fontSize: 'calc(14px * var(--font-scale))', color: '#94A3B8' }}>
                     {t.homeVaultSub}
                   </div>
                 </div>
@@ -573,7 +573,7 @@ export default function HomePage({
                   color: '#86EFAC',
                   borderRadius: '10px',
                   padding: '8px 14px',
-                  fontSize: '13px',
+                  fontSize: 'calc(13px * var(--font-scale))',
                   fontWeight: '700',
                   textAlign: 'center'
                 }}>
@@ -587,10 +587,10 @@ export default function HomePage({
         {/* Three Dedicated Role Portals Section */}
         <section>
           <div style={{ marginBottom: '22px' }}>
-            <h2 style={{ margin: '0 0 6px', fontSize: 'clamp(22px, 3vw, 30px)', fontWeight: '800', color: 'white' }}>
+            <h2 style={{ margin: '0 0 6px', fontSize: 'calc(clamp(22px, 3vw, 30px) * var(--font-scale))', fontWeight: '800', color: 'white' }}>
               {t.homeRolesSectionTitle}
             </h2>
-            <p style={{ margin: 0, fontSize: '16px', color: '#94A3B8' }}>
+            <p style={{ margin: 0, fontSize: 'calc(16px * var(--font-scale))', color: '#94A3B8' }}>
               {t.homeRolesSectionSub}
             </p>
           </div>
@@ -616,23 +616,23 @@ export default function HomePage({
               >
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <span style={{ fontSize: '36px' }}>{card.icon}</span>
+                    <span style={{ fontSize: 'calc(36px * var(--font-scale))' }}>{card.icon}</span>
                     <span style={{
                       backgroundColor: card.pillBg,
                       border: `1px solid ${card.pillBorder}`,
                       color: card.accent,
                       padding: '4px 12px',
                       borderRadius: '999px',
-                      fontSize: '12px',
+                      fontSize: 'calc(12px * var(--font-scale))',
                       fontWeight: '800'
                     }}>
                       ID: {card.demoId}
                     </span>
                   </div>
-                  <h3 style={{ margin: '0 0 8px', fontSize: '21px', fontWeight: '800', color: 'white' }}>
+                  <h3 style={{ margin: '0 0 8px', fontSize: 'calc(21px * var(--font-scale))', fontWeight: '800', color: 'white' }}>
                     {card.title}
                   </h3>
-                  <p style={{ margin: 0, fontSize: '14px', color: '#CBD5E1', lineHeight: 1.55 }}>
+                  <p style={{ margin: 0, fontSize: 'calc(14px * var(--font-scale))', color: '#CBD5E1', lineHeight: 1.55 }}>
                     {card.desc}
                   </p>
                 </div>
@@ -650,7 +650,7 @@ export default function HomePage({
                       border: 'none',
                       borderRadius: '12px',
                       padding: '10px 14px',
-                      fontSize: '14px',
+                      fontSize: 'calc(14px * var(--font-scale))',
                       fontWeight: '800',
                       cursor: 'pointer'
                     }}
@@ -668,7 +668,7 @@ export default function HomePage({
                       border: '1px solid rgba(255,255,255,0.2)',
                       borderRadius: '12px',
                       padding: '10px 14px',
-                      fontSize: '14px',
+                      fontSize: 'calc(14px * var(--font-scale))',
                       fontWeight: '700',
                       cursor: 'pointer'
                     }}

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { sound } from '../utils/audio';
+import { buildSosAlertMsg } from '../utils/alerts';
+import AlertShareBar from './AlertShareBar';
 
-export default function SOSModal({ isOpen, onClose, t, lang, patientLocation }) {
+export default function SOSModal({ isOpen, onClose, t, lang, patientLocation, patientName = 'Patient', emergencyPhone = '' }) {
   const [liveCoords, setLiveCoords] = useState(null);
 
   useEffect(() => {
@@ -70,7 +72,7 @@ export default function SOSModal({ isOpen, onClose, t, lang, patientLocation }) 
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          fontSize: '44px',
+          fontSize: 'calc(44px * var(--font-scale))',
           margin: '0 auto 20px',
           border: '3px solid var(--alert-red)'
         }}>
@@ -78,7 +80,7 @@ export default function SOSModal({ isOpen, onClose, t, lang, patientLocation }) 
         </div>
 
         <h2 style={{
-          fontSize: 'clamp(26px, 4vw, 32px)',
+          fontSize: 'calc(clamp(26px, 4vw, 32px) * var(--font-scale))',
           color: 'var(--alert-red)',
           margin: '0 0 12px',
           fontWeight: '800'
@@ -87,7 +89,7 @@ export default function SOSModal({ isOpen, onClose, t, lang, patientLocation }) 
         </h2>
 
         <p style={{
-          fontSize: 'clamp(18px, 2.5vw, 22px)',
+          fontSize: 'calc(clamp(18px, 2.5vw, 22px) * var(--font-scale))',
           color: 'var(--text-dark)',
           lineHeight: '1.6',
           marginBottom: '24px'
@@ -118,16 +120,35 @@ export default function SOSModal({ isOpen, onClose, t, lang, patientLocation }) 
                 href={mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ color: '#0288D1', fontWeight: '800', fontSize: '13px', textDecoration: 'underline' }}
+                style={{ color: '#0288D1', fontWeight: '800', fontSize: 'calc(13px * var(--font-scale))', textDecoration: 'underline' }}
               >
                 {lat.toFixed(4)}, {lng.toFixed(4)} ↗
               </a>
             ) : (
-              <span style={{ color: 'var(--text-muted)', fontWeight: 'bold', fontSize: '13px' }}>
+              <span style={{ color: 'var(--text-muted)', fontWeight: 'bold', fontSize: 'calc(13px * var(--font-scale))' }}>
                 {lang === 'hi' ? 'GPS अनुमति प्रतीक्षित' : 'Allow GPS to attach pin'}
               </span>
             )}
           </div>
+        </div>
+
+        <div style={{
+          backgroundColor: '#FEF2F2',
+          borderRadius: '16px',
+          padding: '12px 14px',
+          marginBottom: '18px',
+          border: '1px solid #FECACA',
+          textAlign: 'left'
+        }}>
+          <div style={{ fontSize: 'calc(12.5px * var(--font-scale))', fontWeight: '800', color: '#991B1B', marginBottom: '8px' }}>
+            📲 {lang === 'hi' ? 'तुरंत WhatsApp / SMS SOS भेजें:' : 'Send instant WhatsApp / SMS SOS:'}
+          </div>
+          <AlertShareBar
+            phone={emergencyPhone}
+            message={buildSosAlertMsg({ patientName, mapsUrl: mapsUrl || '', lang })}
+            lang={lang}
+            compact
+          />
         </div>
 
         <button
@@ -140,7 +161,7 @@ export default function SOSModal({ isOpen, onClose, t, lang, patientLocation }) 
             backgroundColor: 'var(--alert-red)',
             color: 'white',
             width: '100%',
-            fontSize: '20px'
+            fontSize: 'calc(20px * var(--font-scale))'
           }}
         >
           {t.close}

@@ -395,7 +395,7 @@ export default function AuthPage({
             border: '1px solid rgba(255,255,255,0.25)',
             borderRadius: '12px',
             padding: '10px 18px',
-            fontSize: '15px',
+            fontSize: 'calc(15px * var(--font-scale))',
             fontWeight: '700',
             cursor: 'pointer'
           }}
@@ -415,7 +415,7 @@ export default function AuthPage({
             border: 'none',
             borderRadius: '12px',
             padding: '10px 18px',
-            fontSize: '14px',
+            fontSize: 'calc(14px * var(--font-scale))',
             fontWeight: '800',
             cursor: 'pointer'
           }}
@@ -456,19 +456,19 @@ export default function AuthPage({
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontWeight: '800',
-                fontSize: '20px',
+                fontSize: 'calc(20px * var(--font-scale))',
                 color: '#FBBF24'
               }}>
                 S
               </div>
               <div>
-                <h1 style={{ margin: 0, fontSize: '24px', fontWeight: '800' }}>{t.appName}</h1>
-                <span style={{ fontSize: '13px', color: '#A78BFA' }}>{t.appTagline}</span>
+                <h1 style={{ margin: 0, fontSize: 'calc(24px * var(--font-scale))', fontWeight: '800' }}>{t.appName}</h1>
+                <span style={{ fontSize: 'calc(13px * var(--font-scale))', color: '#A78BFA' }}>{t.appTagline}</span>
               </div>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '18px 0 6px', gap: '8px' }}>
-              <h3 style={{ margin: 0, fontSize: '17px', color: '#FBBF24' }}>
+              <h3 style={{ margin: 0, fontSize: 'calc(17px * var(--font-scale))', color: '#FBBF24' }}>
                 {isDemoUnlocked
                   ? t.authDemoTitle
                   : (lang === 'hi' ? '🔐 डेमो आईडी एक्सेस कोड' : '🔐 Demo IDs Access Code')}
@@ -487,7 +487,7 @@ export default function AuthPage({
                     border: '1px solid rgba(255,255,255,0.25)',
                     borderRadius: '8px',
                     padding: '4px 10px',
-                    fontSize: '12px',
+                    fontSize: 'calc(12px * var(--font-scale))',
                     fontWeight: '700',
                     cursor: 'pointer'
                   }}
@@ -511,7 +511,7 @@ export default function AuthPage({
                   gap: '12px'
                 }}
               >
-                <p style={{ margin: 0, fontSize: '14px', color: '#CBD5E1', lineHeight: 1.55 }}>
+                <p style={{ margin: 0, fontSize: 'calc(14px * var(--font-scale))', color: '#CBD5E1', lineHeight: 1.55 }}>
                   {lang === 'hi'
                     ? 'रोगी, देखभालकर्ता, डॉक्टर और प्रशासक के डेमो आईडी से परीक्षण करने के लिए पहले एक्सेस कोड दर्ज करें।'
                     : 'Enter the evaluator access code first to unlock the 1-click Demo IDs for Patient, Caregiver, Doctor & Admin testing.'}
@@ -533,14 +533,14 @@ export default function AuthPage({
                     border: demoCodeError ? '2px solid #EF4444' : '1.5px solid rgba(167, 139, 250, 0.45)',
                     backgroundColor: 'rgba(15, 10, 32, 0.85)',
                     color: 'white',
-                    fontSize: '15px',
+                    fontSize: 'calc(15px * var(--font-scale))',
                     outline: 'none',
                     letterSpacing: '2px'
                   }}
                 />
 
                 {demoCodeError && (
-                  <div style={{ fontSize: '13px', color: '#FCA5A5', fontWeight: '700' }}>
+                  <div style={{ fontSize: 'calc(13px * var(--font-scale))', color: '#FCA5A5', fontWeight: '700' }}>
                     ⚠️ {lang === 'hi' ? 'गलत एक्सेस कोड! कृपया पुनः प्रयास करें।' : 'Incorrect access code. Please try again.'}
                   </div>
                 )}
@@ -553,7 +553,7 @@ export default function AuthPage({
                     border: 'none',
                     borderRadius: '12px',
                     padding: '11px 16px',
-                    fontSize: '14px',
+                    fontSize: 'calc(14px * var(--font-scale))',
                     fontWeight: '800',
                     cursor: 'pointer'
                   }}
@@ -563,7 +563,7 @@ export default function AuthPage({
               </form>
             ) : (
               <>
-                <p style={{ margin: '0 0 14px', fontSize: '13px', color: '#CBD5E1' }}>
+                <p style={{ margin: '0 0 14px', fontSize: 'calc(13px * var(--font-scale))', color: '#CBD5E1' }}>
                   {lang === 'hi'
                     ? 'सीधे साइन इन करने के लिए किसी भी डेमो खाते पर क्लिक करें:'
                     : 'Click any unlocked demo account below to sign in directly:'}
@@ -599,15 +599,15 @@ export default function AuthPage({
                         }}
                       >
                         <div>
-                          <div style={{ fontWeight: '800', fontSize: '14px', color: badgeColor }}>
+                          <div style={{ fontWeight: '800', fontSize: 'calc(14px * var(--font-scale))', color: badgeColor }}>
                             {u.id} • {u.role.toUpperCase()}
                           </div>
-                          <div style={{ fontSize: '13px', color: '#E2E8F0', marginTop: '2px' }}>
+                          <div style={{ fontSize: 'calc(13px * var(--font-scale))', color: '#E2E8F0', marginTop: '2px' }}>
                             {getDisplayName(u, lang)}
                           </div>
                         </div>
                         <span style={{
-                          fontSize: '12px',
+                          fontSize: 'calc(12px * var(--font-scale))',
                           fontWeight: '700',
                           backgroundColor: 'rgba(255,255,255,0.1)',
                           padding: '4px 10px',
@@ -626,7 +626,7 @@ export default function AuthPage({
           </div>
 
           <div style={{
-            fontSize: '12px',
+            fontSize: 'calc(12px * var(--font-scale))',
             color: '#94A3B8',
             borderTop: '1px solid rgba(255,255,255,0.1)',
             paddingTop: '12px'
@@ -670,7 +670,7 @@ export default function AuthPage({
                 borderRadius: '12px',
                 border: 'none',
                 fontWeight: '800',
-                fontSize: '15px',
+                fontSize: 'calc(15px * var(--font-scale))',
                 cursor: 'pointer',
                 backgroundColor: mode === 'login' ? 'var(--primary-purple)' : 'transparent',
                 color: mode === 'login' ? 'white' : 'var(--text-muted)'
@@ -693,7 +693,7 @@ export default function AuthPage({
                 borderRadius: '12px',
                 border: 'none',
                 fontWeight: '800',
-                fontSize: '15px',
+                fontSize: 'calc(15px * var(--font-scale))',
                 cursor: 'pointer',
                 backgroundColor: mode === 'register' ? 'var(--primary-purple)' : 'transparent',
                 color: mode === 'register' ? 'white' : 'var(--text-muted)'
@@ -705,7 +705,7 @@ export default function AuthPage({
 
           {/* Role Selector */}
           <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', fontWeight: '700', fontSize: '14px', marginBottom: '8px', color: 'var(--primary-purple)' }}>
+            <label style={{ display: 'block', fontWeight: '700', fontSize: 'calc(14px * var(--font-scale))', marginBottom: '8px', color: 'var(--primary-purple)' }}>
               {t.authSelectRole}
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
@@ -732,8 +732,8 @@ export default function AuthPage({
                       gap: '4px'
                     }}
                   >
-                    <span style={{ fontSize: '24px' }}>{r.icon}</span>
-                    <span style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-dark)' }}>
+                    <span style={{ fontSize: 'calc(24px * var(--font-scale))' }}>{r.icon}</span>
+                    <span style={{ fontSize: 'calc(13px * var(--font-scale))', fontWeight: '800', color: 'var(--text-dark)' }}>
                       {r.label}
                     </span>
                   </button>
@@ -752,13 +752,13 @@ export default function AuthPage({
                 borderRadius: '16px',
                 border: '2px solid #E89C19'
               }}>
-                <div style={{ fontSize: '12px', fontWeight: '800', color: '#FBBF24', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: 'calc(12px * var(--font-scale))', fontWeight: '800', color: '#FBBF24', textTransform: 'uppercase' }}>
                   👑 {lang === 'hi' ? 'सुपर एडमिन मुख्य पोर्टल' : 'Super Admin Main Portal'}
                 </div>
-                <div style={{ fontSize: '20px', fontWeight: '800', marginTop: '2px' }}>
-                  Divya H K <span style={{ fontSize: '13px', color: '#E2E8F0' }}>({superAdminStatus.id})</span>
+                <div style={{ fontSize: 'calc(20px * var(--font-scale))', fontWeight: '800', marginTop: '2px' }}>
+                  Divya H K <span style={{ fontSize: 'calc(13px * var(--font-scale))', color: '#E2E8F0' }}>({superAdminStatus.id})</span>
                 </div>
-                <div style={{ fontSize: '12px', color: '#CBD5E1', marginTop: '4px' }}>
+                <div style={{ fontSize: 'calc(12px * var(--font-scale))', color: '#CBD5E1', marginTop: '4px' }}>
                   {lang === 'hi'
                     ? 'केवल Divya H K के लिए आरक्षित — ईमेल सत्यापन (OTP) से अपना पासवर्ड बनाएं या बदलें।'
                     : 'Reserved owner account — verify your Mail ID via OTP to create or reset your password.'}
@@ -768,7 +768,7 @@ export default function AuthPage({
               {superStep === 'form' ? (
                 <>
                   <div>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                    <label style={{ display: 'block', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', marginBottom: '5px' }}>
                       {lang === 'hi' ? 'एडमिन अनुमति कोड' : 'Admin Authorization Code'} <span style={{ color: '#DC2626' }}>*</span>
                     </label>
                     <input
@@ -781,7 +781,7 @@ export default function AuthPage({
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                    <label style={{ display: 'block', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', marginBottom: '5px' }}>
                       {lang === 'hi' ? 'आपकी Gmail / ईमेल आईडी' : 'Your Mail ID (Gmail)'} <span style={{ color: '#DC2626' }}>*</span>
                     </label>
                     <input
@@ -796,13 +796,13 @@ export default function AuthPage({
                 </>
               ) : (
                 <div style={{ backgroundColor: '#F5F2FA', border: '2px solid var(--primary-purple-light)', borderRadius: '16px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div style={{ fontSize: '13px', color: 'var(--text-dark)' }}>
+                  <div style={{ fontSize: 'calc(13px * var(--font-scale))', color: 'var(--text-dark)' }}>
                     {lang === 'hi'
                       ? `${SENDER_GMAIL} से ${superEmail} पर 6-अंकों का सत्यापन कोड भेजा गया है। कृपया अपना Gmail इनबॉक्स (या Spam फ़ोल्डर) जांचें।`
                       : `We sent a 6-digit verification code from ${SENDER_GMAIL} to ${superEmail}. Please check your Gmail inbox (and Spam folder).`}
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '4px' }}>
+                    <label style={{ display: 'block', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', marginBottom: '4px' }}>
                       {lang === 'hi' ? '6-अंकों का OTP कोड' : '6-Digit Verification Code'} <span style={{ color: '#DC2626' }}>*</span>
                     </label>
                     <input
@@ -812,11 +812,11 @@ export default function AuthPage({
                       value={superOtp}
                       onChange={(e) => setSuperOtp(e.target.value.replace(/\D/g, ''))}
                       placeholder="000000"
-                      style={{ ...inputStyle, textAlign: 'center', fontSize: '20px', fontWeight: '800', letterSpacing: '6px' }}
+                      style={{ ...inputStyle, textAlign: 'center', fontSize: 'calc(20px * var(--font-scale))', fontWeight: '800', letterSpacing: '6px' }}
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '4px' }}>
+                    <label style={{ display: 'block', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', marginBottom: '4px' }}>
                       {lang === 'hi' ? 'नया पासवर्ड बनाएं' : 'Create Super Admin Password'} <span style={{ color: '#DC2626' }}>*</span>
                     </label>
                     <input
@@ -830,7 +830,7 @@ export default function AuthPage({
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '4px' }}>
+                    <label style={{ display: 'block', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', marginBottom: '4px' }}>
                       {lang === 'hi' ? 'पासवर्ड की पुष्टि करें' : 'Confirm Password'} <span style={{ color: '#DC2626' }}>*</span>
                     </label>
                     <input
@@ -853,7 +853,7 @@ export default function AuthPage({
                         setErrorMsg('');
                         setResendNotice('');
                       }}
-                      style={{ background: 'none', border: 'none', color: 'var(--primary-purple)', fontWeight: '700', fontSize: '13px', cursor: 'pointer' }}
+                      style={{ background: 'none', border: 'none', color: 'var(--primary-purple)', fontWeight: '700', fontSize: 'calc(13px * var(--font-scale))', cursor: 'pointer' }}
                     >
                       ◀ {lang === 'hi' ? 'ईमेल / कोड बदलें' : 'Edit Mail / Code'}
                     </button>
@@ -861,7 +861,7 @@ export default function AuthPage({
                       type="button"
                       disabled={isSendingOtp}
                       onClick={() => triggerSuperAdminOtp(true)}
-                      style={{ background: 'none', border: 'none', color: '#B45309', fontWeight: '800', fontSize: '13px', cursor: 'pointer' }}
+                      style={{ background: 'none', border: 'none', color: '#B45309', fontWeight: '800', fontSize: 'calc(13px * var(--font-scale))', cursor: 'pointer' }}
                     >
                       🔄 {isSendingOtp
                         ? (lang === 'hi' ? 'भेजा जा रहा है...' : 'Resending...')
@@ -872,13 +872,13 @@ export default function AuthPage({
               )}
 
               {resendNotice && (
-                <div style={{ backgroundColor: '#DCFCE7', color: '#166534', border: '1px solid #86EFAC', borderRadius: '12px', padding: '10px 14px', fontSize: '13px', fontWeight: '700' }}>
+                <div style={{ backgroundColor: '#DCFCE7', color: '#166534', border: '1px solid #86EFAC', borderRadius: '12px', padding: '10px 14px', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700' }}>
                   {resendNotice}
                 </div>
               )}
 
               {errorMsg && (
-                <div style={{ backgroundColor: 'var(--alert-red-soft)', color: 'var(--alert-red)', border: '1px solid var(--alert-red)', borderRadius: '12px', padding: '10px 14px', fontSize: '14px', fontWeight: '700', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ backgroundColor: 'var(--alert-red-soft)', color: 'var(--alert-red)', border: '1px solid var(--alert-red)', borderRadius: '12px', padding: '10px 14px', fontSize: 'calc(14px * var(--font-scale))', fontWeight: '700', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                   <span>⚠️ {errorMsg}</span>
                   {superStep === 'verify' && (
                     <button
@@ -891,7 +891,7 @@ export default function AuthPage({
                         border: '1.5px solid #F59E0B',
                         borderRadius: '8px',
                         padding: '5px 12px',
-                        fontSize: '12px',
+                        fontSize: 'calc(12px * var(--font-scale))',
                         fontWeight: '800',
                         cursor: 'pointer'
                       }}
@@ -906,7 +906,7 @@ export default function AuthPage({
                 type="submit"
                 disabled={isSendingOtp}
                 className="elder-btn"
-                style={{ backgroundColor: '#FBC02D', color: '#1A152E', width: '100%', fontSize: '16px' }}
+                style={{ backgroundColor: '#FBC02D', color: '#1A152E', width: '100%', fontSize: 'calc(16px * var(--font-scale))' }}
               >
                 {superStep === 'form'
                   ? (isSendingOtp ? (lang === 'hi' ? 'कोड भेजा जा रहा है...' : 'Sending Code...') : (lang === 'hi' ? 'Gmail पर OTP कोड भेजें ➡️' : 'Send Mail Verification Code ➡️'))
@@ -922,7 +922,7 @@ export default function AuthPage({
                   clearPendingOtp();
                   setErrorMsg('');
                 }}
-                style={{ background: 'none', border: 'none', color: 'var(--primary-purple)', fontWeight: '700', fontSize: '13px', cursor: 'pointer' }}
+                style={{ background: 'none', border: 'none', color: 'var(--primary-purple)', fontWeight: '700', fontSize: 'calc(13px * var(--font-scale))', cursor: 'pointer' }}
               >
                 ◀ {lang === 'hi' ? 'सामान्य एडमिन लॉगिन पर वापस जाएं' : 'Back to Standard Admin Login'}
               </button>
@@ -940,18 +940,18 @@ export default function AuthPage({
                 gap: '8px'
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-                  <strong style={{ color: '#92400E', fontSize: '14px' }}>
+                  <strong style={{ color: '#92400E', fontSize: 'calc(14px * var(--font-scale))' }}>
                     👑 {lang === 'hi' ? 'मुख्य सुपर एडमिन: Divya H K' : 'Super Admin Portal: Divya H K'} ({superAdminStatus.id})
                   </strong>
                   <span className="tag-badge" style={{
                     backgroundColor: '#EDE9FE',
                     color: 'var(--primary-purple)',
-                    fontSize: '11px'
+                    fontSize: 'calc(11px * var(--font-scale))'
                   }}>
                     {lang === 'hi' ? 'एक बार सेटअप' : 'One-Time Setup'}
                   </span>
                 </div>
-                <div style={{ fontSize: '12px', color: '#78350F' }}>
+                <div style={{ fontSize: 'calc(12px * var(--font-scale))', color: '#78350F' }}>
                   {lang === 'hi'
                     ? 'पहली बार अपना मुख्य पोर्टल पासवर्ड बनाने के लिए ईमेल सत्यापन पूरा करें (यह केवल एक बार होगा)।'
                     : 'One-time setup: verify your Mail ID with OTP to create your fixed Super Admin password.'}
@@ -971,7 +971,7 @@ export default function AuthPage({
                     borderRadius: '10px',
                     padding: '9px 14px',
                     fontWeight: '800',
-                    fontSize: '13px',
+                    fontSize: 'calc(13px * var(--font-scale))',
                     cursor: 'pointer'
                   }}
                 >
@@ -989,7 +989,7 @@ export default function AuthPage({
                     borderRadius: '14px',
                     padding: '14px'
                   }}>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '800', color: '#92400E', marginBottom: '6px' }}>
+                    <label style={{ display: 'block', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '800', color: '#92400E', marginBottom: '6px' }}>
                       🛡️ {lang === 'hi' ? 'एडमिन अनुमति कोड (Admin Permission Code)' : 'Admin Registration Permission Code'} <span style={{ color: '#DC2626' }}>*</span>
                     </label>
                     <input
@@ -1000,7 +1000,7 @@ export default function AuthPage({
                       placeholder={lang === 'hi' ? 'सुपर एडमिन अनुमति कोड दर्ज करें' : 'Enter Super Admin permission code'}
                       style={inputStyle}
                     />
-                    <div style={{ fontSize: '11px', color: '#78350F', marginTop: '6px' }}>
+                    <div style={{ fontSize: 'calc(11px * var(--font-scale))', color: '#78350F', marginTop: '6px' }}>
                       {lang === 'hi'
                         ? 'ईमेल सत्यापन से पहले मुख्य एडमिन (Divya H K) का अनुमति कोड आवश्यक है। सुपर एडमिन पंजीकरण सार्वजनिक रूप से बंद है।'
                         : 'Requires Super Admin authorization code before email OTP verification. Super Admin cannot be registered publicly.'}
@@ -1008,7 +1008,7 @@ export default function AuthPage({
                   </div>
                 )}
                 <div>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                  <label style={{ display: 'block', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', marginBottom: '5px' }}>
                     {t.authNameLabel} <span style={{ color: '#DC2626' }}>*</span>
                   </label>
                   <input
@@ -1022,7 +1022,7 @@ export default function AuthPage({
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                  <label style={{ display: 'block', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', marginBottom: '5px' }}>
                     {t.authEmailLabel} <span style={{ color: '#DC2626' }}>*</span>
                   </label>
                   <input
@@ -1037,7 +1037,7 @@ export default function AuthPage({
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                    <label style={{ display: 'block', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', marginBottom: '5px' }}>
                       {lang === 'hi' ? 'आयु (Age)' : 'Age'} <span style={{ color: '#DC2626' }}>*</span>
                     </label>
                     <input
@@ -1052,7 +1052,7 @@ export default function AuthPage({
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                    <label style={{ display: 'block', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', marginBottom: '5px' }}>
                       {lang === 'hi' ? 'रक्त समूह (Blood Group)' : 'Blood Group'} <span style={{ color: '#DC2626' }}>*</span>
                     </label>
                     <select
@@ -1069,7 +1069,7 @@ export default function AuthPage({
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                    <label style={{ display: 'block', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', marginBottom: '5px' }}>
                       {lang === 'hi' ? 'संपर्क फ़ोन' : 'Contact Phone'} <span style={{ color: '#DC2626' }}>*</span>
                     </label>
                     <input
@@ -1082,7 +1082,7 @@ export default function AuthPage({
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                    <label style={{ display: 'block', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', marginBottom: '5px' }}>
                       {lang === 'hi' ? 'व्यवसाय (Occupation)' : 'Occupation'}{' '}
                       {role === 'doctor' && <span style={{ color: '#DC2626' }}>*</span>}
                     </label>
@@ -1099,7 +1099,7 @@ export default function AuthPage({
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                    <label style={{ display: 'block', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', marginBottom: '5px' }}>
                       {lang === 'hi' ? 'आपातकालीन संपर्क नाम' : 'Emergency Contact Name'} <span style={{ color: '#DC2626' }}>*</span>
                     </label>
                     <input
@@ -1112,7 +1112,7 @@ export default function AuthPage({
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                    <label style={{ display: 'block', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', marginBottom: '5px' }}>
                       {lang === 'hi' ? 'आपातकालीन संपर्क फ़ोन' : 'Emergency Contact Phone'} <span style={{ color: '#DC2626' }}>*</span>
                     </label>
                     <input
@@ -1139,10 +1139,10 @@ export default function AuthPage({
                 gap: '14px'
               }}>
                 <div>
-                  <div style={{ fontSize: '15px', fontWeight: '800', color: 'var(--primary-purple)', marginBottom: '4px' }}>
+                  <div style={{ fontSize: 'calc(15px * var(--font-scale))', fontWeight: '800', color: 'var(--primary-purple)', marginBottom: '4px' }}>
                     📧 {lang === 'hi' ? 'Gmail / ईमेल सत्यापन कोड दर्ज करें' : 'Verify Your Mail ID'}
                   </div>
-                  <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                  <p style={{ margin: 0, fontSize: 'calc(13px * var(--font-scale))', color: 'var(--text-muted)', lineHeight: 1.5 }}>
                     {lang === 'hi'
                       ? `हमने ${SENDER_GMAIL || 'SmritiCare'} से ${email} पर 6-अंकों का सत्यापन कोड भेजा है। कृपया अपना Gmail इनबॉक्स (या Spam फ़ोल्डर) जांचें।`
                       : `We sent a 6-digit verification code${SENDER_GMAIL ? ` from ${SENDER_GMAIL}` : ''} to ${email}. Please check your Gmail inbox (and Spam folder).`}
@@ -1150,7 +1150,7 @@ export default function AuthPage({
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '6px' }}>
+                  <label style={{ display: 'block', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', marginBottom: '6px' }}>
                     {lang === 'hi' ? '6-अंकों का सत्यापन कोड' : '6-Digit Verification Code'} <span style={{ color: '#DC2626' }}>*</span>
                   </label>
                   <input
@@ -1163,7 +1163,7 @@ export default function AuthPage({
                     style={{
                       ...inputStyle,
                       textAlign: 'center',
-                      fontSize: '24px',
+                      fontSize: 'calc(24px * var(--font-scale))',
                       fontWeight: '800',
                       letterSpacing: '8px'
                     }}
@@ -1179,7 +1179,7 @@ export default function AuthPage({
                       setRegStep('form');
                       setErrorMsg('');
                     }}
-                    style={{ background: 'none', border: 'none', color: 'var(--primary-purple)', fontWeight: '700', fontSize: '13px', cursor: 'pointer' }}
+                    style={{ background: 'none', border: 'none', color: 'var(--primary-purple)', fontWeight: '700', fontSize: 'calc(13px * var(--font-scale))', cursor: 'pointer' }}
                   >
                     ◀ {lang === 'hi' ? 'ईमेल / विवरण बदलें' : 'Edit Email / Details'}
                   </button>
@@ -1187,7 +1187,7 @@ export default function AuthPage({
                     type="button"
                     disabled={isSendingOtp}
                     onClick={() => triggerSendOtp(true)}
-                    style={{ background: 'none', border: 'none', color: '#B45309', fontWeight: '800', fontSize: '13px', cursor: 'pointer' }}
+                    style={{ background: 'none', border: 'none', color: '#B45309', fontWeight: '800', fontSize: 'calc(13px * var(--font-scale))', cursor: 'pointer' }}
                   >
                     🔄 {isSendingOtp ? (lang === 'hi' ? 'भेज रहे हैं...' : 'Resending...') : (lang === 'hi' ? 'कोड पुनः भेजें' : 'Resend Code')}
                   </button>
@@ -1196,14 +1196,14 @@ export default function AuthPage({
             )}
 
             {mode === 'register' && regStep === 'verify' && resendNotice && (
-              <div style={{ backgroundColor: '#DCFCE7', color: '#166534', border: '1px solid #86EFAC', borderRadius: '12px', padding: '10px 14px', fontSize: '13px', fontWeight: '700' }}>
+              <div style={{ backgroundColor: '#DCFCE7', color: '#166534', border: '1px solid #86EFAC', borderRadius: '12px', padding: '10px 14px', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700' }}>
                 {resendNotice}
               </div>
             )}
 
             {mode === 'login' && (
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                <label style={{ display: 'block', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', marginBottom: '5px' }}>
                   {t.authIdentifierLabel}
                 </label>
                 <input
@@ -1219,7 +1219,7 @@ export default function AuthPage({
 
             {(mode === 'login' || (mode === 'register' && regStep === 'form')) && (
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '5px' }}>
+                <label style={{ display: 'block', fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', marginBottom: '5px' }}>
                   {t.authPasswordLabel} {mode === 'register' && <span style={{ color: '#DC2626' }}>*</span>}
                 </label>
                 <input
@@ -1240,7 +1240,7 @@ export default function AuthPage({
                 border: '1px solid var(--alert-red)',
                 borderRadius: '12px',
                 padding: '10px 14px',
-                fontSize: '14px',
+                fontSize: 'calc(14px * var(--font-scale))',
                 fontWeight: '700',
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -1260,7 +1260,7 @@ export default function AuthPage({
                       border: '1.5px solid #F59E0B',
                       borderRadius: '8px',
                       padding: '5px 12px',
-                      fontSize: '12px',
+                      fontSize: 'calc(12px * var(--font-scale))',
                       fontWeight: '800',
                       cursor: 'pointer'
                     }}
@@ -1280,7 +1280,7 @@ export default function AuthPage({
                 color: 'var(--text-dark)',
                 width: '100%',
                 marginTop: '6px',
-                fontSize: '17px'
+                fontSize: 'calc(17px * var(--font-scale))'
               }}
             >
               {mode === 'login'
@@ -1304,7 +1304,7 @@ const inputStyle = {
   padding: '12px 14px',
   borderRadius: '12px',
   border: '2px solid #E2E8F0',
-  fontSize: '15px',
+  fontSize: 'calc(15px * var(--font-scale))',
   outline: 'none',
   fontFamily: 'inherit'
 };

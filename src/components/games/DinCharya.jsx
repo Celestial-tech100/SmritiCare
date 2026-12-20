@@ -77,13 +77,13 @@ export default function DinCharya({ t, lang, onEndGame, onWinGame }) {
             color: 'var(--text-dark)',
             border: '2px solid #E0E0E0',
             padding: '10px 18px',
-            fontSize: '16px'
+            fontSize: 'calc(16px * var(--font-scale))'
           }}
         >
           ◀ {t.endGame}
         </button>
 
-        <span style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--primary-purple)' }}>
+        <span style={{ fontSize: 'calc(18px * var(--font-scale))', fontWeight: 'bold', color: 'var(--primary-purple)' }}>
           🌅 {lang === 'hi' ? '1. दिनचर्या क्रम (शुरुआती)' : '1. Sequence Order (Beginner)'}
         </span>
       </div>
@@ -98,13 +98,13 @@ export default function DinCharya({ t, lang, onEndGame, onWinGame }) {
         textAlign: 'center'
       }}>
         <h2 style={{
-          fontSize: 'clamp(24px, 3.5vw, 30px)',
+          fontSize: 'calc(clamp(24px, 3.5vw, 30px) * var(--font-scale))',
           color: 'var(--primary-purple)',
           margin: '0 0 10px'
         }}>
           {t.sequenceTitle}
         </h2>
-        <p style={{ color: 'var(--text-muted)', fontSize: '18px', margin: '0 0 28px' }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: 'calc(18px * var(--font-scale))', margin: '0 0 28px' }}>
           {lang === 'hi' 
             ? 'किसी भी दो कार्ड को छूकर उनकी जगह आपस में बदलें और सही सुबह का क्रम बनाएं (1 से 4):' 
             : 'Tap any two cards to swap their positions into correct morning sequence (1 to 4):'}
@@ -144,7 +144,7 @@ export default function DinCharya({ t, lang, onEndGame, onWinGame }) {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '20px',
+                  fontSize: 'calc(20px * var(--font-scale))',
                   fontWeight: 'bold',
                   flexShrink: 0
                 }}>
@@ -152,7 +152,7 @@ export default function DinCharya({ t, lang, onEndGame, onWinGame }) {
                 </div>
 
                 <div style={{
-                  fontSize: 'clamp(18px, 2.5vw, 24px)',
+                  fontSize: 'calc(clamp(18px, 2.5vw, 24px) * var(--font-scale))',
                   fontWeight: '600',
                   color: 'var(--text-dark)',
                   flex: 1,
@@ -162,7 +162,7 @@ export default function DinCharya({ t, lang, onEndGame, onWinGame }) {
                 </div>
 
                 {isSelected && (
-                  <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--accent-gold)' }}>
+                  <span style={{ fontSize: 'calc(14px * var(--font-scale))', fontWeight: 'bold', color: 'var(--accent-gold)' }}>
                     {lang === 'hi' ? 'बदलने के लिए दूसरा चुनें' : 'Tap another to swap'}
                   </span>
                 )}
@@ -178,7 +178,7 @@ export default function DinCharya({ t, lang, onEndGame, onWinGame }) {
             borderRadius: '14px',
             backgroundColor: isSuccess ? 'var(--success-green-light)' : 'var(--alert-red-soft)',
             color: isSuccess ? 'var(--success-green)' : 'var(--alert-red)',
-            fontSize: '20px',
+            fontSize: 'calc(20px * var(--font-scale))',
             fontWeight: 'bold',
             marginBottom: '24px'
           }}>
@@ -195,7 +195,7 @@ export default function DinCharya({ t, lang, onEndGame, onWinGame }) {
               style={{
                 backgroundColor: 'var(--accent-gold)',
                 color: 'var(--text-dark)',
-                fontSize: '20px',
+                fontSize: 'calc(20px * var(--font-scale))',
                 padding: '16px 36px'
               }}
             >
@@ -211,7 +211,7 @@ export default function DinCharya({ t, lang, onEndGame, onWinGame }) {
               style={{
                 backgroundColor: 'var(--primary-purple)',
                 color: 'white',
-                fontSize: '20px',
+                fontSize: 'calc(20px * var(--font-scale))',
                 padding: '16px 36px'
               }}
             >

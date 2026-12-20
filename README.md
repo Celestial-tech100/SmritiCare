@@ -4,7 +4,7 @@
 
 **An AI-Assisted Cognitive Gaming, Routine Management & Remote Care Platform for Elderly Dementia Patients in North India.**
 
-[![SIH 2026](https://img.shields.io/badge/Smart%20India%20Hackathon-2026-FBC02D?style=for-the-badge&logo=trophy&logoColor=1A152E)](https://github.com/Celestial-tech100/SmritiCare)
+[![Copyright](https://img.shields.io/badge/Copyright-%C2%A9%202026%20Divya%20H%20Kishore-FBC02D?style=for-the-badge)](./LICENSE)
 [![React 19](https://img.shields.io/badge/React-19-512DA8?style=for-the-badge&logo=react&logoColor=white)](https://react.dev)
 [![Vite 8](https://img.shields.io/badge/Vite-8-7450C8?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev)
 [![MongoDB Atlas](https://img.shields.io/badge/MongoDB-Atlas-2E7D32?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/atlas)
@@ -12,20 +12,17 @@
 [![Bilingual](https://img.shields.io/badge/Language-English%20%7C%20%E0%A4%B9%E0%A4%BF%E0%A4%82%E0%A4%A6%E0%A5%80-FBC02D?style=for-the-badge)](https://github.com/Celestial-tech100/SmritiCare)
 [![Security](https://img.shields.io/badge/Security-Hardened%20%26%20Rate--Limited-C62828?style=for-the-badge&logo=shield&logoColor=white)](https://github.com/Celestial-tech100/SmritiCare)
 
-*Built for **Smart India Hackathon (SIH) 2026** — connecting **Patients**, **Caregivers**, **Doctors**, and **Administrators** in one accessible, calm, senior-first web platform.*
+*Created and published by **Divya H Kishore** — connecting **Patients**, **Caregivers**, **Doctors**, and **Administrators** in one accessible, calm, senior-first web platform.*
 
 </div>
 
 ---
 
 ## 🖼️ Screenshots
-*(Save real screenshots from your running app into `docs/images/` as `homepage.png`, `patient-dashboard.png`, and `caregiver-portal.png` to display them here automatically!)*
 
-<!--
-| 🏠 Homepage & Role Portals | 🧓 Patient Dashboard | 🤝 Caregiver & Doctor View |
+| 🏠 Homepage & Role Portals | 🧓 Patient Dashboard | 🤝 Caregiver Dashboard |
 | :---: | :---: | :---: |
-| ![Homepage](./docs/images/homepage.png) | ![Patient Dashboard](./docs/images/patient-dashboard.png) | ![Caregiver Portal](./docs/images/caregiver-portal.png) |
--->
+| ![Homepage](./docs/images/Homepage.png) | ![Patient Dashboard](./docs/images/Patient-Dashboard.png) | ![Caregiver Dashboard](./docs/images/Caregiver-Dashboard%20glimpse.png) |
 
 ---
 
@@ -101,7 +98,7 @@
 2. **Configure environment variables:**
    Create a local `.env` file *(git-ignored — never commit it to GitHub)*:
    ```env
-   VITE_DEMO_ACCESS_CODE=SIH2026
+   VITE_DEMO_ACCESS_CODE=YOUR_DEMO_CODE
    VITE_CAREGIVER_PIN=1234
    VITE_OTP_API_URL=/api/send-otp
 
@@ -140,6 +137,8 @@ Set these **Environment Variables** in **Netlify → Site configuration → Envi
 
 <div align="center">
 
-Made with ❤️ for Elderly Care & Family Caregivers • **SmritiCare — DIVYA** 🪔
+Made with ❤️ for Elderly Care & Family Caregivers • **SmritiCare** 🪔
+
+© 2026 **Divya H Kishore**. All Rights Reserved. See [LICENSE](./LICENSE) for details.
 
 </div>

@@ -89,7 +89,7 @@ export default function ProfilePage({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: '38px'
+            fontSize: 'calc(38px * var(--font-scale))'
           }}>
             {meta.icon}
           </div>
@@ -105,10 +105,10 @@ export default function ProfilePage({
                 🩸 {lang === 'hi' ? 'रक्त समूह' : 'Blood Group'}: {user.bloodGroup || 'Not set'}
               </span>
             </div>
-            <h2 style={{ margin: '0 0 4px', fontSize: 'clamp(22px, 3vw, 30px)', fontWeight: '800' }}>
+            <h2 style={{ margin: '0 0 4px', fontSize: 'calc(clamp(22px, 3vw, 30px) * var(--font-scale))', fontWeight: '800' }}>
               {user.name}
             </h2>
-            <p style={{ margin: 0, color: '#CBD5E1', fontSize: '15px' }}>
+            <p style={{ margin: 0, color: '#CBD5E1', fontSize: 'calc(15px * var(--font-scale))' }}>
               {user.occupation || (user.isSuperAdmin ? 'Super Administrator' : '—')} • {user.age ? `${user.age} ${lang === 'hi' ? 'वर्ष' : 'yrs'}` : (lang === 'hi' ? 'आयु सेट नहीं' : 'Age not filled')} • {user.city || '—'}
             </p>
           </div>
@@ -125,7 +125,7 @@ export default function ProfilePage({
             style={{
               backgroundColor: '#E89C19',
               color: '#170E2E',
-              fontSize: '14px',
+              fontSize: 'calc(14px * var(--font-scale))',
               padding: '10px 18px',
               minHeight: '44px'
             }}
@@ -145,7 +145,7 @@ export default function ProfilePage({
               backgroundColor: 'rgba(255,255,255,0.14)',
               color: 'white',
               border: '1px solid rgba(255,255,255,0.35)',
-              fontSize: '14px',
+              fontSize: 'calc(14px * var(--font-scale))',
               padding: '10px 18px',
               minHeight: '44px'
             }}
@@ -260,7 +260,7 @@ export default function ProfilePage({
           flexDirection: 'column',
           gap: '18px'
         }}>
-          <h3 style={{ margin: 0, color: 'var(--primary-purple)', fontSize: '20px' }}>
+          <h3 style={{ margin: 0, color: 'var(--primary-purple)', fontSize: 'calc(20px * var(--font-scale))' }}>
             ✏️ {lang === 'hi' ? 'अपनी प्रोफ़ाइल जानकारी अपडेट करें' : 'Update Profile Information'}
           </h3>
 
@@ -431,8 +431,8 @@ export default function ProfilePage({
 function InfoRow({ label, value, highlight }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '10px 0', borderBottom: '1px solid #F1F5F9', gap: '12px' }}>
-      <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-muted)' }}>{label}</span>
-      <span style={{ fontSize: '14px', fontWeight: highlight ? '800' : '600', color: highlight ? '#B91C1C' : 'var(--text-dark)', textAlign: 'right' }}>
+      <span style={{ fontSize: 'calc(13px * var(--font-scale))', fontWeight: '700', color: 'var(--text-muted)' }}>{label}</span>
+      <span style={{ fontSize: 'calc(14px * var(--font-scale))', fontWeight: highlight ? '800' : '600', color: highlight ? '#B91C1C' : 'var(--text-dark)', textAlign: 'right' }}>
         {value}
       </span>
     </div>
@@ -449,14 +449,14 @@ const cardStyle = {
 
 const cardTitleStyle = {
   margin: '0 0 14px',
-  fontSize: '18px',
+  fontSize: 'calc(18px * var(--font-scale))',
   color: 'var(--primary-purple)',
   fontWeight: '800'
 };
 
 const labelStyle = {
   display: 'block',
-  fontSize: '13px',
+  fontSize: 'calc(13px * var(--font-scale))',
   fontWeight: '700',
   marginBottom: '5px',
   color: 'var(--text-dark)'
@@ -467,6 +467,6 @@ const inputStyle = {
   padding: '10px 12px',
   borderRadius: '12px',
   border: '1.5px solid #CBD5E1',
-  fontSize: '14px',
+  fontSize: 'calc(14px * var(--font-scale))',
   fontFamily: 'inherit'
 };
