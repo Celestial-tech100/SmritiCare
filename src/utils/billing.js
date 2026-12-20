@@ -283,3 +283,121 @@ export function updateConsultationStatus(consultId, status) {
   const updated = getConsultations().map((c) => (c.id === consultId ? { ...c, status } : c));
   return saveConsultations(updated);
 }
+
+// ---------- Super Admin Dynamic Care Plans & Consultation Types ----------
+
+const CARE_PLANS_KEY = 'smriticare_care_plans_v1';
+const CONSULT_TYPES_KEY = 'smriticare_consult_types_v1';
+
+export const DEFAULT_CONSULTATION_TYPES = [
+  { id: 'ctype-neuro', nameEn: 'Neuro-Geriatrics Consultation', nameHi: 'न्यूरो-वृद्धावस्था परामर्श', fee: 800, duration: '30 mins' },
+  { id: 'ctype-followup', nameEn: 'Memory & Cognitive Follow-up', nameHi: 'स्मृति फॉलो-अप परामर्श', fee: 500, duration: '15 mins' },
+  { id: 'ctype-home', nameEn: 'Home Geriatric Assessment', nameHi: 'होम विज़िट मूल्यांकन', fee: 1200, duration: '45 mins' }
+];
+
+export function getCarePlans() {
+  const stored = readLocalJSON(CARE_PLANS_KEY, null);
+  if (Array.isArray(stored) && stored.length > 0) return stored;
+  return CARE_PLANS;
+}
+
+export function upsertCarePlan(planData) {
+  const current = getCarePlans();
+  const cleanPrice = Math.max(0, Number(planData.price) || 0);
+  const featuresEn = Array.isArray(planData.featuresEn)
+    ? planData.featuresEn
+    : String(planData.featuresEn || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const featuresHi = Array.isArray(planData.featuresHi) && planData.featuresHi.length > 0
+    ? planData.featuresHi
+    : featuresEn;
+
+  const existingIdx = current.findIndex((p) => p.id === planData.id);
+  let next;
+  if (existingIdx >= 0) {
+    next = current.map((p, i) => (
+      i === existingIdx
+        ? {
+            ...p,
+            nameEn: String(planData.nameEn || p.nameEn).trim(),
+            nameHi: String(planData.nameHi || planData.nameEn || p.nameHi).trim(),
+            price: cleanPrice,
+            badgeEn: String(planData.badgeEn ?? p.badgeEn).trim() || 'Care Plan',
+            badgeHi: String(planData.badgeHi ?? planData.badgeEn ?? p.badgeHi).trim() || 'योजना',
+            featuresEn: featuresEn.length ? featuresEn : p.featuresEn,
+            featuresHi: featuresHi.length ? featuresHi : p.featuresHi
+          }
+        : p
+    ));
+  } else {
+    const newId = planData.id || `plan-custom-${Date.now()}`;
+    next = [
+      ...current,
+      {
+        id: newId,
+        nameEn: String(planData.nameEn || 'New Care Plan').trim(),
+        nameHi: String(planData.nameHi || planData.nameEn || 'नई योजना').trim(),
+        price: cleanPrice,
+        badgeEn: String(planData.badgeEn || 'Custom').trim(),
+        badgeHi: String(planData.badgeHi || planData.badgeEn || 'विशेष').trim(),
+        featuresEn: featuresEn.length ? featuresEn : ['Custom care support'],
+        featuresHi: featuresHi.length ? featuresHi : ['विशेष देखभाल सुविधा']
+      }
+    ];
+  }
+  writeLocalJSON(CARE_PLANS_KEY, next);
+  return next;
+}
+
+export function deleteCarePlan(planId) {
+  if (planId === 'plan-basic') return getCarePlans();
+  const next = getCarePlans().filter((p) => p.id !== planId);
+  writeLocalJSON(CARE_PLANS_KEY, next);
+  return next;
+}
+
+export function getConsultationTypes() {
+  const stored = readLocalJSON(CONSULT_TYPES_KEY, null);
+  if (Array.isArray(stored) && stored.length > 0) return stored;
+  return DEFAULT_CONSULTATION_TYPES;
+}
+
+export function upsertConsultationType(typeData) {
+  const current = getConsultationTypes();
+  const cleanFee = Math.max(0, Number(typeData.fee) || 0);
+  const existingIdx = current.findIndex((c) => c.id === typeData.id);
+  let next;
+  if (existingIdx >= 0) {
+    next = current.map((c, i) => (
+      i === existingIdx
+        ? {
+            ...c,
+            nameEn: String(typeData.nameEn || c.nameEn).trim(),
+            nameHi: String(typeData.nameHi || typeData.nameEn || c.nameHi).trim(),
+            fee: cleanFee,
+            duration: String(typeData.duration || c.duration || '30 mins').trim()
+          }
+        : c
+    ));
+  } else {
+    next = [
+      ...current,
+      {
+        id: `ctype-${Date.now()}`,
+        nameEn: String(typeData.nameEn || 'Consultation').trim(),
+        nameHi: String(typeData.nameHi || typeData.nameEn || 'परामर्श').trim(),
+        fee: cleanFee,
+        duration: String(typeData.duration || '30 mins').trim()
+      }
+    ];
+  }
+  writeLocalJSON(CONSULT_TYPES_KEY, next);
+  return next;
+}
+
+export function deleteConsultationType(typeId) {
+  const current = getConsultationTypes();
+  if (current.length <= 1) return current;
+  const next = current.filter((c) => c.id !== typeId);
+  writeLocalJSON(CONSULT_TYPES_KEY, next);
+  return next;
+}

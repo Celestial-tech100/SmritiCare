@@ -2,14 +2,19 @@ import { useState } from 'react';
 import {
   bookConsultation,
   buildUpiDeepLink,
-  CARE_PLANS,
   createInvoice,
+  deleteCarePlan,
+  deleteConsultationType,
+  getCarePlans,
   getCarePlanTier,
   getConsultations,
+  getConsultationTypes,
   getInvoices,
   getMonthlyConsultQuota,
   payInvoice,
-  UPI_CONFIG
+  UPI_CONFIG,
+  upsertCarePlan,
+  upsertConsultationType
 } from '../utils/billing';
 import { getDisplayName, getUsers, updateUserProfile } from '../utils/auth';
 import { sound } from '../utils/audio';
@@ -24,6 +29,16 @@ export default function BillingPortal({
 }) {
   const [invoices, setInvoices] = useState(() => getInvoices());
   const [consultations, setConsultations] = useState(() => getConsultations());
+  const [carePlans, setCarePlans] = useState(() => getCarePlans());
+  const [consultTypes, setConsultTypes] = useState(() => getConsultationTypes());
+  const [selectedConsultTypeId, setSelectedConsultTypeId] = useState(() => getConsultationTypes()[0]?.id || '');
+  const isSuperAdmin = Boolean(currentUser?.isSuperAdmin);
+
+  // Super Admin Plan & Consultation Type editor state
+  const [editingPlanId, setEditingPlanId] = useState(null);
+  const [planForm, setPlanForm] = useState({ nameEn: '', price: '', badgeEn: '', featuresEn: '' });
+  const [editingConsultTypeId, setEditingConsultTypeId] = useState(null);
+  const [consultTypeForm, setConsultTypeForm] = useState({ nameEn: '', fee: '', duration: '30 mins' });
   const [paymentMethod, setPaymentMethod] = useState('UPI QR (GPay / PhonePe)');
   const [checkoutInvoice, setCheckoutInvoice] = useState(null);
   const [utrInput, setUtrInput] = useState('');
@@ -240,11 +255,45 @@ export default function BillingPortal({
     );
   };
 
+  const handleSavePlanForm = (e) => {
+    e.preventDefault();
+    if (!isSuperAdmin || !planForm.nameEn.trim()) return;
+    sound.playMatchSuccess();
+    const updated = upsertCarePlan({
+      id: editingPlanId || undefined,
+      nameEn: planForm.nameEn,
+      price: Number(planForm.price) || 0,
+      badgeEn: planForm.badgeEn,
+      featuresEn: planForm.featuresEn
+    });
+    setCarePlans(updated);
+    setEditingPlanId(null);
+    setPlanForm({ nameEn: '', price: '', badgeEn: '', featuresEn: '' });
+    showToast(lang === 'hi' ? 'योजना और शुल्क सफलतापूर्वक सेव हुए!' : 'Care plan & fee updated successfully!');
+  };
+
+  const handleSaveConsultTypeForm = (e) => {
+    e.preventDefault();
+    if (!isSuperAdmin || !consultTypeForm.nameEn.trim()) return;
+    sound.playMatchSuccess();
+    const updated = upsertConsultationType({
+      id: editingConsultTypeId || undefined,
+      nameEn: consultTypeForm.nameEn,
+      fee: Number(consultTypeForm.fee) || 0,
+      duration: consultTypeForm.duration || '30 mins'
+    });
+    setConsultTypes(updated);
+    setEditingConsultTypeId(null);
+    setConsultTypeForm({ nameEn: '', fee: '', duration: '30 mins' });
+    showToast(lang === 'hi' ? 'परामर्श प्रकार और शुल्क सेव हुए!' : 'Consultation type & fee saved!');
+  };
+
   const handleBookConsultation = (e) => {
     e.preventDefault();
     const coveredByPlan = consultQuota.remaining > 0;
     const doctorUser = allUsers.find((u) => u.id === (targetPatient?.consultingDoctorId || 'SC-DOC-301'));
-    const consultFee = coveredByPlan ? 0 : (Number(doctorUser?.consultationFee) || 800);
+    const chosenType = consultTypes.find((ct) => ct.id === selectedConsultTypeId) || consultTypes[0];
+    const consultFee = coveredByPlan ? 0 : (Number(chosenType?.fee) || Number(doctorUser?.consultationFee) || 800);
 
     sound.playMatchSuccess();
     const updatedConsults = bookConsultation({
@@ -253,7 +302,7 @@ export default function BillingPortal({
       doctorName: getDisplayName(doctorUser, 'en') || 'Dr. Vikram Mehta',
       date: consultForm.date,
       slot: consultForm.slot,
-      reason: consultForm.reason,
+      reason: `${chosenType?.nameEn || 'Consultation'} — ${consultForm.reason}`,
       coveredByPlan,
       fee: consultFee
     });
@@ -262,7 +311,7 @@ export default function BillingPortal({
     if (!coveredByPlan) {
       const invUpdated = createInvoice({
         patientId: targetPatientId,
-        service: `Doctor Consultation (${consultForm.date} • ${consultForm.slot})`,
+        service: `${chosenType?.nameEn || 'Doctor Consultation'} (${consultForm.date} • ${consultForm.slot})`,
         category: 'Doctor Consultation',
         amount: consultFee
       });
@@ -387,7 +436,7 @@ export default function BillingPortal({
           )}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '18px' }}>
-          {CARE_PLANS.map((plan) => {
+          {carePlans.map((plan) => {
             const isCurrentActive = plan.id === `plan-${activeTier}`;
             return (
               <div
@@ -515,6 +564,20 @@ export default function BillingPortal({
             border: '1px solid #E2E8F0'
           }}
         >
+          <div>
+            <label style={labelStyle}>{lang === 'hi' ? 'परामर्श प्रकार' : 'Consultation Type'}</label>
+            <select
+              value={selectedConsultTypeId}
+              onChange={(e) => setSelectedConsultTypeId(e.target.value)}
+              style={fieldStyle}
+            >
+              {consultTypes.map((ct) => (
+                <option key={ct.id} value={ct.id}>
+                  {lang === 'hi' ? ct.nameHi : ct.nameEn} — ₹{ct.fee} ({ct.duration})
+                </option>
+              ))}
+            </select>
+          </div>
           <div>
             <label style={labelStyle}>{lang === 'hi' ? 'तारीख (Date)' : 'Date'}</label>
             <input
@@ -722,6 +785,131 @@ export default function BillingPortal({
           </table>
         </div>
       </div>
+
+      {/* SUPER ADMIN ONLY: Editable Plans, Fees & Consultation Types Manager */}
+      {isSuperAdmin && (
+        <div style={{
+          backgroundColor: 'white',
+          borderRadius: '24px',
+          padding: '26px',
+          boxShadow: 'var(--shadow-sm)',
+          border: '2px solid #F59E0B',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '20px'
+        }}>
+          <div>
+            <span className="tag-badge" style={{ backgroundColor: '#FEF3C7', color: '#92400E', marginBottom: '6px' }}>
+              👑 {lang === 'hi' ? 'केवल सुपर एडमिन शुल्क प्रबंधन' : 'Super Admin Only • Dynamic Fee Control'}
+            </span>
+            <h3 style={{ margin: '4px 0 0', fontSize: '20px', color: 'var(--primary-purple)', fontWeight: '800' }}>
+              ⚙️ {lang === 'hi' ? 'केयर प्लान, शुल्क व परामर्श प्रकार संपादित करें' : 'Edit Care Plans, Fees & Consultation Types'}
+            </h3>
+          </div>
+
+          <div style={{ backgroundColor: '#F8FAFC', borderRadius: '16px', padding: '16px', border: '1px solid #E2E8F0' }}>
+            <h4 style={{ margin: '0 0 10px', fontSize: '15px', color: 'var(--primary-purple)' }}>
+              📦 {lang === 'hi' ? '1. केयर प्लान और शुल्क (₹)' : '1. Care Plans & Pricing (₹)'}
+            </h4>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+              {carePlans.map((p) => (
+                <div key={p.id} style={{ backgroundColor: 'white', border: '1.5px solid #DDD6FE', borderRadius: '12px', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
+                  <strong>{p.nameEn}</strong> (₹{p.price})
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingPlanId(p.id);
+                      setPlanForm({ nameEn: p.nameEn, price: String(p.price), badgeEn: p.badgeEn || '', featuresEn: (p.featuresEn || []).join(', ') });
+                    }}
+                    style={{ border: 'none', backgroundColor: '#EDE9FE', color: 'var(--primary-purple)', borderRadius: '6px', padding: '3px 8px', fontWeight: '700', cursor: 'pointer', fontSize: '11px' }}
+                  >
+                    ✏️ Edit
+                  </button>
+                  {p.id !== 'plan-basic' && (
+                    <button
+                      type="button"
+                      onClick={() => setCarePlans(deleteCarePlan(p.id))}
+                      style={{ border: 'none', backgroundColor: '#FEE2E2', color: '#B91C1C', borderRadius: '6px', padding: '3px 7px', fontWeight: '700', cursor: 'pointer', fontSize: '11px' }}
+                    >
+                      🗑️
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+            <form onSubmit={handleSavePlanForm} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '8px', alignItems: 'end' }}>
+              <div>
+                <label style={labelStyle}>Plan Name *</label>
+                <input required type="text" value={planForm.nameEn} onChange={(e) => setPlanForm((f) => ({ ...f, nameEn: e.target.value }))} placeholder="e.g. Annual Gold Care" style={fieldStyle} />
+              </div>
+              <div>
+                <label style={labelStyle}>Price (₹) *</label>
+                <input required type="number" min="0" value={planForm.price} onChange={(e) => setPlanForm((f) => ({ ...f, price: e.target.value }))} placeholder="e.g. 999" style={fieldStyle} />
+              </div>
+              <div>
+                <label style={labelStyle}>Badge</label>
+                <input type="text" value={planForm.badgeEn} onChange={(e) => setPlanForm((f) => ({ ...f, badgeEn: e.target.value }))} placeholder="e.g. Best Value" style={fieldStyle} />
+              </div>
+              <div>
+                <label style={labelStyle}>Features (comma-separated)</label>
+                <input type="text" value={planForm.featuresEn} onChange={(e) => setPlanForm((f) => ({ ...f, featuresEn: e.target.value }))} placeholder="Feature 1, Feature 2" style={fieldStyle} />
+              </div>
+              <button type="submit" className="elder-btn" style={{ backgroundColor: 'var(--primary-purple)', color: 'white', fontSize: '13px', minHeight: '40px' }}>
+                {editingPlanId ? '💾 Update Plan' : '➕ Add Plan'}
+              </button>
+            </form>
+          </div>
+
+          <div style={{ backgroundColor: '#F0F9FF', borderRadius: '16px', padding: '16px', border: '1px solid #BAE6FD' }}>
+            <h4 style={{ margin: '0 0 10px', fontSize: '15px', color: '#0369A1' }}>
+              🩺 {lang === 'hi' ? '2. परामर्श प्रकार और शुल्क (₹)' : '2. Consultation Types & Fees (₹)'}
+            </h4>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+              {consultTypes.map((ct) => (
+                <div key={ct.id} style={{ backgroundColor: 'white', border: '1.5px solid #7DD3FC', borderRadius: '12px', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
+                  <strong>{ct.nameEn}</strong> (₹{ct.fee} • {ct.duration})
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingConsultTypeId(ct.id);
+                      setConsultTypeForm({ nameEn: ct.nameEn, fee: String(ct.fee), duration: ct.duration || '30 mins' });
+                    }}
+                    style={{ border: 'none', backgroundColor: '#E0F2FE', color: '#0369A1', borderRadius: '6px', padding: '3px 8px', fontWeight: '700', cursor: 'pointer', fontSize: '11px' }}
+                  >
+                    ✏️ Edit
+                  </button>
+                  {consultTypes.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setConsultTypes(deleteConsultationType(ct.id))}
+                      style={{ border: 'none', backgroundColor: '#FEE2E2', color: '#B91C1C', borderRadius: '6px', padding: '3px 7px', fontWeight: '700', cursor: 'pointer', fontSize: '11px' }}
+                    >
+                      🗑️
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+            <form onSubmit={handleSaveConsultTypeForm} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '8px', alignItems: 'end' }}>
+              <div>
+                <label style={labelStyle}>Consultation Name *</label>
+                <input required type="text" value={consultTypeForm.nameEn} onChange={(e) => setConsultTypeForm((f) => ({ ...f, nameEn: e.target.value }))} placeholder="e.g. Video Neuro Review" style={fieldStyle} />
+              </div>
+              <div>
+                <label style={labelStyle}>Fee (₹) *</label>
+                <input required type="number" min="0" value={consultTypeForm.fee} onChange={(e) => setConsultTypeForm((f) => ({ ...f, fee: e.target.value }))} placeholder="e.g. 600" style={fieldStyle} />
+              </div>
+              <div>
+                <label style={labelStyle}>Duration</label>
+                <input type="text" value={consultTypeForm.duration} onChange={(e) => setConsultTypeForm((f) => ({ ...f, duration: e.target.value }))} placeholder="e.g. 20 mins" style={fieldStyle} />
+              </div>
+              <button type="submit" className="elder-btn" style={{ backgroundColor: '#0288D1', color: 'white', fontSize: '13px', minHeight: '40px' }}>
+                {editingConsultTypeId ? '💾 Update Type' : '➕ Add Consultation'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Real UPI QR Checkout Modal */}
       {checkoutInvoice && (

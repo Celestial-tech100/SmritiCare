@@ -17,7 +17,11 @@ export async function getMongoDb() {
 
   const dbName = (process.env.MONGODB_DB_NAME || 'smriticare').trim();
   const { MongoClient } = await import('mongodb');
-  cachedClient = new MongoClient(uri, { maxPoolSize: 5 });
+  cachedClient = new MongoClient(uri, {
+    maxPoolSize: 5,
+    serverSelectionTimeoutMS: 5000,
+    connectTimeoutMS: 5000
+  });
   await cachedClient.connect();
   cachedDb = cachedClient.db(dbName);
   return cachedDb;
